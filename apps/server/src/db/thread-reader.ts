@@ -78,6 +78,12 @@ export async function readThread(
   try {
     await client.query('begin read only');
     await client.query(`select set_config('app.staff_id', $1, true)`, [staffId]);
+    const { rows: active } = await client.query<{ active: boolean }>(
+      'select public.current_staff_is_active() as active',
+    );
+    if (!active[0]?.active) {
+      throw new Error('READER_STAFF_ID is not an active Staff member in this database');
+    }
     const threads = await client.query<ThreadRow>(
       `select c.name as channel_name, t.title, t.resolved_at, t.created_at, t.edited_at,
               t.body, t.body_text, u.name as author_name
@@ -168,14 +174,15 @@ export function formatTranscript(transcript: ThreadTranscript, timeZone = 'Europ
   });
   const { opening } = transcript;
   const state = transcript.resolvedAt ? `Resolved ${format.format(transcript.resolvedAt)}` : 'Open';
+  const openingEdited = opening.editedAt ? ` · edited ${format.format(opening.editedAt)}` : '';
   let out =
     `# ${transcript.title}\n\n` +
     `Channel: ${transcript.channelName} · Started by ${opening.authorName ?? 'System'}, ` +
-    `${format.format(opening.createdAt)} · ${state}\n\n` +
+    `${format.format(opening.createdAt)} · ${state}${openingEdited}\n\n` +
     renderBody(opening) +
     attachmentsLine(opening);
   for (const response of transcript.responses) {
-    const edited = response.editedAt ? ' (edited)' : '';
+    const edited = response.editedAt ? ` (edited ${format.format(response.editedAt)})` : '';
     out +=
       `\n\n---\n\n## ${response.authorName} · ${format.format(response.createdAt)}${edited}\n\n` +
       renderBody(response) +

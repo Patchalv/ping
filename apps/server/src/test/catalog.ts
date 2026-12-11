@@ -266,5 +266,25 @@ async function findReaderViolations(query: Query): Promise<string[]> {
     violations.push(`ping_reader lacks a privilege: ${privilege}`);
   }
 
+  // SECURITY DEFINER functions run with their owner's rights, so one that ping_reader can
+  // execute (directly or through PUBLIC) could reach what its grants don't. Only the two
+  // helpers the SELECT policies call are allowed.
+  const definers = await query<{ proname: string }>(
+    `select p.proname from pg_proc p
+       join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.prosecdef
+        and p.proname <> all($1)
+        and has_function_privilege('ping_reader', p.oid, 'EXECUTE')`,
+    [['current_staff_is_active', 'current_staff_channel_ids']],
+  );
+  for (const { proname } of definers.rows) {
+    violations.push(`ping_reader can execute SECURITY DEFINER function ${proname}`);
+  }
+
+  const canCreate = await query<{ can: boolean }>(
+    `select has_schema_privilege('ping_reader', 'public', 'CREATE') as can`,
+  );
+  if (canCreate.rows[0]?.can) violations.push('ping_reader can create objects in schema public');
+
   return violations;
 }

@@ -145,6 +145,7 @@ describe('ping_reader grants', () => {
       'thread_response',
       'staff_member',
       'attachment',
+      '"user"',
     ];
     for (const table of tables) {
       for (const sql of [
@@ -157,5 +158,22 @@ describe('ping_reader grants', () => {
         );
       }
     }
+  });
+
+  it('cannot update a Staff name', async () => {
+    const reader = await createStaffMember();
+    await expect(
+      asPingReader(reader.id, (query) => query('update "user" set name = name')),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it('opens sessions read-only by default', async () => {
+    const reader = await createStaffMember();
+    await asPingReader(reader.id, async (query) => {
+      const { rows } = await query<{ default_transaction_read_only: string }>(
+        'show default_transaction_read_only',
+      );
+      expect(rows[0]?.default_transaction_read_only).toBe('on');
+    });
   });
 });

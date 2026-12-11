@@ -11,7 +11,7 @@ const { positionals } = parseArgs({ allowPositionals: true, strict: true });
 const [reference] = positionals;
 if (positionals.length !== 1 || !reference) {
   console.error('Usage: pnpm thread:read <thread link or id>');
-  process.exit(2);
+  process.exit(1);
 }
 const databaseUrl = process.env.READER_DATABASE_URL;
 const staffId = process.env.READER_STAFF_ID;

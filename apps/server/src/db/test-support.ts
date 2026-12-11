@@ -162,7 +162,9 @@ export async function asPingReader<T>(
   fn: (query: Query) => Promise<T>,
 ): Promise<T> {
   return withConnection(testUrls().reader, async (query) => {
-    await query('begin');
+    // Read write on purpose: the role defaults to read-only transactions, which would mask
+    // the grants and policies this suite checks. The default has its own case.
+    await query('begin read write');
     try {
       if (staffId !== null) {
         await query(`select set_config('app.staff_id', $1, true)`, [staffId]);

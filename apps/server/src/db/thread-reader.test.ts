@@ -66,6 +66,14 @@ describe('formatTranscript', () => {
     );
   });
 
+  it('shows when the opening Thread was edited', () => {
+    const out = formatTranscript(
+      transcript({ opening: message({ editedAt: new Date('2026-12-11T13:30:00Z') }) }),
+      'Europe/Madrid',
+    );
+    expect(out.split('\n')[2]).toMatch(/· Open · edited 11 Dec 2026, 14:30$/);
+  });
+
   it('shows when a Thread was Resolved', () => {
     const out = formatTranscript(
       transcript({ resolvedAt: new Date('2026-12-11T14:00:00Z') }),
@@ -90,7 +98,9 @@ describe('formatTranscript', () => {
       'Europe/Madrid',
     );
     expect(out).toContain('\n\n---\n\n## Ben · 11 Dec 2026, 14:05\n\nOne');
-    expect(out).toContain('\n\n---\n\n## Cy · 11 Dec 2026, 14:05 (edited)\n\nTwo');
+    expect(out).toContain(
+      '\n\n---\n\n## Cy · 11 Dec 2026, 14:05 (edited 11 Dec 2026, 14:30)\n\nTwo',
+    );
   });
 
   it('shows a deleted Thread Response as a placeholder and skips its Attachments', () => {

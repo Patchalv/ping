@@ -13,6 +13,8 @@ BEGIN
   EXECUTE format('GRANT CONNECT ON DATABASE %I TO ping_reader', current_database());
 END
 $$;--> statement-breakpoint
+-- Defence in depth for raw-URL sessions: transactions start read only unless a session overrides it.
+ALTER ROLE ping_reader SET default_transaction_read_only = on;--> statement-breakpoint
 GRANT USAGE ON SCHEMA public TO ping_reader;--> statement-breakpoint
 
 GRANT SELECT ON "channel", "channel_member", "thread", "thread_response", "staff_member", "attachment" TO ping_reader;--> statement-breakpoint

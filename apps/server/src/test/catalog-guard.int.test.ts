@@ -155,6 +155,19 @@ describe('catalog guard on ping_reader', () => {
       statements: ['revoke select on thread_response from ping_reader'],
       violation: 'ping_reader lacks a privilege: SELECT on thread_response',
     },
+    {
+      name: 'a SECURITY DEFINER function it can execute through PUBLIC',
+      statements: [
+        `create function public.reader_guard_probe() returns int language sql security definer as 'select 1'`,
+        'grant execute on function public.reader_guard_probe() to public',
+      ],
+      violation: 'ping_reader can execute SECURITY DEFINER function reader_guard_probe',
+    },
+    {
+      name: 'CREATE on schema public',
+      statements: ['grant create on schema public to ping_reader'],
+      violation: 'ping_reader can create objects in schema public',
+    },
   ])('reports $name', async ({ statements, violation }) => {
     expect(await violationsAfter(...statements)).toContain(violation);
   });

@@ -98,6 +98,16 @@ describe('readThread', () => {
     ).toBeNull();
   });
 
+  it('fails when READER_STAFF_ID is not an active Staff member', async () => {
+    const author = await createStaffMember();
+    const deactivated = await createStaffMember({ deactivated: true });
+    const channel = await insertChannel({ members: [{ staffId: author.id, channelAdmin: true }] });
+    const thread = await insertThread({ channelId: channel.id, authorId: author.id });
+    await expect(readThread(testUrls().reader, deactivated.id, thread.id)).rejects.toThrow(
+      'READER_STAFF_ID is not an active Staff member in this database',
+    );
+  });
+
   it('shows the name of a since-Deactivated author', async () => {
     const author = await createStaffMember({ name: 'Gone Person' });
     const reader = await createStaffMember();
