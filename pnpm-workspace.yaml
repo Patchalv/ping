@@ -6,8 +6,15 @@ onlyBuiltDependencies:
   - esbuild
 
 overrides:
-  # GHSA-g3hv-75wg-m249: typescript-eslint still asks for minimatch 10. Drop this once it doesn't.
-  "@typescript-eslint/typescript-estree>minimatch": ^11.0.1
+  # GHSA-g3hv-75wg-m249, GHSA-3924-r96c-gp9w: typescript-eslint still asks for minimatch 10.
+  # Drop this once it doesn't.
+  "@typescript-eslint/typescript-estree>minimatch": ^11.0.12
   # GHSA-67mh-4wv8-2f99: drizzle-kit still pulls esbuild 0.18 through @esbuild-kit. Dev-only
   # (drizzle-kit generate). Drop this once drizzle-kit doesn't.
   "@esbuild-kit/core-utils>esbuild": ^0.25.12
+  # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f: eslint still asks for a
+  # cross-spawn below 7.1.1. Dev-only (lint). Drop this once eslint doesn't.
+  "eslint>cross-spawn": ^7.1.2
+  # GHSA-3924-r96c-gp9w: @sentry/bundler-plugins pulls a minimatch 11 below 11.0.10 through glob.
+  # Drop this once it doesn't.
+  "minimatch@>=11.0.6 <11.0.10": ^11.0.12
