@@ -1,7 +1,8 @@
 // The catalog guard's checks. It reads pg_catalog and lists every way the database could
-// let ping_app or ping_system past row-level security (docs/spec/testing.md).
+// let ping_app or ping_system past row-level security (docs/spec/testing.md). It also checks
+// that ping_reader, the read-only role for the Thread reader, can only read what it is meant to.
 //
-// Changing either allowlist weakens the guard: list it under **Permission changes** in the PR.
+// Changing any allowlist weakens the guard: list it under **Permission changes** in the PR.
 import type { Query } from '../db/test-support';
 
 /** Better Auth's tables, the only tables in public without row-level security. */
@@ -44,7 +45,29 @@ const SECURITY_DEFINER_FUNCTIONS = [
   'clean_up_lost_access',
 ];
 
-const APP_ROLES = ['ping_app', 'ping_system'];
+const APP_ROLES = ['ping_app', 'ping_system', 'ping_reader'];
+
+/** The tables ping_reader may SELECT from, in full. */
+const READER_TABLES = [
+  'channel',
+  'channel_member',
+  'thread',
+  'thread_response',
+  'staff_member',
+  'attachment',
+];
+
+/** The only columns of Better Auth's `user` table ping_reader may read: names, no email. */
+const READER_USER_COLUMNS = ['id', 'name'];
+
+/**
+ * ping_reader's SELECT policies that copy a FOR ALL policy's expression, because the original
+ * also allows writes. Each key must keep the same USING expression as its value.
+ */
+const READER_COPIED_POLICIES: Record<string, string> = {
+  thread_reader_select: 'thread_visible',
+  thread_response_reader_select: 'thread_response_visible',
+};
 
 /** `appRoles` is overridable only so the guard's own test can use a throwaway role. */
 export async function findCatalogViolations(
@@ -126,6 +149,86 @@ export async function findCatalogViolations(
     if (!(fn.proconfig ?? []).some((setting) => setting.startsWith('search_path='))) {
       violations.push(`SECURITY DEFINER function ${name} has no pinned search_path`);
     }
+  }
+
+  violations.push(...(await findReaderViolations(query)));
+
+  return violations;
+}
+
+/** ping_reader holds SELECT policies on, and SELECT grants for, the reader's tables and nothing more. */
+async function findReaderViolations(query: Query): Promise<string[]> {
+  const violations: string[] = [];
+
+  const policies = await query<{
+    tablename: string;
+    policyname: string;
+    cmd: string;
+    qual: string | null;
+  }>(
+    `select tablename, policyname, cmd, qual from pg_policies
+      where schemaname = 'public' and 'ping_reader' = any(roles)`,
+  );
+  for (const { tablename, policyname, cmd } of policies.rows) {
+    if (cmd !== 'SELECT') {
+      violations.push(`ping_reader is in non-SELECT policy ${policyname} on ${tablename}`);
+    } else if (!READER_TABLES.includes(tablename)) {
+      violations.push(
+        `ping_reader is in policy ${policyname} on ${tablename}, which it may not read`,
+      );
+    }
+  }
+  for (const table of READER_TABLES) {
+    // An ALL policy would let it read too, but it is reported above.
+    if (!policies.rows.some((p) => p.tablename === table && ['SELECT', 'ALL'].includes(p.cmd))) {
+      violations.push(`ping_reader has no SELECT policy on ${table}`);
+    }
+  }
+
+  // A copy of a policy is only safe while it matches its source. Postgres stores a
+  // normalised expression, so equal source text gives equal qual.
+  const quals = await query<{ policyname: string; qual: string | null }>(
+    `select policyname, qual from pg_policies where schemaname = 'public' and policyname = any($1)`,
+    [Object.entries(READER_COPIED_POLICIES).flat()],
+  );
+  const qualOf = (policy: string) => quals.rows.find((p) => p.policyname === policy)?.qual;
+  for (const [copy, source] of Object.entries(READER_COPIED_POLICIES)) {
+    const copyQual = qualOf(copy);
+    if (copyQual == null || copyQual !== qualOf(source)) {
+      violations.push(`${copy} no longer matches ${source}`);
+    }
+  }
+
+  // What ping_reader itself holds. PUBLIC's privileges are ignored; aclexplode reads the
+  // grants directly, so a table-level grant isn't repeated for each of its columns.
+  const tableGrants = await query<{ relname: string; privilege_type: string }>(
+    `select c.relname, a.privilege_type
+       from pg_class c
+       join pg_namespace n on n.oid = c.relnamespace
+       cross join lateral aclexplode(c.relacl) a
+      where n.nspname = 'public' and a.grantee = (select oid from pg_roles where rolname = 'ping_reader')`,
+  );
+  const columnGrants = await query<{ relname: string; attname: string; privilege_type: string }>(
+    `select c.relname, att.attname, a.privilege_type
+       from pg_attribute att
+       join pg_class c on c.oid = att.attrelid
+       join pg_namespace n on n.oid = c.relnamespace
+       cross join lateral aclexplode(att.attacl) a
+      where n.nspname = 'public' and a.grantee = (select oid from pg_roles where rolname = 'ping_reader')`,
+  );
+  const held = [
+    ...tableGrants.rows.map((g) => `${g.privilege_type} on ${g.relname}`),
+    ...columnGrants.rows.map((g) => `${g.privilege_type} on ${g.relname}.${g.attname}`),
+  ];
+  const expected = [
+    ...READER_TABLES.map((table) => `SELECT on ${table}`),
+    ...READER_USER_COLUMNS.map((column) => `SELECT on user.${column}`),
+  ];
+  for (const privilege of held.filter((p) => !expected.includes(p))) {
+    violations.push(`ping_reader has an unexpected privilege: ${privilege}`);
+  }
+  for (const privilege of expected.filter((p) => !held.includes(p))) {
+    violations.push(`ping_reader lacks a privilege: ${privilege}`);
   }
 
   return violations;
