@@ -1,5 +1,5 @@
 // `pnpm db:migrate`: applies migrations as the owner role (MIGRATION_DATABASE_URL).
-// Locally it also gives ping_app and ping_system their known local passwords. Hosted
+// Locally it also gives ping_app, ping_system and ping_reader their known local passwords. Hosted
 // environments (NODE_ENV=production) set role passwords out of band.
 import { LOCAL_ROLE_PASSWORDS, loadEnvLocal, migrationDatabaseUrl } from '../../config';
 import { ensureDatabase, runMigrations } from '../migrate';

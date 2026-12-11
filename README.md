@@ -68,7 +68,7 @@ pnpm dlx shadcn@4.23.0 add <component>
 | --- | --- |
 | `pnpm db:up` | Starts Postgres, PgBouncer and MinIO in Docker (`docker compose up -d --wait`) and waits until all three are healthy. |
 | `pnpm db:down` | Stops them and removes the containers (`docker compose down`). The data volumes stay, so the next `db:up` starts where you left off. |
-| `pnpm db:migrate` | Applies the migrations as the owner role and sets the local passwords of the `ping_app` and `ping_system` roles. |
+| `pnpm db:migrate` | Applies the migrations as the owner role and sets the local passwords of the `ping_app`, `ping_system` and `ping_reader` roles. |
 | `pnpm db:seed` | Runs `db:migrate`, then loads fake Staff members: one Admin, three Members and one Deactivated. They all use the password `ping-local-dev-password`. It also creates MinIO's `ping-attachments` bucket for Attachments. Safe to run again. |
 | `pnpm thread:read <thread link or id>` | Prints one Thread and its Thread Responses as markdown, as the Staff member in `READER_STAFF_ID`, through the read-only `ping_reader` role (see `.env.example`). |
 | `pnpm --filter @ping/server exec tsx src/db/cli/bootstrap-admin.ts --email <email> --name <name>` | Invites the first Admin and sends the invite email (locally, printed to the server log). Refuses if any Admin exists. In prod it runs once through `fly console` on a temporary Machine (docs/deploy-runbook.md). |
@@ -80,7 +80,7 @@ Every worktree shares one stack. The Compose project is named `ping` whichever f
 | Service | Address | Login |
 | --- | --- | --- |
 | Postgres 18 | `localhost:5432` | `ping` / `ping`, database `ping` |
-| PgBouncer (transaction mode) | `localhost:6432` | same as Postgres, plus `ping_app` / `ping_app` and `ping_system` / `ping_system` |
+| PgBouncer (transaction mode) | `localhost:6432` | same as Postgres, plus `ping_app` / `ping_app`, `ping_system` / `ping_system` and `ping_reader` / `ping_reader` |
 | PgBouncer for the pooler test (`default_pool_size=1`) | `localhost:6433` | same |
 | MinIO S3 API | `localhost:9000` | `ping` / `ping-minio-local` |
 | MinIO console | http://localhost:9001 | same as the S3 API |

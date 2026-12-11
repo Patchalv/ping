@@ -228,11 +228,11 @@ If either fails, run the check from Actions instead, which platform.md allows be
 
 ## Never run `pnpm db:seed` against Neon
 
-`db:seed` loads fake Staff members and resets the `ping_app` and `ping_system` passwords to the local ones in `.env.example`, which are public. Run it only against the local Docker stack.
+`db:seed` loads fake Staff members and resets the `ping_app`, `ping_system` and `ping_reader` passwords to the local ones in `.env.example`, which are public. Run it only against the local Docker stack.
 
 ## The Thread reader credential
 
-`pnpm thread:read` reads one Thread from prod through the read-only `ping_reader` role, acting as you. The `ping_reader` role exists once the migration that creates it has run on that branch, so run `pnpm db:migrate` on it first (the first migration, in [1. Neon](#1-neon)). Like `ping_app` it has no password until you set one.
+`pnpm thread:read` reads one Thread from prod through the read-only `ping_reader` role, acting as you. The `ping_reader` role exists once a Promote to prod has shipped a commit that includes migration `0020_reader_role`; no manual migration is needed. Like `ping_app` it has no password until you set one.
 
 1. Generate a password with `openssl rand -hex 32` and save it in your password manager. Then, as the owner on the **prod** branch:
 
