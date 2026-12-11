@@ -1,5 +1,5 @@
-// The catalog guard: CI fails if the migrated schema lets either app role around
-// row-level security. Run against the template's schema, as the owner.
+// The catalog guard: CI fails if the migrated schema lets either app role, or the read-only
+// ping_reader, around row-level security. Run against the template's schema, as the owner.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { asOwner, createScratchDatabase, dropDatabase } from '../db/test-support';
@@ -134,6 +134,21 @@ describe('catalog guard on ping_reader', () => {
       name: 'SELECT on another column of user',
       statements: ['grant select (email) on "user" to ping_reader'],
       violation: 'ping_reader has an unexpected privilege: SELECT on user.email',
+    },
+    {
+      name: 'an extra policy that names ping_reader',
+      statements: ['create policy y on thread for select to ping_reader using (true)'],
+      violation: 'ping_reader is in unexpected policy y on thread',
+    },
+    {
+      name: 'a policy on a reader table that applies to PUBLIC',
+      statements: ['create policy y on thread for select to public using (true)'],
+      violation: 'policy y on thread applies to PUBLIC',
+    },
+    {
+      name: 'a grant option',
+      statements: ['grant select on thread to ping_reader with grant option'],
+      violation: 'ping_reader can grant SELECT on thread',
     },
     {
       name: 'a missing grant',
