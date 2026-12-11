@@ -304,6 +304,31 @@ describe('renderBodyMarkdown', () => {
     expect(md({ type: 'codeBlock', content: [text('x')] })).toBe('```\nx\n```');
   });
 
+  it('drops empty list items and numbers only the kept ones', () => {
+    expect(md(bullets(item(), item(p(text('a')))))).toBe('- a');
+    expect(md(bullets(item(p())))).toBe('');
+    const ordered = {
+      type: 'orderedList',
+      content: [item(), item(p(text('a'))), item(p(text('b')))],
+    };
+    expect(md(ordered)).toBe('1. a\n2. b');
+  });
+
+  it('drops empty headings', () => {
+    const empty = { type: 'heading', attrs: { level: 2 } };
+    expect(md(p(text('One')), empty, p(text('Two')))).toBe('One\n\nTwo');
+  });
+
+  it('fences code longer than any run of backticks in it', () => {
+    const code = { type: 'codeBlock', content: [text('```x```')] };
+    expect(md(code)).toBe('````\n```x```\n````');
+  });
+
+  it('quotes a list with a nested list', () => {
+    const nested = bullets(item(p(text('a')), bullets(item(p(text('c'))))));
+    expect(md({ type: 'blockquote', content: [nested] })).toBe('> - a\n>   - c');
+  });
+
   it('is empty for an empty document', () => {
     expect(renderBodyMarkdown(EMPTY_RICH_TEXT)).toBe('');
   });

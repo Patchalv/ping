@@ -328,12 +328,16 @@ function markdownBlock(node: RichTextBlock | RichTextListItem): string {
   switch (node.type) {
     case 'paragraph':
       return markdownInline(node.content);
-    case 'heading':
-      return `${'#'.repeat(node.attrs.level)} ${markdownInline(node.content)}`;
+    case 'heading': {
+      const title = markdownInline(node.content);
+      return title.length > 0 ? `${'#'.repeat(node.attrs.level)} ${title}` : '';
+    }
     case 'codeBlock': {
       const language = node.attrs?.language ?? '';
       const code = (node.content ?? []).map(inlineText).join('');
-      return `\`\`\`${language}\n${code}\n\`\`\``;
+      const longestRun = Math.max(0, ...(code.match(/`+/g) ?? []).map((run) => run.length));
+      const fence = '`'.repeat(Math.max(3, longestRun + 1));
+      return `${fence}${language}\n${code}\n${fence}`;
     }
     case 'blockquote':
       return markdownBlocks(node.content, '\n\n')
@@ -341,12 +345,14 @@ function markdownBlock(node: RichTextBlock | RichTextListItem): string {
         .map((line) => (line.length > 0 ? `> ${line}` : '>'))
         .join('\n');
     case 'bulletList':
-      return (node.content ?? []).map((item) => markdownItem('- ', item)).join('\n');
+      return (node.content ?? [])
+        .map((item) => markdownItem('- ', item))
+        .filter((text) => text.length > 0)
+        .join('\n');
     case 'orderedList': {
       const start = node.attrs?.start ?? 1;
-      return (node.content ?? [])
-        .map((item, index) => markdownItem(`${start + index}. `, item))
-        .join('\n');
+      const kept = (node.content ?? []).filter((item) => markdownItem('', item).length > 0);
+      return kept.map((item, index) => markdownItem(`${start + index}. `, item)).join('\n');
     }
     case 'listItem':
       return markdownItem('- ', node);
@@ -362,6 +368,7 @@ function markdownItem(marker: string, item: RichTextListItem): string {
     const isList = block.type === 'bulletList' || block.type === 'orderedList';
     body += body.length === 0 ? text : `${isList ? '\n' : '\n\n'}${text}`;
   }
+  if (body.length === 0) return '';
   return `${marker}${indent(body, '  ').slice(2)}`;
 }
 
