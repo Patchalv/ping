@@ -25,7 +25,11 @@ describe('parseThreadReference', () => {
     expect(parseThreadReference(input)).toBe(T);
   });
 
-  it.each(['hello', `https://ping.bypatrick.app/channels/${C}`])('rejects %s', (input) => {
+  it.each([
+    'hello',
+    `https://ping.bypatrick.app/channels/${C}`,
+    `https://ping.bypatrick.app/channels/${C}/threads/abc`,
+  ])('rejects %s', (input) => {
     expect(() => parseThreadReference(input)).toThrow(`Not a Thread link or id: ${input}`);
   });
 });

@@ -1,8 +1,7 @@
 // `pnpm thread:read <thread link or id>`: prints one Thread and its Thread Responses as
 // markdown, so a Claude session can read a Thread Patrick links. It connects as the
 // read-only ping_reader role and acts as the Staff member in READER_STAFF_ID, so it shows
-// only what that Staff member can see. See
-// docs/superpowers/specs/2026-12-11-thread-reader-design.md.
+// only what that Staff member can see. See Patchalv/ping#118.
 import { parseArgs } from 'node:util';
 import { loadEnvLocal } from '../../config';
 import { formatTranscript, parseThreadReference, readThread } from '../thread-reader';

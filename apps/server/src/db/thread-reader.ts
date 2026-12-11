@@ -1,5 +1,5 @@
 // Reads one Thread and its Thread Responses as Patrick would see them, for the
-// `pnpm thread:read` CLI (docs/superpowers/specs/2026-12-11-thread-reader-design.md).
+// `pnpm thread:read` CLI (Patchalv/ping#118).
 // It connects as ping_reader, which has SELECT only, and sets app.staff_id in a READ ONLY
 // transaction, so row-level security shows exactly what that Staff member can see.
 import { renderBodyMarkdown, richTextDoc } from '@ping/shared';
@@ -137,6 +137,9 @@ export async function readThread(
         attachments: forResponse(r.id),
       })),
     };
+  } catch (error) {
+    await client.query('rollback').catch(() => {});
+    throw error;
   } finally {
     await client.end();
   }
