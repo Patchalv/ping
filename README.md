@@ -70,7 +70,7 @@ pnpm dlx shadcn@4.23.0 add <component>
 | `pnpm db:down` | Stops them and removes the containers (`docker compose down`). The data volumes stay, so the next `db:up` starts where you left off. |
 | `pnpm db:migrate` | Applies the migrations as the owner role and sets the local passwords of the `ping_app`, `ping_system` and `ping_reader` roles. |
 | `pnpm db:seed` | Runs `db:migrate`, then loads fake Staff members: one Admin, three Members and one Deactivated. They all use the password `ping-local-dev-password`. It also creates MinIO's `ping-attachments` bucket for Attachments. Safe to run again. |
-| `pnpm thread:read <thread link or id>` | Prints one Thread and its Thread Responses as markdown, as the Staff member in `READER_STAFF_ID`, through the read-only `ping_reader` role (see `.env.example`). |
+| `pnpm thread:read '<thread link or id>'` | Prints one Thread and its Thread Responses as markdown, as the Staff member in `READER_STAFF_ID`, through the read-only `ping_reader` role (see `.env.example`). |
 | `pnpm --filter @ping/server exec tsx src/db/cli/bootstrap-admin.ts --email <email> --name <name>` | Invites the first Admin and sends the invite email (locally, printed to the server log). Refuses if any Admin exists. In prod it runs once through `fly console` on a temporary Machine (docs/deploy-runbook.md). |
 
 `pnpm dev`, the integration tests, Playwright and Claude Code's Stop gate all need them running.

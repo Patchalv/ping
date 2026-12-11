@@ -93,6 +93,7 @@ How the backstop works is recorded in [ADR 0004](../adr/0004-rls-roles-and-staff
   - the sweepers: file deletion, pending uploads, and `audit_event` retention.
 
   Policies allow `ping_system` explicitly (`TO ping_system USING (true)`), so it needs no BYPASSRLS attribute.
+- **`ping_reader`** is a read-only role for the `pnpm thread:read` CLI, run on Patrick's laptop and never by the app server. It has SELECT on `channel`, `channel_member`, `thread`, `thread_response`, `staff_member` and `attachment`, SELECT on `id` and `name` of `user`, and EXECUTE on the two policy helpers. It is LOGIN, NOBYPASSRLS, NOINHERIT, and `default_transaction_read_only` is on. Its URL lives only in Patrick's `.env.local`. It reads inside a READ ONLY transaction that sets `app.staff_id` to `READER_STAFF_ID`, so it sees what that Staff member sees ([ADR 0004](../adr/0004-rls-roles-and-staff-member-table.md)).
 
 ### System functions
 
@@ -125,6 +126,8 @@ The exact function names can change in the build. The list of jobs can't grow wi
 
 Every one of Ping's tables has RLS enabled and forced, with an explicit policy. The only tables without RLS are Better Auth's (`user`, `session`, `account`, `verification`).
 
+`ping_reader` has SELECT only, on six of these tables. It shares the `ping_app` read policies on `channel`, `channel_member`, `staff_member` and `attachment`, and has its own `thread_reader_select` and `thread_response_reader_select`, which copy the visibility rule of `thread_visible` and `thread_response_visible`. It has no write policy anywhere.
+
 | Table | `ping_app` policy |
 | --- | --- |
 | `channel` | **The visibility rule**, read only: a Channel is visible when it is Public or the current Staff member is a member of it. No Admin exception. `ping_app` has no INSERT or DELETE grant: `create_channel` is the only way to create one, and Channels are never deleted. Update: a Channel's active Channel admins, on `name`, `description` and `resolve_policy` only. `visibility` changes only through `make_channel_private`, so nothing makes a Channel Public. |
@@ -149,8 +152,9 @@ Policies never ask "is the current Staff member a member of this row's Channel?"
 ### Belt and braces
 
 - `FORCE ROW LEVEL SECURITY` is added in raw SQL, because Drizzle doesn't emit it.
-- CI fails if `ping_app` or `ping_system` can bypass RLS, owns a table, or if any table outside the Better Auth allowlist lacks forced RLS or a policy (see [testing.md](testing.md#rls-as-its-own-layer)).
+- CI fails if `ping_app`, `ping_system` or `ping_reader` can bypass RLS, owns a table, or if any table outside the Better Auth allowlist lacks forced RLS or a policy (see [testing.md](testing.md#rls-as-its-own-layer)).
 - CI also fails if any `SECURITY DEFINER` function is missing from an explicit allowlist or has no pinned `search_path`.
+- CI also fails if `ping_reader` gains a privilege or policy beyond the six tables above, a PUBLIC policy covers them, a copied reader policy drifts from its `ping_app` original, it can execute another `SECURITY DEFINER` function, or it can create in `public`.
 - Neon doesn't document that `set_config(..., true)` works through its pooler. The foundation slice [Staging and prod deploy pipeline](https://github.com/Patchalv/ping/issues/30) proves it (see [testing.md](testing.md#what-the-foundation-slices-owe)).
 
 Sources: [What is Ping's data model?](https://github.com/Patchalv/ping/issues/11#issuecomment-6861774289), and the [addendum on tables outside the visibility rule](https://github.com/Patchalv/ping/issues/16#issuecomment-6863848373).

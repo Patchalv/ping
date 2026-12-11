@@ -1,4 +1,4 @@
-// `pnpm thread:read <thread link or id>`: prints one Thread and its Thread Responses as
+// `pnpm thread:read '<thread link or id>'`: prints one Thread and its Thread Responses as
 // markdown, so a Claude session can read a Thread Patrick links. It connects as the
 // read-only ping_reader role and acts as the Staff member in READER_STAFF_ID, so it shows
 // only what that Staff member can see. See Patchalv/ping#118.
@@ -10,7 +10,7 @@ loadEnvLocal();
 const { positionals } = parseArgs({ allowPositionals: true, strict: true });
 const [reference] = positionals;
 if (positionals.length !== 1 || !reference) {
-  console.error('Usage: pnpm thread:read <thread link or id>');
+  console.error("Usage: pnpm thread:read '<thread link or id>'");
   process.exit(1);
 }
 const databaseUrl = process.env.READER_DATABASE_URL;

@@ -85,6 +85,7 @@ Source: [Set up and verify an EU Cloudflare R2 bucket for Attachments](https://g
   - Brevo SMTP credentials;
   - R2 keys;
   - the Sentry DSN.
+- **The `ping_reader` URL** (`READER_DATABASE_URL`) is never in `fly secrets`. It lives only in Patrick's `.env.local`, for `pnpm thread:read`.
 - **Locally**, secrets go in a gitignored `.env.local`. `.gitignore` covers `.env` and `.env.*`, except `.env.example`.
 
 ## Backups (prod only)

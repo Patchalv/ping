@@ -31,6 +31,6 @@ Patrick posts the questions himself. You never post, edit or write to Ping, and 
 ## If the read fails
 
 - `READER_DATABASE_URL and READER_STAFF_ID must be set…`: the reader credential is missing. Point Patrick to "The Thread reader credential" in `docs/deploy-runbook.md`.
-- `Usage: pnpm thread:read <thread link or id>`: the link or id is missing. Ask Patrick for it.
+- `Usage: pnpm thread:read '<thread link or id>'`: the link or id is missing. Ask Patrick for it.
 - `Thread not found or not visible to you`: tell Patrick; check the link and his access to the Channel.
 - Any other error (a connection or password failure, for example) is shown to Patrick verbatim. Don't try another way to reach the database.

@@ -53,12 +53,14 @@ The rules the matrix encodes are in [permissions.md](permissions.md#server-layer
   - owner-only rows for Ping, Saved, mute and Sections;
   - the special policies on `staff_member`, `staff_invite`, `pending_file_deletion` and `audit_event`;
   - that each [system function](permissions.md#system-functions) acts for the Staff member in `app.staff_id`, does nothing when it's unset, and can't be steered to another Staff member through its arguments;
-  - failing closed when `app.staff_id` is unset.
+  - failing closed when `app.staff_id` is unset;
+  - that `ping_reader` sees only what its Staff member can see, cannot write, and cannot read `session`, `account` or `verification`.
 - **Catalog guard.** It reads `pg_catalog` and fails CI if:
   - `ping_app` or `ping_system` has BYPASSRLS or superuser;
   - either role owns any table;
   - any table in Ping's schema lacks `relrowsecurity` and `relforcerowsecurity`, or has no policy. The only allowlisted tables are Better Auth's: `user`, `session`, `account`, `verification`;
-  - any `SECURITY DEFINER` function is missing from the allowlist of system functions and policy helpers, or has no pinned `search_path`.
+  - any `SECURITY DEFINER` function is missing from the allowlist of system functions and policy helpers, or has no pinned `search_path`;
+  - `ping_reader` has BYPASSRLS, superuser, a write privilege or a table or column privilege beyond its pinned list (grant options included), or has policies other than its named ones; a PUBLIC policy covers its tables; a copied reader policy differs from its `ping_app` original; it can execute any other `SECURITY DEFINER` function than the two policy helpers; or it can CREATE in `public`.
 
 ## Pooler behaviour
 
