@@ -57,12 +57,28 @@ describe('ping_reader SELECT', () => {
   it('reads a Private channel’s Thread only as a member', async () => {
     const member = await createStaffMember();
     const outsider = await createStaffMember();
-    const { thread } = await channelWithContent('private', [member.id]);
+    const { thread, response, attachment } = await channelWithContent('private', [member.id]);
     await asPingReader(member.id, async (query) => {
       expect(await idsOf(query, 'thread', [thread.id])).toEqual([thread.id]);
     });
     await asPingReader(outsider.id, async (query) => {
       expect(await idsOf(query, 'thread', [thread.id])).toEqual([]);
+      expect(await idsOf(query, 'thread_response', [response.id])).toEqual([]);
+      expect(await idsOf(query, 'attachment', [attachment.id])).toEqual([]);
+    });
+  });
+
+  it('reads a Public channel’s members and its own Staff member row as a member', async () => {
+    const member = await createStaffMember();
+    const { author, channel } = await channelWithContent('public', [member.id]);
+    await asPingReader(member.id, async (query) => {
+      const members = await query<{ staff_id: string }>(
+        'select staff_id from channel_member where channel_id = $1',
+        [channel.id],
+      );
+      expect(members.rows.map((r) => r.staff_id).sort()).toEqual([author.id, member.id].sort());
+      const self = await query('select id from staff_member where id = $1', [member.id]);
+      expect(self.rows).toEqual([{ id: member.id }]);
     });
   });
 

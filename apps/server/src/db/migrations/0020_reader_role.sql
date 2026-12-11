@@ -1,5 +1,5 @@
--- ping_reader: a read-only role for the Thread reader CLI (docs/superpowers/specs/2026-12-11-thread-reader-design.md,
--- section 1). It lets a person read Threads from a hosted environment without write access.
+-- ping_reader: a read-only role for the Thread reader CLI. See Patchalv/ping#118 for why this
+-- role exists. It lets a person read Threads from a hosted environment without write access.
 --
 -- It connects with app.staff_id set to one Staff member and sees what that Staff member would
 -- see in Ping. It reuses ping_app's SELECT rules (the same helper functions, so the same
