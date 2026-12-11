@@ -90,6 +90,7 @@ export {
   type RichTextListItem,
   type RichTextMark,
   renderBodyMarkdown,
+  richTextDoc,
 } from './rich-text';
 export { listSavedQuery, type SavedPage, type SavedSummary } from './saved';
 export {

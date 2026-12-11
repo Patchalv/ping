@@ -17,6 +17,7 @@
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @ping/server db:migrate",
     "db:seed": "pnpm --filter @ping/server db:seed",
+    "thread:read": "pnpm --filter @ping/server thread:read",
     "typecheck": "tsc -b",
     "lint": "biome check . && node scripts/check-ts-directives.ts",
     "lint:fix": "biome check --write .",
