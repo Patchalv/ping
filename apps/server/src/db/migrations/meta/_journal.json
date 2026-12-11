@@ -141,6 +141,13 @@
       "when": 1795531977011,
       "tag": "0019_search_text",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797014962737,
+      "tag": "0020_reader_role",
+      "breakpoints": true
     }
   ]
 }

@@ -95,7 +95,13 @@ export function workerDatabaseName(): string {
   return `${prefix}_w${process.env.VITEST_POOL_ID ?? '1'}`;
 }
 
-export type TestUrls = { owner: string; app: string; system: string; appViaPgBouncer: string };
+export type TestUrls = {
+  owner: string;
+  app: string;
+  system: string;
+  reader: string;
+  appViaPgBouncer: string;
+};
 
 export function testUrls(database = workerDatabaseName()): TestUrls {
   const app = { name: 'ping_app', password: LOCAL_ROLE_PASSWORDS.pingApp };
@@ -103,6 +109,7 @@ export function testUrls(database = workerDatabaseName()): TestUrls {
     owner: urlFor(database),
     app: urlFor(database, app),
     system: urlFor(database, { name: 'ping_system', password: LOCAL_ROLE_PASSWORDS.pingSystem }),
+    reader: urlFor(database, { name: 'ping_reader', password: LOCAL_ROLE_PASSWORDS.pingReader }),
     appViaPgBouncer: urlFor(database, app, pgbouncerUrl),
   };
 }
@@ -137,6 +144,24 @@ export async function asPingApp<T>(
   fn: (query: Query) => Promise<T>,
 ): Promise<T> {
   return withConnection(testUrls().app, async (query) => {
+    await query('begin');
+    try {
+      if (staffId !== null) {
+        await query(`select set_config('app.staff_id', $1, true)`, [staffId]);
+      }
+      return await fn(query);
+    } finally {
+      await query('rollback');
+    }
+  });
+}
+
+/** Like asPingApp, as ping_reader: the read-only role the Thread reader CLI connects as. */
+export async function asPingReader<T>(
+  staffId: string | null,
+  fn: (query: Query) => Promise<T>,
+): Promise<T> {
+  return withConnection(testUrls().reader, async (query) => {
     await query('begin');
     try {
       if (staffId !== null) {
