@@ -89,6 +89,7 @@ export {
   type RichTextInline,
   type RichTextListItem,
   type RichTextMark,
+  renderBodyMarkdown,
 } from './rich-text';
 export { listSavedQuery, type SavedPage, type SavedSummary } from './saved';
 export {

@@ -300,6 +300,98 @@ function inlineText(node: RichTextInline): string {
 }
 
 /**
+ * A body as markdown, for reading outside the app. Blocks are separated by a blank line;
+ * list items nest by two spaces; empty paragraphs are dropped. Underline has no markdown, so
+ * it is left plain. Marks wrap from the first listed outwards, and a link goes outermost.
+ */
+export function renderBodyMarkdown(doc: RichTextDoc): string {
+  return markdownBlocks(doc.content, '\n\n');
+}
+
+const indent = (text: string, prefix: string): string =>
+  text
+    .split('\n')
+    .map((line) => (line.length > 0 ? `${prefix}${line}` : line))
+    .join('\n');
+
+function markdownBlocks(
+  nodes: readonly (RichTextBlock | RichTextListItem)[] | undefined,
+  separator: string,
+): string {
+  return (nodes ?? [])
+    .map(markdownBlock)
+    .filter((text) => text.length > 0)
+    .join(separator);
+}
+
+function markdownBlock(node: RichTextBlock | RichTextListItem): string {
+  switch (node.type) {
+    case 'paragraph':
+      return markdownInline(node.content);
+    case 'heading':
+      return `${'#'.repeat(node.attrs.level)} ${markdownInline(node.content)}`;
+    case 'codeBlock': {
+      const language = node.attrs?.language ?? '';
+      const code = (node.content ?? []).map(inlineText).join('');
+      return `\`\`\`${language}\n${code}\n\`\`\``;
+    }
+    case 'blockquote':
+      return markdownBlocks(node.content, '\n\n')
+        .split('\n')
+        .map((line) => (line.length > 0 ? `> ${line}` : '>'))
+        .join('\n');
+    case 'bulletList':
+      return (node.content ?? []).map((item) => markdownItem('- ', item)).join('\n');
+    case 'orderedList': {
+      const start = node.attrs?.start ?? 1;
+      return (node.content ?? [])
+        .map((item, index) => markdownItem(`${start + index}. `, item))
+        .join('\n');
+    }
+    case 'listItem':
+      return markdownItem('- ', node);
+  }
+}
+
+/** One list item. A list inside it follows on the next line; other blocks after a blank one. */
+function markdownItem(marker: string, item: RichTextListItem): string {
+  let body = '';
+  for (const block of item.content ?? []) {
+    const text = markdownBlock(block);
+    if (text.length === 0) continue;
+    const isList = block.type === 'bulletList' || block.type === 'orderedList';
+    body += body.length === 0 ? text : `${isList ? '\n' : '\n\n'}${text}`;
+  }
+  return `${marker}${indent(body, '  ').slice(2)}`;
+}
+
+function markdownInline(nodes: readonly RichTextInline[] | undefined): string {
+  return (nodes ?? []).map(markdownInlineNode).join('');
+}
+
+const MARK_WRAP: Partial<Record<RichTextMark['type'], string>> = {
+  bold: '**',
+  italic: '_',
+  strike: '~~',
+  code: '`',
+};
+
+function markdownInlineNode(node: RichTextInline): string {
+  const raw = inlineText(node);
+  if (node.type === 'hardBreak') return raw;
+  let out = raw;
+  let href: string | undefined;
+  for (const mark of node.marks ?? []) {
+    if (mark.type === 'link') href = mark.attrs.href;
+    else {
+      const wrap = MARK_WRAP[mark.type] ?? '';
+      out = `${wrap}${out}${wrap}`;
+    }
+  }
+  return href === undefined ? out : `[${out}](${href})`;
+}
+
+/**
  * A rich-text body. Refuses any node, mark, attribute or link scheme outside the
  * allowlist, and documents that are too long or nested too deeply.
  */
