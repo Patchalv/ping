@@ -83,7 +83,8 @@ Table-driven actor × Channel × action rows, run through the real Hono app in-p
 }
 ```
 
-- The standard actors are in `actors.ts`. Each is a real Staff member signed in through Better Auth. The Deactivated actor replays a cookie from before their Deactivation.
+- The standard actors are in `actors.ts`. Each is a real Staff member with a real Better Auth session. The active actors get theirs from `startSession` in `test-app.ts`: Better Auth creates it as sign-in does, with Ping's session hooks, and only the scrypt password check is skipped, since it was most of a row's cost. The Deactivated actor signs in through the real route, then replays that cookie after their Deactivation.
+- `asOwner` reuses pooled connections to the worker's database (`DISCARD ALL` between uses), since the matrix calls it several times a row.
 - Deny rows assert the status and that the database is unchanged: every table's rows are checksummed before and after.
 - A row with `attachment` gets an Attachment row (no file): the actor's own pending one, someone else's pending one, or one attached to the row's Thread, by another member or by the actor. A row's `request` may return `form` instead of `body` to send multipart form data with one file.
 - Rows with a Channel use the Channel fixtures in `run-row.ts`. Each row gets a fresh Channel of its `channel` kind (`public`, `private`, `archived`, which is Public, or `archivedPrivate`, used by the archive and unarchive rows), and `CHANNEL_ROLE` in `actors.ts` sets each actor's place in it: Channel admin, member, or not a member.

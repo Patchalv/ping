@@ -1,7 +1,8 @@
 // The permission matrix's standard actors (docs/spec/testing.md). Each is a real Staff
-// member with a real session, signed in through Better Auth.
+// member with a real Better Auth session. The Deactivated actor signs in through the real
+// route; the others get their session from startSession, which skips the password check.
 import { asOwner, createStaffMember, type StaffFixture } from '../../db/test-support';
-import { signIn, type TestApp } from '../test-app';
+import { signIn, startSession, type TestApp } from '../test-app';
 
 export const STANDARD_ACTORS = [
   'author',
@@ -44,13 +45,14 @@ export const CHANNEL_ROLE: Record<ActorKind, 'channelAdmin' | 'member' | null> =
  * admin, member) are set up per row by the Channel fixtures, which arrive with the first
  * Channel slice.
  *
- * The Deactivated actor signs in while active and is then Deactivated the way the app
- * does it: deactivated_at set and their sessions deleted. Their old cookie is what an
- * attacker would replay.
+ * The Deactivated actor signs in through the real route while active and is then
+ * Deactivated the way the app does it: deactivated_at set and their sessions deleted.
+ * Their old cookie is what an attacker would replay.
  */
 export async function createActor(testApp: TestApp, kind: ActorKind): Promise<Actor> {
   const staff = await createStaffMember({ role: ADMINS.has(kind) ? 'admin' : 'member' });
-  const cookie = await signIn(testApp, staff);
+  const cookie =
+    kind === 'deactivated' ? await signIn(testApp, staff) : await startSession(testApp, staff.id);
   if (kind === 'deactivated') {
     const admin = await createStaffMember({ role: 'admin' });
     await asOwner(async (query) => {

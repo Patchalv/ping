@@ -1,6 +1,7 @@
 // The real Hono app, in-process, against this worker's database. Used by the auth tests,
 // the permission matrix and the route-coverage guard.
 import { randomUUID } from 'node:crypto';
+import { makeSignature } from 'better-auth/crypto';
 import { createApp, type InviteServices } from '../app';
 import { type Auth, type AuthEmailServices, createAuth } from '../auth';
 import { LOCAL_STORAGE, type PingEnvironment } from '../config';
@@ -189,6 +190,20 @@ export async function signIn(
     throw new Error(`sign-in failed with ${res.status}: ${await res.text()}`);
   }
   return cookieHeader(res);
+}
+
+/**
+ * Starts a session for a Staff member without the password check, and returns the Cookie
+ * header to send. Better Auth creates the session as sign-in does, with Ping's session
+ * hooks (a Deactivated Staff member is refused), and the cookie is signed as sign-in signs
+ * it. It skips only scrypt, which made signing in most of a permission-matrix row's cost.
+ * Sign-in itself is tested through the real route (auth/*.int.test.ts).
+ */
+export async function startSession(testApp: TestApp, staffId: string): Promise<string> {
+  const ctx = await testApp.auth.$context;
+  const session = await ctx.internalAdapter.createSession(staffId, false);
+  const signed = `${session.token}.${await makeSignature(session.token, ctx.secret)}`;
+  return `${ctx.authCookies.sessionToken.name}=${encodeURIComponent(signed)}`;
 }
 
 /** Turns a response's Set-Cookie headers into a Cookie request header. */
