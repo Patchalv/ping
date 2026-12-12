@@ -23,7 +23,7 @@ Recorded in [ADR 0001](../adr/0001-portable-low-cost-eu-stack.md):
 
 - **Run exactly one app instance.** Live updates and the auth rate limiter are in memory, so a second instance would silently miss users.
 - **Keep the stream alive.** A heartbeat every 20–30 seconds, and clients resume with `Last-Event-ID`.
-- **Let Neon sleep.** No permanent `LISTEN` connection, and a health check that never touches the database.
+- **Let Neon sleep.** No permanent `LISTEN` connection, a health check that never touches the database, and no timer that queries it more often than every few hours. Neon's Free plan suspends a compute after 5 minutes with no queries, so the always-on prod Machine must leave gaps longer than that (#134).
 - **Leaving any vendor is mechanical:** a `pg_dump` and restore, an object copy, and redeploying the same Docker image.
 
 Sources: [Which stack and EU hosting can run Ping for close to €0?](https://github.com/Patchalv/ping/issues/2), [Which EU host should run Ping's Node app?](https://github.com/Patchalv/ping/issues/10), [Choose Ping's stack and hosting](https://github.com/Patchalv/ping/issues/3)
