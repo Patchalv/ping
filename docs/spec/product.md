@@ -114,6 +114,7 @@ Source: decided while writing this spec.
 
 - The editor is TipTap. Bodies are stored as ProseMirror JSON ([ADR 0003](../adr/0003-rich-text-stored-as-prosemirror-json.md)).
 - The server accepts only: headings; bold, italic, underline and strikethrough; inline code and code blocks; bullet and numbered lists; blockquotes; links with `http`, `https` or `mailto`; Mentions; and emoji as Unicode. It rejects any document with anything else, whatever the front end did.
+- A link to a page of Ping itself (same address, such as a Thread link) opens in place. Any other link opens in a new tab.
 
 ### Editing
 

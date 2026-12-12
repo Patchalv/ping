@@ -21,7 +21,14 @@ import { ApiError } from '../../lib/api-client';
 import { authClient } from '../../lib/auth-client';
 import { useMarkRead, useMuteThread, useSetResolved, useThread, useThreadResponses } from './api';
 import { Byline } from './Byline';
-import { ContentMenu, ContentMenuDelete, ContentMenuEdit, EditedMark } from './ContentMenu';
+import {
+  ContentMenu,
+  ContentMenuCopyLink,
+  ContentMenuDelete,
+  ContentMenuEdit,
+  ContentMenuSeparator,
+  EditedMark,
+} from './ContentMenu';
 import { DeleteThreadDialog } from './DeleteDialogs';
 import { EditThreadDialog } from './EditThreadDialog';
 import { PostAttachments } from './PostAttachments';
@@ -227,16 +234,16 @@ function ThreadBody({
           <div className="flex items-center gap-2">
             <Byline author={thread.author} at={thread.createdAt} />
             <EditedMark edited={thread.edited} />
-            {thread.canEdit || thread.canDelete ? (
-              <div className="ml-auto">
-                <ContentMenu label="Thread actions">
-                  {thread.canEdit ? <ContentMenuEdit onClick={() => setDialog('edit')} /> : null}
-                  {thread.canDelete ? (
-                    <ContentMenuDelete onClick={() => setDialog('delete')} />
-                  ) : null}
-                </ContentMenu>
-              </div>
-            ) : null}
+            <div className="ml-auto">
+              <ContentMenu label="Thread actions">
+                <ContentMenuCopyLink channelId={thread.channelId} threadId={thread.id} />
+                {thread.canEdit || thread.canDelete ? <ContentMenuSeparator /> : null}
+                {thread.canEdit ? <ContentMenuEdit onClick={() => setDialog('edit')} /> : null}
+                {thread.canDelete ? (
+                  <ContentMenuDelete onClick={() => setDialog('delete')} />
+                ) : null}
+              </ContentMenu>
+            </div>
           </div>
           <h2 className="mt-2 text-lg font-bold [overflow-wrap:anywhere]">{thread.title}</h2>
           <RichTextView doc={thread.body} mentionNames={thread.mentionNames} className="mt-2" />

@@ -92,10 +92,15 @@ test('a company Admin’s edit reads "edited by", and deleting a Thread counts o
   const laura = await signedInAs(browser, 'laura.gomez@example.com', octet);
   await laura.goto(threadUrl);
   await sendThreadResponse(laura, laura.getByRole('region', { name: title }), 'I can let them in.');
-  // She can't edit or delete Jordi's Thread.
+  // She can't edit or delete Jordi's Thread: its menu holds only Copy link.
+  await laura
+    .getByRole('region', { name: title })
+    .getByRole('button', { name: 'Thread actions' })
+    .click();
   await expect(
-    laura.getByRole('region', { name: title }).getByRole('button', { name: 'Thread actions' }),
-  ).toHaveCount(0);
+    laura.getByRole('menu', { name: 'Thread actions' }).getByRole('menuitem'),
+  ).toHaveText(['Copy link']);
+  await laura.keyboard.press('Escape');
 
   // Marta, a company Admin, edits Laura's Thread Response.
   const marta = await signedInAs(browser, 'marta.ruiz@example.com', octet + 1);

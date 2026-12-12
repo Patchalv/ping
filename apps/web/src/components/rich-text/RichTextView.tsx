@@ -10,8 +10,10 @@ import {
   type RichTextListItem,
   type RichTextMark,
 } from '@ping/shared';
-import type { ReactNode } from 'react';
+import { useRouter } from '@tanstack/react-router';
+import type { MouseEvent, ReactNode } from 'react';
 import { cn } from '#/lib/utils';
+import { inAppPath, isAppPath } from './in-app-link';
 import { PROSE } from './prose';
 
 export function RichTextView({
@@ -115,11 +117,31 @@ function wrap(mark: RichTextMark, inner: ReactNode): ReactNode {
       return <code>{inner}</code>;
     case 'link':
       return isAllowedLinkHref(mark.attrs.href) ? (
-        <a href={mark.attrs.href} target="_blank" rel="noopener noreferrer nofollow">
-          {inner}
-        </a>
+        <BodyLink href={mark.attrs.href}>{inner}</BodyLink>
       ) : (
         inner
       );
   }
+}
+
+/**
+ * A link in a body. One to a page of this app opens in place, through the router; any
+ * other opens in a new tab. A modified or middle click is left to the browser, so
+ * Cmd/Ctrl-click still opens a Ping link in a new tab.
+ */
+function BodyLink({ href, children }: { href: string; children: ReactNode }) {
+  const router = useRouter();
+  const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const path = inAppPath(href, window.location.origin, (pathname) => isAppPath(router, pathname));
+    if (path === null) return;
+    event.preventDefault();
+    void router.navigate({ href: path });
+  };
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer nofollow" onClick={onClick}>
+      {children}
+    </a>
+  );
 }

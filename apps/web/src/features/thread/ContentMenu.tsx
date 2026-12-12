@@ -6,8 +6,11 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu';
+import { toast } from '#/components/ui/toast';
+import { type ThreadLinkIds, threadLink } from './thread-link';
 
 /**
  * The ⋯ menu on a Thread or Thread Response, holding the actions the viewer may take.
@@ -26,6 +29,25 @@ export function ContentMenu({ label, children }: { label: string; children: Reac
       </DropdownMenuContent>
     </DropdownMenu>
   );
+}
+
+/**
+ * Copies the Thread link, or the Thread Response link when `responseId` is given, and
+ * says whether it worked. Every viewer gets it, so it comes first.
+ */
+export function ContentMenuCopyLink(ids: ThreadLinkIds) {
+  const copy = () => {
+    navigator.clipboard.writeText(threadLink(window.location.origin, ids)).then(
+      () => toast.add({ title: 'Link copied', type: 'success' }),
+      () => toast.add({ title: 'Couldn’t copy link', type: 'error' }),
+    );
+  };
+  return <DropdownMenuItem onClick={copy}>Copy link</DropdownMenuItem>;
+}
+
+/** Sets Copy link apart from Edit and Delete…, when either follows. */
+export function ContentMenuSeparator() {
+  return <DropdownMenuSeparator />;
 }
 
 export function ContentMenuEdit({ onClick }: { onClick(): void }) {

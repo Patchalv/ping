@@ -1,5 +1,6 @@
 import { createMemoryHistory, isNotFound } from '@tanstack/react-router';
 import { describe, expect, it } from 'vitest';
+import { isAppPath } from './components/rich-text/in-app-link';
 import { createAppRouter } from './router';
 
 const id = '00000000-0000-4000-8000-000000000101';
@@ -104,6 +105,25 @@ describe('routes', () => {
     'reads %s as not found',
     async (path) => {
       expect((await resolve(path)).notFound).toBe(true);
+    },
+  );
+});
+
+describe('isAppPath', () => {
+  const router = createAppRouter(createMemoryHistory({ initialEntries: ['/'] }));
+  const threadId = '00000000-0000-4000-8000-000000000201';
+
+  it.each(['/', `/channels/${id}`, `/channels/${id}/threads/${threadId}`, '/saved', '/search'])(
+    'reads %s as an app path',
+    (path) => {
+      expect(isAppPath(router, path)).toBe(true);
+    },
+  );
+
+  it.each(['/nowhere', '/api/attachments/1', '/healthz', '/channels'])(
+    'reads %s as outside the app',
+    (path) => {
+      expect(isAppPath(router, path)).toBe(false);
     },
   );
 });
