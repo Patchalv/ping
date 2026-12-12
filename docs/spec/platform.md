@@ -59,7 +59,7 @@ Source: [How do the first Admins get in, and how do invite and reset emails arri
 
 ## Object storage
 
-- R2 buckets are created with jurisdiction `eu`, which can't be changed later. You need one each for prod, staging and backups.
+- R2 buckets are created with jurisdiction `eu`, which can't be changed later. You need one each for prod and staging.
 - S3 endpoint: `https://<account_id>.eu.r2.cloudflarestorage.com`, region `auto`.
 - Every `wrangler r2` command on an EU bucket needs `--jurisdiction eu`. Without it you get a misleading "bucket not found".
 - Each environment gets a token scoped to its own bucket.
@@ -90,23 +90,23 @@ Source: [Set up and verify an EU Cloudflare R2 bucket for Attachments](https://g
 
 ## Backups (prod only)
 
-- **Nightly**, a Fly scheduled Machine in `fra`:
-  - runs `pg_dump`, encrypts it with `age`, and writes it to a separate R2 EU backup bucket through a write-only token. The backup job holds only the public key;
-  - copies the Attachments bucket with `rclone sync --backup-dir`, into dated folders.
-- Backups never run on GitHub-hosted runners, because those are US-hosted.
-- **Retention:** dumps and Attachment backups are both kept 30 days, so anything deleted in Ping is gone from backups within 30 days.
-- **Restore test:** a monthly Fly scheduled Machine decrypts the latest dump, restores it into a temporary Neon branch, checks row counts and deletes the branch.
-- **The private key** therefore lives in two places: offline with Patrick, and as a Fly secret that only the restore-test Machine can read. That is a deliberate trade. A backup nobody tests is a worse risk than a decrypt key in Fly secrets.
-- **Restore drill:** one manual drill before go-live, written up as a runbook.
+Prod's database is backed up by Neon itself: scheduled snapshots and instant point-in-time restore. Ping runs no backup job of its own. Recorded in [ADR 0009](../adr/0009-backups-use-neon-snapshots.md).
+
+- **Daily snapshots:** a Neon backup schedule on the `production` branch takes a snapshot every day at 02:00 UTC and keeps each one 30 days. Anything deleted in Ping is therefore gone from database backups within 30 days. Backup schedules need a paid plan, so they start when prod moves to Launch at go-live. Until then, the pilot included, prod has only the free plan's 6-hour history window. The pilot holds no child data and no real staff issues, so losing some of it would cost little.
+- **Instant restore:** the project keeps a 7-day history window, Launch's maximum, so a recent mistake on `production` can be undone to the minute. A branch restored from a snapshot can't use instant restore, so the runbook prefers instant restore when it reaches far enough.
+- **Restoring** follows the [backup runbook](../backup-runbook.md). A multi-step restore puts a snapshot on a new branch to check before it replaces `production`; a one-step restore replaces it at once. Both keep the replaced branch.
+- **Monthly restore check:** on the first of each month, alongside the Fly usage check, Patrick restores the latest snapshot to a new branch, compares its row counts with prod and deletes the branch. A restored snapshot is a root branch, and Launch allows 5.
+- **Restore drill:** one full drill before go-live, written up in the runbook.
+- **Not covered yet, to decide before go-live:**
+  - **A copy outside Neon.** Snapshots live in the same Neon project as prod, so they don't survive losing the Neon account or deleting the project. A nightly encrypted `pg_dump` to an R2 EU bucket would cover that, at the cost of running a scheduled job.
+  - **Attachments.** They live in R2, which Neon's snapshots don't cover, and R2 doesn't implement S3 bucket versioning. Until this is decided, Attachments rely on R2's own durability, and a file deleted in Ping can't be brought back.
 
 ## Monitoring
 
 - **Uptime:** Better Stack (free) checks `/healthz` every 3 minutes. The endpoint never touches the database.
 - **Heartbeats** (Better Stack) for:
-  - the nightly backup;
-  - the monthly restore test;
   - the file-deletion sweeper, the pending-upload sweeper and the `audit_event` retention sweeper;
-  - a nightly quota check, which fails when R2 storage, Neon storage or Neon compute hours (read through the Neon API) pass 80% of the free tier, or when either sweeper's backlog passes a threshold.
+  - a nightly quota check, which fails when R2 storage, Neon storage or Neon compute hours (read through the Neon API) pass 80% of the free tier, when either sweeper's backlog passes a threshold, or, once the backup schedule is on, when prod's latest scheduled snapshot is more than 26 hours old.
 - **Errors:** Sentry free, EU region, with `sendDefaultPii: false` and request bodies scrubbed. Prod and staging are separate Sentry environments.
 - **Alerts** reach Patrick by email and through Better Stack's mobile push.
 
@@ -114,10 +114,10 @@ Source: [Set up and verify an EU Cloudflare R2 bucket for Attachments](https://g
 
 Ping stays free, or close to it, until Spark agrees to pay for something.
 
-- **Fly:** about $3 a month, under Fly's $5 waiver for personal orgs. Prod at 256 MB in Frankfurt is about $2.53 (Fly's $2.19 base price times its 1.154 Frankfurt multiplier, checked 2026-11-14). Staging, backup and restore add under $0.50 together. At 512 MB, prod alone would be about $4.26 and the total would pass $5.
+- **Fly:** about $3 a month, under Fly's $5 waiver for personal orgs. Prod at 256 MB in Frankfurt is about $2.53 (Fly's $2.19 base price times its 1.154 Frankfurt multiplier, checked 2026-11-14). Staging adds under $0.50. At 512 MB, prod alone would be about $4.26 and the total would pass $5.
 - **The waiver** is in Fly's pricing docs but isn't a promise. A bill of $5 or more is paid in full, and Fly has no spend cap.
 - **Runbook:** look at Fly usage on the first of each month. If the projection reaches $4.50, the first lever is turning staging off.
-- **Neon:** free during the proof of concept. The free plan gives 100 CU-hours a month, about 400 active hours at the smallest size, and Ping's working-day use needs about 220. Running out suspends the database until the next month. From go-live Ping moves to the Launch plan, which has no minimum fee and should cost about $6 a month. Spark covers that.
+- **Neon:** free during the proof of concept. The free plan gives 100 CU-hours a month, about 400 active hours at the smallest size, and Ping's working-day use needs about 220. Running out suspends the database until the next month. From go-live Ping moves to the Launch plan, which has no minimum fee and should cost about $6 a month, plus cents for snapshot and history storage at Ping's size. Spark covers that.
 - **R2, Brevo, Better Stack, Sentry:** free plans, watched by the quota check where they have limits.
 - **Hard cap:** €50 a month across everything.
 
