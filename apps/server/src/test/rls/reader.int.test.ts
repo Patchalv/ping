@@ -2,7 +2,7 @@
 //
 // The Thread reader CLI connects as ping_reader with app.staff_id set to one Staff member,
 // and sees what that Staff member would see in Ping: the same visibility rules as ping_app,
-// on SELECT only. It reads Staff names but not emails, and nothing outside the six tables.
+// on SELECT only. It reads Staff names but not emails, and nothing outside the five tables.
 import { describe, expect, it } from 'vitest';
 import {
   asPingReader,
@@ -68,15 +68,9 @@ describe('ping_reader SELECT', () => {
     });
   });
 
-  it('reads a Public channel’s members and its own Staff member row as a member', async () => {
+  it('reads its own Staff member row', async () => {
     const member = await createStaffMember();
-    const { author, channel } = await channelWithContent('public', [member.id]);
     await asPingReader(member.id, async (query) => {
-      const members = await query<{ staff_id: string }>(
-        'select staff_id from channel_member where channel_id = $1',
-        [channel.id],
-      );
-      expect(members.rows.map((r) => r.staff_id).sort()).toEqual([author.id, member.id].sort());
       const self = await query('select id from staff_member where id = $1', [member.id]);
       expect(self.rows).toEqual([{ id: member.id }]);
     });
@@ -85,7 +79,7 @@ describe('ping_reader SELECT', () => {
   it('sees nothing when app.staff_id is unset', async () => {
     const { channel } = await channelWithContent('public');
     await asPingReader(null, async (query) => {
-      for (const table of ['thread', 'thread_response', 'channel', 'attachment']) {
+      for (const table of ['thread', 'thread_response', 'channel', 'attachment', 'staff_member']) {
         expect((await query(`select 1 from ${table}`)).rows).toEqual([]);
       }
       expect((await query('select 1 from channel where id = $1', [channel.id])).rows).toEqual([]);
@@ -96,7 +90,7 @@ describe('ping_reader SELECT', () => {
     const deactivated = await createStaffMember({ deactivated: true });
     const { channel } = await channelWithContent('public');
     await asPingReader(deactivated.id, async (query) => {
-      for (const table of ['thread', 'thread_response', 'channel', 'attachment']) {
+      for (const table of ['thread', 'thread_response', 'channel', 'attachment', 'staff_member']) {
         expect((await query(`select 1 from ${table}`)).rows).toEqual([]);
       }
       expect((await query('select 1 from channel where id = $1', [channel.id])).rows).toEqual([]);
@@ -120,6 +114,8 @@ describe('ping_reader SELECT', () => {
 
 describe('ping_reader grants', () => {
   it.each([
+    // Its read policy has no Deactivated check, and the reader doesn't list members.
+    'channel_member',
     'session',
     'account',
     'verification',
@@ -138,19 +134,11 @@ describe('ping_reader grants', () => {
   it('cannot write to any table it reads', async () => {
     const reader = await createStaffMember();
     await channelWithContent('public', [reader.id]);
-    const tables = [
-      'channel',
-      'channel_member',
-      'thread',
-      'thread_response',
-      'staff_member',
-      'attachment',
-      '"user"',
-    ];
+    const tables = ['channel', 'thread', 'thread_response', 'staff_member', 'attachment', '"user"'];
     for (const table of tables) {
       for (const sql of [
         `insert into ${table} default values`,
-        `update ${table} set ${table === 'channel_member' ? 'channel_id' : 'id'} = ${table === 'channel_member' ? 'channel_id' : 'id'}`,
+        `update ${table} set id = id`,
         `delete from ${table}`,
       ]) {
         await expect(asPingReader(reader.id, (query) => query(sql))).rejects.toThrow(

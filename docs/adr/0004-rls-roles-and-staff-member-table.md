@@ -78,7 +78,7 @@ Patchalv/ping#118 lets a Claude session read a Thread Patrick links, through the
 **Decision.** A third role, `ping_reader`, used only by that CLI and never by the app server.
 
 - **Role:** LOGIN, NOBYPASSRLS, NOINHERIT, no password in the migration, and `default_transaction_read_only = on`. The CLI also reads in a READ ONLY transaction.
-- **Access:** SELECT on `channel`, `channel_member`, `thread`, `thread_response`, `staff_member` and `attachment`; SELECT on `id` and `name` of `user`; EXECUTE on the two policy helpers. Its policies are SELECT only, and copy the `ping_app` read rules.
+- **Access:** SELECT on `channel`, `thread`, `thread_response`, `staff_member` and `attachment` (not `channel_member`, whose read policy has no Deactivated check); SELECT on `id` and `name` of `user`; EXECUTE on the two policy helpers. Its policies are SELECT only, and copy the `ping_app` read rules.
 - **Guard:** the catalog guard pins the role's policies, copied quals, privileges and executable `SECURITY DEFINER` functions, so a later migration can't widen it unnoticed.
 
 **Considered instead:**

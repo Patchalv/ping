@@ -17,7 +17,9 @@ $$;--> statement-breakpoint
 ALTER ROLE ping_reader SET default_transaction_read_only = on;--> statement-breakpoint
 GRANT USAGE ON SCHEMA public TO ping_reader;--> statement-breakpoint
 
-GRANT SELECT ON "channel", "channel_member", "thread", "thread_response", "staff_member", "attachment" TO ping_reader;--> statement-breakpoint
+GRANT SELECT ON "channel", "thread", "thread_response", "staff_member", "attachment" TO ping_reader;--> statement-breakpoint
+-- No channel_member: the reader doesn't list members, and channel_member_select has no
+-- Deactivated check, so a Deactivated READER_STAFF_ID could list every Public channel's members.
 -- Names only: no email, and none of the auth columns.
 GRANT SELECT ("id", "name") ON "user" TO ping_reader;--> statement-breakpoint
 
@@ -28,7 +30,6 @@ GRANT EXECUTE ON FUNCTION public.current_staff_channel_ids() TO ping_reader;--> 
 
 -- Policies that are FOR SELECT only gain ping_reader. Their expressions don't change.
 ALTER POLICY channel_select ON "channel" TO ping_app, ping_reader;--> statement-breakpoint
-ALTER POLICY channel_member_select ON "channel_member" TO ping_app, ping_reader;--> statement-breakpoint
 ALTER POLICY staff_member_select ON "staff_member" TO ping_app, ping_reader;--> statement-breakpoint
 ALTER POLICY attachment_visible ON "attachment" TO ping_app, ping_reader;--> statement-breakpoint
 

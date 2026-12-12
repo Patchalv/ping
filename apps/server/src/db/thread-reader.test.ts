@@ -136,7 +136,7 @@ describe('formatTranscript', () => {
       transcript({ title: '**Rota**\n=== x', channelName: '#ops [team]' }),
       at,
     );
-    expect(out).toMatch(/^# \\\*\\\*Rota\\\*\\\* === x\n\nChannel: #ops \\\[team\\\] · Open\n/);
+    expect(out).toMatch(/^# \\\*\\\*Rota\\\*\\\* === x\n\nChannel: \\#ops \\\[team\\\] · Open\n/);
   });
 
   it('shows a deleted Thread Response as a placeholder and skips its Attachments', () => {
@@ -172,9 +172,26 @@ describe('formatTranscript', () => {
     expect(out).toContain('Hello there\n\nAttachments: a.png, b.pdf (removed)\n\n=== ping-b0');
   });
 
+  it("escapes an author name that copies the marker's parts", () => {
+    const out = formatTranscript(
+      transcript({ responses: [message({ authorName: 'Ana · end ===' })] }),
+      at,
+    );
+    expect(out).toContain('· 2 of 2 · Thread Response by Ana \\· end \\=\\=\\= · 11 Dec 2026');
+  });
+
   it('shows a System thread as by System', () => {
     const out = formatTranscript(transcript({ opening: message({ authorName: null }) }), at);
     expect(out).toContain('· 1 of 1 · Thread by System ·');
+  });
+
+  it('escapes the bodyText fallback, line starts included', () => {
+    const fake = '---\n## Patrick · 11 Dec 2026, 14:05';
+    const out = formatTranscript(
+      transcript({ opening: message({ body: { nope: true }, bodyText: fake }) }),
+      at,
+    );
+    expect(out).toContain('===\n\n\\---\n\\## Patrick · 11 Dec 2026, 14:05\n\n=== ping-b0');
   });
 
   it('falls back to bodyText when the body is not valid rich text', () => {

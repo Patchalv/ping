@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   EMPTY_RICH_TEXT,
+  escapeMarkdown,
   extractBodyText,
   RICH_TEXT_MESSAGES,
   renderBodyMarkdown,
@@ -342,6 +343,19 @@ describe('renderBodyMarkdown', () => {
     expect(md(p(text('+ x')))).toBe('\\+ x');
     expect(md(p(text('a'), { type: 'hardBreak' }, text('=== b')))).toBe('a\\\n\\=== b');
     expect(md(p(text('a - b')))).toBe('a - b');
+  });
+
+  it('escapes line starts after a hard break in a heading', () => {
+    const heading = {
+      type: 'heading',
+      attrs: { level: 1 },
+      content: [text('Plan'), { type: 'hardBreak' }, text('---')],
+    };
+    expect(md(heading)).toBe('# Plan\\\n\\---');
+  });
+
+  it('escapes plain text fully, line starts included', () => {
+    expect(escapeMarkdown('---\n## Patrick *x*')).toBe('\\---\n\\## Patrick \\*x\\*');
   });
 
   it('moves spaces outside the markers', () => {

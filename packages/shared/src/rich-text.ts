@@ -330,7 +330,8 @@ function markdownBlock(node: RichTextBlock | RichTextListItem): string {
     case 'paragraph':
       return escapeLineStarts(markdownInline(node.content));
     case 'heading': {
-      const title = markdownInline(node.content);
+      // A hard break can put a later line of the heading at the start of a line.
+      const title = escapeLineStarts(markdownInline(node.content));
       return title.length > 0 ? `${'#'.repeat(node.attrs.level)} ${title}` : '';
     }
     case 'codeBlock': {
@@ -383,8 +384,13 @@ const MARK_WRAP: Partial<Record<RichTextMark['type'], string>> = {
   strike: '~~',
 };
 
-/** Escapes the characters markdown reads as inline formatting. */
+/** Plain text escaped so markdown shows it as written, wherever its lines start. */
 export function escapeMarkdown(text: string): string {
+  return escapeLineStarts(escapeInline(text));
+}
+
+/** Escapes the characters markdown reads as inline formatting. */
+function escapeInline(text: string): string {
   return text.replace(/[\\`*_~[\]<>]/g, '\\$&');
 }
 
@@ -411,7 +417,7 @@ function markdownInlineNode(node: RichTextInline): string {
   // Markdown won't open or close emphasis next to a space, so spaces go outside the markers.
   const [, lead = '', core = '', trail = ''] = /^(\s*)(.*?)(\s*)$/s.exec(raw) ?? [];
   if (core.length === 0) return raw;
-  return `${lead}${wrapMarks(escapeMarkdown(core), marks)}${trail}`;
+  return `${lead}${wrapMarks(escapeInline(core), marks)}${trail}`;
 }
 
 function wrapMarks(text: string, marks: readonly RichTextMark[]): string {

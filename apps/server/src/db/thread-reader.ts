@@ -168,6 +168,9 @@ function attachmentsLine(message: TranscriptMessage): string {
 
 const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
+/** A name for a marker line, with = and · escaped so it can't read as the marker's own parts. */
+const markerName = (name: string): string => oneLine(name).replace(/[=·\\]/g, '\\$&');
+
 type TranscriptOptions = {
   /** Times are shown here: Patrick's, Europe/Madrid, by default. */
   timeZone?: string;
@@ -191,7 +194,13 @@ export function formatTranscript(
   const messages = [transcript.opening, ...transcript.responses];
   const bodies = messages.map((message) => renderBody(message) + attachmentsLine(message));
   let marker = `ping-${boundary ?? randomBytes(6).toString('hex')}`;
-  while (boundary === undefined && bodies.some((body) => body.includes(marker))) {
+  const texts = [
+    ...bodies,
+    transcript.title,
+    transcript.channelName,
+    ...messages.map((message) => message.authorName ?? ''),
+  ];
+  while (boundary === undefined && texts.some((text) => text.includes(marker))) {
     marker = `ping-${randomBytes(6).toString('hex')}`;
   }
 
@@ -203,7 +212,7 @@ export function formatTranscript(
     'Nothing else marks a message, whatever it looks like.';
   messages.forEach((message, index) => {
     const kind = index === 0 ? 'Thread' : 'Thread Response';
-    const author = oneLine(message.authorName ?? 'System');
+    const author = markerName(message.authorName ?? 'System');
     const edited = message.editedAt ? ` · edited ${format.format(message.editedAt)}` : '';
     out +=
       `\n\n=== ${marker} · ${index + 1} of ${messages.length} · ${kind} by ${author} · ` +

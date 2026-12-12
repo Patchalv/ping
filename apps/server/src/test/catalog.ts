@@ -53,7 +53,6 @@ const APP_ROLES = ['ping_app', 'ping_system', 'ping_reader'];
  */
 const READER_POLICIES: Record<string, string> = {
   channel: 'channel_select',
-  channel_member: 'channel_member_select',
   staff_member: 'staff_member_select',
   attachment: 'attachment_visible',
   thread: 'thread_reader_select',
@@ -272,7 +271,7 @@ async function findReaderViolations(query: Query): Promise<string[]> {
   }
 
   // What ping_reader can actually do, counting grants to PUBLIC: a table-level privilege on
-  // anything but its six tables, or a column-level one beyond user.id and user.name.
+  // anything but its five tables, or a column-level one beyond user.id and user.name.
   const tablePrivileges = await query<{ nspname: string; relname: string; privilege: string }>(
     `select n.nspname, c.relname, priv as privilege
        from pg_class c
