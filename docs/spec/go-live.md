@@ -7,7 +7,8 @@ The proof of concept runs on fake data only. Real Spark data goes into Ping only
 The pilot runs after [Phase 4](https://github.com/Patchalv/ping/issues/25) with Doug, Inge and two or three other Staff members. Their names and emails are personal data, so these come first:
 
 - [ ] The vendor DPAs are accepted for every vendor in use by then: Neon, Fly, Cloudflare, Brevo and Sentry.
-- [ ] [Backups and monthly restore test](https://github.com/Patchalv/ping/issues/52) is merged and the first nightly backup has run.
+- [ ] Neon is moved from the free plan to Launch, and Spark has agreed to cover it. Backup schedules need a paid plan. Neon's own production checklist also says the free plan is for prototyping, and running out of its allowance suspends the database until the next month.
+- [ ] [Backups on Neon snapshots, and a monthly restore check](https://github.com/Patchalv/ping/issues/52) is done, and the first scheduled snapshot exists.
 - [ ] The pilot group has been told the rule: no child data and no real staff issues in Ping until go-live.
 
 ## Agreements and records
@@ -22,10 +23,6 @@ The pilot runs after [Phase 4](https://github.com/Patchalv/ping/issues/25) with 
 - [ ] A breach procedure says who Patrick tells at Spark, and how fast.
 - [ ] A second person at Spark can reach every account if Patrick is unavailable.
 
-## Hosting
-
-- [ ] Neon is moved from the free plan to Launch, and Spark has agreed to cover it. Neon's own production checklist says the free plan is for prototyping, and running out of its allowance suspends the database until the next month.
-
 ## Cutover from Obs
 
 - [ ] A cutover plan is agreed with Spark: the date, when Obs goes read-only, and who recreates open cases by hand as Threads. There is no migration tooling.
@@ -34,12 +31,13 @@ The pilot runs after [Phase 4](https://github.com/Patchalv/ping/issues/25) with 
 
 - [ ] On the Cloudflare account's R2 usage or billing page, confirm that EU-jurisdiction bucket usage counts against the R2 free allowance. The docs list no exclusion, but nobody has checked billing. The allowance is shared with Patrick's other R2 use on the same account.
 - [ ] Revoke the test R2 token created for the `ping-r2-eu-check` bucket.
-- [ ] The prod, staging and backup buckets exist with jurisdiction `eu`.
+- [ ] The prod and staging buckets exist with jurisdiction `eu`.
 
 ## Backups and monitoring
 
-- [ ] The first manual restore drill is done and written up as a runbook.
-- [ ] Every monitoring heartbeat (backup, restore test, both sweepers, quota check) has been green for a week.
+- [ ] The first restore drill is done and written up in the backup runbook.
+- [ ] A copy outside Neon and backups of Attachments are either set up or ruled out, and the retention statement says which ([platform.md › Backups](platform.md#backups-prod-only)).
+- [ ] Every monitoring heartbeat (both sweepers, quota check) has been green for a week.
 
 ## Email
 

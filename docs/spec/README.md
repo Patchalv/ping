@@ -100,7 +100,7 @@ A review of this spec on 2026-11-14, before any code was written, found gaps and
 - **The server strips image metadata.** The browser still resizes, but the server no longer trusts it. HEIC is no longer accepted.
 - **Passwords** are at least 12 characters and checked against known breaches. No multi-factor sign-in in the MVP.
 - **Live-update events carry IDs only.** The browser refetches through the permission-checked API.
-- **The restore test keeps a decrypt key in Fly secrets.** The spec used to say the private key was offline only.
+- **The restore test keeps a decrypt key in Fly secrets.** The spec used to say the private key was offline only. Superseded on 2026-12-12: backups now use Neon's own snapshots, with no keys of Ping's ([ADR 0009](../adr/0009-backups-use-neon-snapshots.md)).
 
 **Scope**
 
@@ -111,7 +111,7 @@ A review of this spec on 2026-11-14, before any code was written, found gaps and
 **Cost**
 
 - **Fly prod runs in 256 MB,** not 512 MB, to stay under the $5 waiver. See [platform.md](platform.md#cost) and the amendment to [ADR 0001](../adr/0001-portable-low-cost-eu-stack.md).
-- **Neon moves to the Launch plan at go-live,** paid by Spark. The free plan covers the proof of concept.
+- **Neon moves to the Launch plan at go-live,** paid by Spark. The free plan covers the proof of concept. Brought forward to the pilot on 2026-12-12, because backup schedules need a paid plan.
 
 **Process**
 
