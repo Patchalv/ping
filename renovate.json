@@ -10,6 +10,11 @@
   },
   "packageRules": [
     {
+      "description": "The overrides in pnpm-workspace.yaml set a patched minimum for a security advisory. Keep them as ranges so later patches still apply.",
+      "matchDepTypes": ["pnpm-workspace.overrides"],
+      "rangeStrategy": "replace"
+    },
+    {
       "description": "Postgres stays on Neon's major version; bump it by hand together with Neon.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["postgres"],
