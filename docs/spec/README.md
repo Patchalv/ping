@@ -111,7 +111,7 @@ A review of this spec on 2026-11-14, before any code was written, found gaps and
 **Cost**
 
 - **Fly prod runs in 256 MB,** not 512 MB, to stay under the $5 waiver. See [platform.md](platform.md#cost) and the amendment to [ADR 0001](../adr/0001-portable-low-cost-eu-stack.md).
-- **Neon moves to the Launch plan at go-live,** paid by Spark. The free plan covers the proof of concept. Brought forward to the pilot on 2026-12-12, because backup schedules need a paid plan.
+- **Neon moves to the Launch plan at go-live,** paid by Spark. The free plan covers the proof of concept.
 
 **Process**
 

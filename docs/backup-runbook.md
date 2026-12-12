@@ -24,7 +24,7 @@ Not covered: a copy outside Neon, and Attachments (in R2). Both are open questio
   neon connection-string <branch> --role-name neondb_owner
   ```
 
-## Set up the schedule (once, before the pilot)
+## Set up the schedule (once, at go-live)
 
 1. Move the project to the **Launch** plan (**Billing**). Backup schedules need a paid plan.
 2. Set the history window to 7 days: **Settings → Postgres → History window**, then **Save**. The same page shows it afterwards. Neon's API also sets it, as `history_retention_seconds` 604800 on the project.
@@ -178,7 +178,7 @@ The `neon_auth` schema belongs to Neon, not to Ping, so the query leaves it out.
 
 ## Restore drill (before go-live)
 
-Once, while prod still holds only fake data, do real restores end to end and write down what happened, so the first real one isn't a surprise. Do the instant restore first: after a snapshot restore, `production` can't use instant restore any more.
+Once, after the schedule is on and before real Spark data arrives, do real restores end to end and write down what happened, so the first real one isn't a surprise. Do the instant restore first: after a snapshot restore, `production` can't use instant restore any more.
 
 1. Start a Thread you'll recognise, such as "Before the drill", and wait for the next scheduled snapshot.
 2. Note the time, then delete that Thread in Ping.

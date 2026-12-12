@@ -6,7 +6,7 @@ Stack, hosting, email, deploys, backups, monitoring and security. Every account 
 
 Recorded in [ADR 0001](../adr/0001-portable-low-cost-eu-stack.md):
 
-- **Database:** Postgres on Neon, Frankfurt (`aws-eu-central-1`). Free plan for the proof of concept, Launch plan from the pilot.
+- **Database:** Postgres on Neon, Frankfurt (`aws-eu-central-1`). Free plan for the proof of concept, Launch plan from go-live.
 - **App:** one TypeScript Node container built on Hono. It serves the API, the live-update stream and the static Vite + React SPA.
 - **Auth:** Better Auth, with its data in Ping's own Postgres. No admin plugin.
 - **Data access:** Drizzle, with SQL migrations.
@@ -92,7 +92,7 @@ Source: [Set up and verify an EU Cloudflare R2 bucket for Attachments](https://g
 
 Prod's database is backed up by Neon itself: scheduled snapshots and instant point-in-time restore. Ping runs no backup job of its own. Recorded in [ADR 0009](../adr/0009-backups-use-neon-snapshots.md).
 
-- **Daily snapshots:** a Neon backup schedule on the `production` branch takes a snapshot every day at 02:00 UTC and keeps each one 30 days. Anything deleted in Ping is therefore gone from database backups within 30 days. Backup schedules need a paid plan, so prod moves to Launch before the pilot.
+- **Daily snapshots:** a Neon backup schedule on the `production` branch takes a snapshot every day at 02:00 UTC and keeps each one 30 days. Anything deleted in Ping is therefore gone from database backups within 30 days. Backup schedules need a paid plan, so they start when prod moves to Launch at go-live. Until then, the pilot included, prod has only the free plan's 6-hour history window. The pilot holds no child data and no real staff issues, so losing some of it would cost little.
 - **Instant restore:** the project keeps a 7-day history window, Launch's maximum, so a recent mistake on `production` can be undone to the minute. A branch restored from a snapshot can't use instant restore, so the runbook prefers instant restore when it reaches far enough.
 - **Restoring** follows the [backup runbook](../backup-runbook.md). A multi-step restore puts a snapshot on a new branch to check before it replaces `production`; a one-step restore replaces it at once. Both keep the replaced branch.
 - **Monthly restore check:** on the first of each month, alongside the Fly usage check, Patrick restores the latest snapshot to a new branch, compares its row counts with prod and deletes the branch. A restored snapshot is a root branch, and Launch allows 5.
@@ -106,7 +106,7 @@ Prod's database is backed up by Neon itself: scheduled snapshots and instant poi
 - **Uptime:** Better Stack (free) checks `/healthz` every 3 minutes. The endpoint never touches the database.
 - **Heartbeats** (Better Stack) for:
   - the file-deletion sweeper, the pending-upload sweeper and the `audit_event` retention sweeper;
-  - a nightly quota check, which fails when R2 storage, Neon storage or Neon compute hours (read through the Neon API) pass 80% of the free tier, when either sweeper's backlog passes a threshold, or when prod's latest scheduled snapshot is more than 26 hours old.
+  - a nightly quota check, which fails when R2 storage, Neon storage or Neon compute hours (read through the Neon API) pass 80% of the free tier, when either sweeper's backlog passes a threshold, or, once the backup schedule is on, when prod's latest scheduled snapshot is more than 26 hours old.
 - **Errors:** Sentry free, EU region, with `sendDefaultPii: false` and request bodies scrubbed. Prod and staging are separate Sentry environments.
 - **Alerts** reach Patrick by email and through Better Stack's mobile push.
 
@@ -117,7 +117,7 @@ Ping stays free, or close to it, until Spark agrees to pay for something.
 - **Fly:** about $3 a month, under Fly's $5 waiver for personal orgs. Prod at 256 MB in Frankfurt is about $2.53 (Fly's $2.19 base price times its 1.154 Frankfurt multiplier, checked 2026-11-14). Staging adds under $0.50. At 512 MB, prod alone would be about $4.26 and the total would pass $5.
 - **The waiver** is in Fly's pricing docs but isn't a promise. A bill of $5 or more is paid in full, and Fly has no spend cap.
 - **Runbook:** look at Fly usage on the first of each month. If the projection reaches $4.50, the first lever is turning staging off.
-- **Neon:** free during the proof of concept. The free plan gives 100 CU-hours a month, about 400 active hours at the smallest size, and Ping's working-day use needs about 220. Running out suspends the database until the next month. From the pilot Ping moves to the Launch plan, which has no minimum fee and should cost about $6 a month, plus cents for snapshot and history storage at Ping's size. Spark covers that.
+- **Neon:** free during the proof of concept. The free plan gives 100 CU-hours a month, about 400 active hours at the smallest size, and Ping's working-day use needs about 220. Running out suspends the database until the next month. From go-live Ping moves to the Launch plan, which has no minimum fee and should cost about $6 a month, plus cents for snapshot and history storage at Ping's size. Spark covers that.
 - **R2, Brevo, Better Stack, Sentry:** free plans, watched by the quota check where they have limits.
 - **Hard cap:** €50 a month across everything.
 

@@ -46,7 +46,6 @@ Prices were checked again before the build, and two numbers in this ADR's reason
 
 Sources, read on 2026-11-14: [Fly pricing](https://docs.fly.io/about/pricing), [Fly cost management](https://docs.fly.io/about/cost-management), [Neon plans](https://neon.com/docs/introduction/plans), [Neon production checklist](https://neon.com/docs/get-started/production-checklist).
 
-## Amendment (2026-12-12): backups and the Neon plan
+## Amendment (2026-12-12): no scheduled Machines
 
-- **No scheduled Machines.** Backups now use Neon's own snapshots ([ADR 0009](0009-backups-use-neon-snapshots.md)), so the Fly bill above has no backup or restore Machines.
-- **Neon moves to Launch before the pilot,** not at go-live, because backup schedules need a paid plan.
+Backups now use Neon's own snapshots ([ADR 0009](0009-backups-use-neon-snapshots.md)), so the Fly bill above has no backup or restore Machines.
