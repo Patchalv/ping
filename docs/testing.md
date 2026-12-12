@@ -89,6 +89,8 @@ Table-driven actor × Channel × action rows, run through the real Hono app in-p
 - Rows with a Channel use the Channel fixtures in `run-row.ts`. Each row gets a fresh Channel of its `channel` kind (`public`, `private`, `archived`, which is Public, or `archivedPrivate`, used by the archive and unarchive rows), and `CHANNEL_ROLE` in `actors.ts` sets each actor's place in it: Channel admin, member, or not a member.
 - A row with `thread: true` also gets a Thread in its Channel, started by the `author` actor (or, for any other actor, by another member), passed to `request` as `ctx.thread`.
 - Every new or changed endpoint needs at least one allow row, plus a deny row for every standard actor who shouldn't pass.
+- The rows run in `matrix-shard-1.int.test.ts` to `matrix-shard-6.int.test.ts`, so Vitest runs them in parallel. `shards.ts` deals them out round-robin, so a new row needs no new file. `permission-matrix.int.test.ts` tests the harness itself. To change the shard count, change `MATRIX_SHARDS` and add or remove shard files to match: `shards.test.ts` fails until the files match the count.
+- Run one row by name with `pnpm exec vitest run --project integration -t '<route> · <actor>'`.
 
 ### The route-coverage guard (`apps/server/src/test/route-coverage.test.ts`)
 

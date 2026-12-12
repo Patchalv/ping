@@ -4,28 +4,10 @@ import { schema, type Tx } from '../../db';
 import { asOwner, createStaffMember } from '../../db/test-support';
 import { createTestApp, type TestApp } from '../test-app';
 import { createActor, STANDARD_ACTORS } from './actors';
-import { MATRIX, type MatrixRow } from './matrix';
+import type { MatrixRow } from './matrix';
 import { runRow } from './run-row';
 
-describe.runIf(MATRIX.length > 0)('permission matrix', () => {
-  let testApp: TestApp;
-  beforeAll(() => {
-    testApp = createTestApp();
-  });
-  afterAll(async () => {
-    await testApp.close();
-  });
-
-  it.each(
-    MATRIX.map(
-      (row) => [`${row.route} · ${row.actor} · ${row.channel} · ${row.action}`, row] as const,
-    ),
-  )('%s', async (_name, row) => {
-    await runRow(testApp, row);
-  });
-});
-
-// The harness tested on a route that exists only here: promote a Staff member to Admin.
+// The matrix rows run in matrix-shard-<n>.int.test.ts (see shards.ts). The harness tested on a route that exists only here: promote a Staff member to Admin.
 describe('permission matrix harness', () => {
   let testApp: TestApp;
   beforeAll(() => {
