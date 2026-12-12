@@ -1,28 +1,33 @@
 # Backup runbook
 
-How prod's database is backed up, how to restore it, and the monthly restore check. The decisions behind it are in [platform.md › Backups](spec/platform.md#backups-prod-only) and [ADR 0009](adr/0009-backups-use-neon-snapshots.md). Staging has no backups.
+How prod's database is backed up, how to restore it, and the monthly restore check. The decisions behind it are in [platform.md › Backups](spec/platform.md#backups-prod-only) and [ADR 0009](adr/0009-backups-use-neon-snapshots.md). Staging has no scheduled snapshots.
 
 Neon does the backing up. Ping runs no backup job of its own:
 
-- **Daily snapshots** of the `production` branch at 02:00 UTC, each kept 30 days.
+- **Daily snapshots** of the `production` branch (the project's main branch) at 02:00 UTC, each kept 30 days.
 - **A 7-day history window**, for instant restore to any moment in the last week. It's a project setting, so it covers `staging` too.
 
 Not covered: a copy outside Neon, and Attachments (in R2). Both are open questions in platform.md.
 
 ## Before you start
 
+- The commands were checked against Neon's docs on 2026-12-12, not yet run. The [restore drill](#restore-drill-before-go-live) is their first real run.
 - Every step works from the [Neon Console](https://console.neon.tech) (project `ping`) or the Neon CLI. Install the CLI with `npm install --global neonctl`, sign in with `neon auth`, then point it at the project once:
 
   ```bash
   neon set-context --project-id <project ID from Settings → General>
   ```
 
-- The SQL below runs as `neondb_owner`, which can read every row despite row-level security. Get its **direct** URL (host without `-pooler`) for a branch with `neon connection-string <branch>`.
+- The SQL below runs as `neondb_owner`, which can read every row despite row-level security. Get its **direct** URL (host without `-pooler`) for a branch with:
+
+  ```bash
+  neon connection-string <branch> --role-name neondb_owner
+  ```
 
 ## Set up the schedule (once, before the pilot)
 
 1. Move the project to the **Launch** plan (**Billing**). Backup schedules need a paid plan.
-2. Set the history window to 7 days: **Settings → Postgres → History window**, then **Save**.
+2. Set the history window to 7 days: **Settings → Postgres → History window**, then **Save**. The same page shows it afterwards. Neon's API also sets it, as `history_retention_seconds` 604800 on the project.
 3. Turn on the backup schedule: **Backup & restore → Edit schedule → Daily**, at 02:00 UTC, kept 30 days. Or:
 
    ```bash
@@ -48,7 +53,7 @@ The newest scheduled snapshot should be less than 26 hours old. The nightly quot
 
 ## Restore
 
-Every restore loses the writes made after the point you restore to. Tell the Staff members using Ping before you start. To stop new writes while you work, stop prod's Machine with `fly machine stop <id> --app bypatrick-ping` (`fly machine list --app bypatrick-ping` gives the ID), then start it again with `fly machine start` when you're done.
+Every restore loses the writes made after the point you restore to. Tell the Staff members using Ping before you start, and ask them to stop posting until you say it's done.
 
 Pick the restore that fits:
 
@@ -72,6 +77,8 @@ Times are UTC. `production`'s state before the restore is kept as the branch nam
 
 ### Multi-step restore from a snapshot
 
+In the Console: **Backup & restore**, find the snapshot, then **Restore → Multi-step restore**. The new branch's overview page lets you check it, then switch `production` over to it. With the CLI:
+
 1. Find the snapshot's ID with `neon snapshots list`.
 2. Restore it to a new branch. `production` isn't touched yet:
 
@@ -91,6 +98,8 @@ Times are UTC. `production`'s state before the restore is kept as the branch nam
 
 ### One-step restore from a snapshot
 
+In the Console: **Backup & restore**, find the snapshot, then **Restore → One-step restore**. Or:
+
 ```bash
 neon snapshots restore <snapshot-id> --target-branch production --finalize
 ```
@@ -100,8 +109,24 @@ The old branch becomes `production (old)`.
 ### After any restore
 
 - **Check the app.** Sign in at https://ping.bypatrick.app and open a Channel. The app connects as `ping_app` and `ping_system` on the same hostname, so it needs no change unless the passwords changed.
-- **Passwords.** Neon only gives the roles new passwords when the replaced branch was protected, and `production` isn't protected today. If they did change, update `DATABASE_URL` and `SYSTEM_DATABASE_URL` with `fly secrets set --app bypatrick-ping`, `MIGRATION_DATABASE_URL` in GitHub's `production` environment, and `READER_DATABASE_URL` in your `.env.local` (see [deploy-runbook.md › Secrets](deploy-runbook.md#secrets-where-each-one-lives)).
-- **The old branch.** Keep it until you're sure the restore is right, then delete it with `neon branches delete <branch>`. Neon won't delete a branch that still has child branches, and `staging` is a child of `production`. Which branch `staging` hangs off after a restore is one of the things the [restore drill](#restore-drill-before-go-live) checks.
+- **Passwords.** Neon only gives the roles new passwords when the replaced branch was protected, and `production` isn't protected today. If they did change, get the new URLs from the Console's **Connect** dialog for `production`, build the app's URLs as in [deploy-runbook.md › Neon](deploy-runbook.md#1-neon), and update them:
+
+  ```bash
+  fly secrets set --app bypatrick-ping DATABASE_URL='<ping_app pooled URL>' SYSTEM_DATABASE_URL='<ping_system pooled URL>'
+  ```
+
+  ```bash
+  gh secret set MIGRATION_DATABASE_URL --env production --repo Patchalv/ping
+  ```
+
+  `gh` asks for the value: the `neondb_owner` direct URL. Then update `READER_DATABASE_URL` in your `.env.local`.
+- **The old branch.** Keep it until you're sure the restore is right, then delete it:
+
+  ```bash
+  neon branches delete '<old branch name>'
+  ```
+
+- **Staging.** `staging` is a child of `production`, created while it was still empty. An instant restore moves it onto the preserved branch, and a snapshot restore may too: the [restore drill](#restore-drill-before-go-live) checks. Neon won't delete a branch that still has children, so while `staging` hangs off the old branch, either keep the old branch, or recreate `staging` first. Recreate it as a **schema-only** branch of `production` (Console: **Branches → New branch**, with schema only), never one with prod's data, then redo its URLs and secrets as in [deploy-runbook.md › Neon](deploy-runbook.md#1-neon), and reseed it.
 - **Root branches.** A branch restored from a snapshot is a root branch, and Launch allows 5 root branches. Delete the ones you no longer need.
 
 ## Monthly restore check
@@ -115,7 +140,13 @@ On the first of each month, with the Fly usage check ([deploy-runbook.md › Mon
    neon snapshots restore <snapshot-id> --name restore-check-2027-01
    ```
 
-3. Count every table's rows on that branch and on `production`, using the query below. If `neon connection-string restore-check-2027-01` says the branch has no compute, add one with `neon branches add-compute restore-check-2027-01`.
+3. Count every table's rows on that branch and on `production`, using the query below. If `neon connection-string` says the branch has no compute, add one:
+
+   ```bash
+   neon branches add-compute restore-check-2027-01
+   ```
+
+   A restored snapshot is a root branch, and Launch allows 5, so don't skip the last step.
 4. **It passes** when:
    - both list the same tables;
    - every table that has rows in `production` has rows on the restored branch;
@@ -162,4 +193,7 @@ Once, while prod still holds only fake data, do real restores end to end and wri
 
 ### Drill record
 
-Not done yet.
+- **Date:** not done yet.
+- **Instant restore:** where `staging` ended up, whether passwords changed, what had to move before the old branch could go.
+- **Snapshot restore:** the same, plus whether the schedule moved and the next snapshot appeared.
+- **Runbook fixes made:**
