@@ -249,4 +249,7 @@ Accepted risk: `ping_reader` takes its identity from `app.staff_id`, so anyone h
 
 ## Monthly
 
-On the first of each month, look at Fly usage. If the month's projection reaches $4.50, turn staging off first ([platform.md › Cost](spec/platform.md#cost)).
+On the first of each month:
+
+- Look at Fly usage. If the month's projection reaches $4.50, turn staging off first ([platform.md › Cost](spec/platform.md#cost)).
+- Do the monthly restore check in [backup-runbook.md](backup-runbook.md#monthly-restore-check).

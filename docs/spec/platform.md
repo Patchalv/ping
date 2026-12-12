@@ -93,13 +93,13 @@ Source: [Set up and verify an EU Cloudflare R2 bucket for Attachments](https://g
 Prod's database is backed up by Neon itself: scheduled snapshots and instant point-in-time restore. Ping runs no backup job of its own. Recorded in [ADR 0009](../adr/0009-backups-use-neon-snapshots.md).
 
 - **Daily snapshots:** a Neon backup schedule on the `production` branch takes a snapshot every day at 02:00 UTC and keeps each one 30 days. Anything deleted in Ping is therefore gone from database backups within 30 days. Backup schedules need a paid plan, so prod moves to Launch before the pilot.
-- **Instant restore:** the `production` branch keeps a 7-day history window, Launch's maximum, so a recent mistake can be undone to the minute.
-- **Restoring** follows the backup runbook. A multi-step restore puts a snapshot on a new branch to check before it replaces `production`; a one-step restore replaces it at once. Both keep the replaced branch.
+- **Instant restore:** the project keeps a 7-day history window, Launch's maximum, so a recent mistake on `production` can be undone to the minute. A branch restored from a snapshot can't use instant restore, so the runbook prefers instant restore when it reaches far enough.
+- **Restoring** follows the [backup runbook](../backup-runbook.md). A multi-step restore puts a snapshot on a new branch to check before it replaces `production`; a one-step restore replaces it at once. Both keep the replaced branch.
 - **Monthly restore check:** on the first of each month, alongside the Fly usage check, Patrick restores the latest snapshot to a new branch, compares its row counts with prod and deletes the branch. A restored snapshot is a root branch, and Launch allows 5.
 - **Restore drill:** one full drill before go-live, written up in the runbook.
 - **Not covered yet, to decide before go-live:**
   - **A copy outside Neon.** Snapshots live in the same Neon project as prod, so they don't survive losing the Neon account or deleting the project. A nightly encrypted `pg_dump` to an R2 EU bucket would cover that, at the cost of running a scheduled job.
-  - **Attachments.** They live in R2, which Neon's snapshots don't cover, and R2 has no versioning. Until this is decided, Attachments rely on R2's own durability, and a file deleted in Ping can't be brought back.
+  - **Attachments.** They live in R2, which Neon's snapshots don't cover, and R2 doesn't implement S3 bucket versioning. Until this is decided, Attachments rely on R2's own durability, and a file deleted in Ping can't be brought back.
 
 ## Monitoring
 

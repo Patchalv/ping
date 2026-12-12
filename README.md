@@ -132,6 +132,7 @@ e2e/               Playwright smoke journeys
 scripts/           check:terms, the @ts-expect-error check and the memory load script
 docs/spec/         the MVP spec
 docs/deploy-runbook.md  accounts, secrets, DNS and deploys for staging and prod
+docs/backup-runbook.md  prod's Neon backups: restoring, the monthly restore check and the drill
 docs/adr/          architecture decisions
 DESIGN.md          the visual design system: colours, type, layout, components
 .claude/           Claude Code settings, hooks and path-scoped rules
@@ -188,7 +189,7 @@ Every merge to `master` runs CI, migrates and deploys staging, and runs the pool
 docker build -t ping .
 ```
 
-`docs/deploy-runbook.md` has the accounts, secrets, DNS and first-deploy steps, and the memory measurements.
+`docs/deploy-runbook.md` has the accounts, secrets, DNS and first-deploy steps, and the memory measurements. `docs/backup-runbook.md` covers restoring prod's database from Neon's backups.
 
 ## Further reading
 

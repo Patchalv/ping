@@ -6,15 +6,15 @@ The spec planned Ping's own backup job: a nightly Fly scheduled Machine running 
 
 ## Decision
 
-- **Neon backs up the database.** A backup schedule on the `production` branch takes a snapshot every day at 02:00 UTC and keeps each one 30 days. Its history window is 7 days, for instant point-in-time restore.
+- **Neon backs up the database.** A backup schedule on the `production` branch takes a snapshot every day at 02:00 UTC and keeps each one 30 days. The project's history window is 7 days, for instant point-in-time restore.
 - **Prod moves to Neon's Launch plan before the pilot**, not at go-live, because backup schedules need a paid plan.
-- **No backup code, no backup Machine, no backup bucket and no `age` keys.** Restoring and the monthly restore check are done by hand from a runbook, through the Neon Console or the `neon` CLI.
+- **No backup code, no backup Machine, no backup bucket and no `age` keys.** Restoring and the monthly restore check are done by hand from [the backup runbook](../backup-runbook.md), through the Neon Console or the `neon` CLI.
 - **Monitoring** checks that prod's latest scheduled snapshot is under 26 hours old, as part of the nightly quota check, which already reads the Neon API.
 
 ## Consequences
 
 - **No copy outside Neon.** Snapshots live in the same Neon project as prod. Losing the Neon account, or deleting the project, loses the backups too. Before go-live, Patrick decides whether to add an off-site copy (a nightly encrypted `pg_dump` to R2) or accept that risk.
-- **Attachments aren't backed up.** They live in R2, which Neon doesn't cover and which has no versioning. The same decision before go-live covers them.
+- **Attachments aren't backed up.** They live in R2, which Neon doesn't cover and which doesn't implement S3 bucket versioning. The same decision before go-live covers them.
 - **The restore check is manual**, so it depends on Patrick doing it each month. It sits beside the monthly Fly usage check so both happen together.
 - **Leaving Neon stays mechanical.** A `pg_dump` and restore still moves the database anywhere; that never depended on the backup job.
 
