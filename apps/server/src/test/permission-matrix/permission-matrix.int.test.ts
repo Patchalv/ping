@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { schema, type Tx } from '../../db';
 import { asOwner, createStaffMember } from '../../db/test-support';
-import { createTestApp, type TestApp } from '../test-app';
+import { createTestApp, signIn, startSession, type TestApp } from '../test-app';
 import { createActor, STANDARD_ACTORS } from './actors';
 import type { MatrixRow } from './matrix';
 import { runRow } from './run-row';
@@ -72,6 +72,14 @@ describe('permission matrix harness', () => {
       if (kind === 'deactivated') expect(body).toBeNull();
       else expect(body?.user.id).toBe(actor.staff.id);
     }
+  });
+
+  it('starts the same session cookie sign-in sets, and refuses a Deactivated Staff member', async () => {
+    const staff = await createStaffMember();
+    const name = (cookie: string) => cookie.split('=')[0];
+    expect(name(await startSession(testApp, staff.id))).toBe(name(await signIn(testApp, staff)));
+    const deactivated = await createStaffMember({ deactivated: true });
+    await expect(startSession(testApp, deactivated.id)).rejects.toThrow(/Deactivated/);
   });
 
   it('passes an allow row', async () => {
