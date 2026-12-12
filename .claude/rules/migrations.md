@@ -14,6 +14,7 @@ The rules are in `docs/spec/permissions.md` and `docs/spec/data-model.md`, and i
   - RLS-suite cases for SELECT, INSERT, UPDATE and DELETE.
   The catalog guard fails CI on a table without them.
 - **Applied migrations are immutable.** A migration that exists on `origin/master` can't be edited; a hook blocks it. Write a new migration instead.
+- **`ping_reader` is read-only.** A new table it should read needs its own SELECT grant and policy, and the pins in `apps/server/src/test/catalog.ts` (`findReaderViolations`) updated in the same PR, listed under **Permission changes**.
 - **Raw connections live only here.** `withStaffTx()` owns the `ping_app` pool. The `ping_system` pool is only for `system-actions/`. dependency-cruiser enforces both.
 - **Names** follow `GLOSSARY.md`: singular snake_case tables (`thread_response`), and no banned terms (`pnpm check:terms` reads migration SQL).
 - **Never weaken a guard** (RLS expectations, catalog-guard allowlists) unless the issue says so. List any such change under **Permission changes** in the PR.

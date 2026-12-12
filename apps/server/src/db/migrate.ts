@@ -7,7 +7,7 @@ import pg from 'pg';
 
 const migrationsDir = fileURLToPath(new URL('./migrations', import.meta.url));
 
-export type RolePasswords = { pingApp: string; pingSystem: string };
+export type RolePasswords = { pingApp: string; pingSystem: string; pingReader: string };
 
 export async function runMigrations(
   ownerUrl: string,
@@ -31,6 +31,7 @@ async function setRolePasswords(client: pg.Client, passwords: RolePasswords): Pr
     (await client.query<{ q: string }>('select quote_literal($1) as q', [value])).rows[0]?.q;
   await client.query(`alter role ping_app password ${await quote(passwords.pingApp)}`);
   await client.query(`alter role ping_system password ${await quote(passwords.pingSystem)}`);
+  await client.query(`alter role ping_reader password ${await quote(passwords.pingReader)}`);
 }
 
 /** Creates `name` if it doesn't exist, connecting through the owner URL's server. */

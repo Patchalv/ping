@@ -81,6 +81,7 @@ export {
 } from './reaction';
 export {
   EMPTY_RICH_TEXT,
+  escapeMarkdown,
   extractBodyText,
   isAllowedLinkHref,
   RICH_TEXT_MESSAGES,
@@ -89,6 +90,8 @@ export {
   type RichTextInline,
   type RichTextListItem,
   type RichTextMark,
+  renderBodyMarkdown,
+  richTextDoc,
 } from './rich-text';
 export { listSavedQuery, type SavedPage, type SavedSummary } from './saved';
 export {

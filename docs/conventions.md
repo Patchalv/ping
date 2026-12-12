@@ -113,6 +113,7 @@ Every route in `features/<name>/routes.ts` follows the same steps, in this order
 | --- | --- |
 | Every table has `ENABLE` and `FORCE ROW LEVEL SECURITY` and a policy, in the migration that adds it | the catalog guard |
 | Grant `ping_app` only the commands the app uses (`channel` is SELECT only) | review only; the RLS suite |
+| `ping_reader` keeps SELECT on its five tables and nothing else | the catalog guard |
 | Policies check membership through the set-returning helpers (`current_staff_channel_ids()`, `current_staff_admin_channel_ids()`) as `= ANY (ARRAY(SELECT …))`, so they run once per statement, never through a per-row function | the RLS suite's query-plan test (for `channel`); review for new tables |
 | Membership writes follow ADR 0005; other Channel-scoped tables use the visibility rule | the RLS suite |
 | Every `SECURITY DEFINER` function is on the allowlist and pins its `search_path` | the catalog guard |

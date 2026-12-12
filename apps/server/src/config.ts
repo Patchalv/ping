@@ -193,4 +193,5 @@ export function migrationDatabaseUrl(env: NodeJS.ProcessEnv = process.env): stri
 export const LOCAL_ROLE_PASSWORDS: RolePasswords = {
   pingApp: 'ping_app',
   pingSystem: 'ping_system',
+  pingReader: 'ping_reader',
 };

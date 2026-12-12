@@ -70,3 +70,21 @@ The first amendment had the Ping fan-out and the losing-access clean-up run as `
 **Cost:** some logic now lives in plpgsql, which the first version of this ADR tried to avoid. The functions stay small, and the RLS suite tests each one. The full list is in `docs/spec/permissions.md`.
 
 Also settled in the same review: company Admins can't change anyone's email. An Admin who could would reset that person's password and sign in as them, which is the same hole that ruled out Better Auth's admin plugin.
+
+## Amendment (2026-12-11): a read-only `ping_reader` role
+
+Patchalv/ping#118 lets a Claude session read a Thread Patrick links, through the CLI `pnpm thread:read`. That needs a database credential on Patrick's laptop, and it must not be one that can write or read the auth tables.
+
+**Decision.** A third role, `ping_reader`, used only by that CLI and never by the app server.
+
+- **Role:** LOGIN, NOBYPASSRLS, NOINHERIT, no password in the migration, and `default_transaction_read_only = on`. The CLI also reads in a READ ONLY transaction.
+- **Access:** SELECT on `channel`, `thread`, `thread_response`, `staff_member` and `attachment` (not `channel_member`, whose read policy has no Deactivated check); SELECT on `id` and `name` of `user`; EXECUTE on the two policy helpers. Its policies are SELECT only, and copy the `ping_app` read rules.
+- **Guard:** the catalog guard pins the role's policies, copied quals, privileges and executable `SECURITY DEFINER` functions, so a later migration can't widen it unnoticed.
+
+**Considered instead:**
+
+- **Reuse `ping_app` with read-only transactions.** Rejected: it can write, and has full access to `session` and `account`, so the credential would let anyone who holds it sign in as anyone.
+- **The Neon owner or the Neon connector.** Rejected: they bypass RLS, so a bug in the CLI would show private Channels.
+- **A Channel allowlist for the reader.** Deferred. It stays the way to tighten the role later.
+
+**Accepted risk.** The role relies on `app.staff_id`, and whoever holds the URL can set any value, so it can read as any Staff member. `.worktreeinclude` copies `.env.local`, and so the URL, into every worktree. Patrick chose this over the allowlist, because the credential never leaves his machine and is read-only.

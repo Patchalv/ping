@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { extractBodyText, RICH_TEXT_MESSAGES, richTextDoc } from './rich-text';
+import {
+  EMPTY_RICH_TEXT,
+  escapeMarkdown,
+  extractBodyText,
+  RICH_TEXT_MESSAGES,
+  renderBodyMarkdown,
+  richTextDoc,
+} from './rich-text';
 
 const doc = (...content: unknown[]) => ({ type: 'doc', content });
 const p = (...content: unknown[]) => ({ type: 'paragraph', content });
@@ -204,5 +211,181 @@ describe('extractBodyText', () => {
     expect(extractBodyText(richTextDoc.parse(doc({ type: 'paragraph' })))).toBe('');
     const sparse = doc({ type: 'paragraph' }, p(text('x')), { type: 'paragraph' });
     expect(extractBodyText(richTextDoc.parse(sparse))).toBe('x');
+  });
+});
+
+describe('renderBodyMarkdown', () => {
+  const md = (...blocks: unknown[]) => renderBodyMarkdown(richTextDoc.parse(doc(...blocks)));
+  const bullets = (...items: unknown[]) => ({ type: 'bulletList', content: items });
+  const mention = (label?: string) => ({
+    type: 'mention',
+    attrs: { id: '00000000-0000-4000-8000-000000000001', ...(label ? { label } : {}) },
+  });
+
+  it('separates blocks with a blank line', () => {
+    expect(md(p(text('One')), p(text('Two')))).toBe('One\n\nTwo');
+  });
+
+  it('drops empty paragraphs', () => {
+    expect(md({ type: 'paragraph' }, p(text('x')), { type: 'paragraph' })).toBe('x');
+  });
+
+  it('writes headings with their level', () => {
+    const heading = (level: number) => ({
+      type: 'heading',
+      attrs: { level },
+      content: [text('Plan')],
+    });
+    expect(md(heading(1))).toBe('# Plan');
+    expect(md(heading(2))).toBe('## Plan');
+    expect(md(heading(3))).toBe('### Plan');
+  });
+
+  it('writes marks, and leaves underline plain', () => {
+    const marked = (type: string) => md(p(text('x', [{ type }])));
+    expect(marked('bold')).toBe('**x**');
+    expect(marked('italic')).toBe('_x_');
+    expect(marked('strike')).toBe('~~x~~');
+    expect(marked('code')).toBe('`x`');
+    expect(marked('underline')).toBe('x');
+  });
+
+  it('nests several marks in order, with a link outermost', () => {
+    expect(md(p(text('x', [{ type: 'bold' }, { type: 'italic' }])))).toBe('_**x**_');
+    expect(md(p(text('x', [link('https://a.test'), { type: 'bold' }])))).toBe(
+      '[**x**](<https://a.test>)',
+    );
+  });
+
+  it('writes a link', () => {
+    expect(md(p(text('site', [link('https://a.test')])))).toBe('[site](<https://a.test>)');
+  });
+
+  it('writes a Mention as @ and its label', () => {
+    expect(md(p(mention('Doug')))).toBe('@Doug');
+    expect(md(p(mention()))).toBe('@');
+  });
+
+  it('writes a hard break as a backslash and a new line', () => {
+    expect(md(p(text('a'), { type: 'hardBreak' }, text('b')))).toBe('a\\\nb');
+  });
+
+  it('writes a bullet list', () => {
+    expect(md(bullets(item(p(text('a'))), item(p(text('b')))))).toBe('- a\n- b');
+  });
+
+  it('numbers an ordered list from its start, or from 1', () => {
+    const ordered = (attrs?: unknown) => ({
+      type: 'orderedList',
+      ...(attrs ? { attrs } : {}),
+      content: [item(p(text('a'))), item(p(text('b')))],
+    });
+    expect(md(ordered({ start: 3 }))).toBe('3. a\n4. b');
+    expect(md(ordered())).toBe('1. a\n2. b');
+  });
+
+  it('indents nested list content by two spaces', () => {
+    expect(md(bullets(item(p(text('a')), bullets(item(p(text('c')))))))).toBe('- a\n  - c');
+  });
+
+  it('indents every continuation line of a list item, leaving blank lines bare', () => {
+    const body = md(bullets(item(p(text('a'), { type: 'hardBreak' }, text('b')), p(text('c')))));
+    expect(body).toBe('- a\\\n  b\n\n  c');
+  });
+
+  it('quotes blocks, with > on the blank line between them', () => {
+    expect(md({ type: 'blockquote', content: [p(text('One')), p(text('Two'))] })).toBe(
+      '> One\n>\n> Two',
+    );
+  });
+
+  it('fences a code block with its language', () => {
+    const code = { type: 'codeBlock', attrs: { language: 'ts' }, content: [text('let a')] };
+    expect(md(code)).toBe('```ts\nlet a\n```');
+    expect(md({ type: 'codeBlock', content: [text('x')] })).toBe('```\nx\n```');
+  });
+
+  it('drops empty list items and numbers only the kept ones', () => {
+    expect(md(bullets(item(), item(p(text('a')))))).toBe('- a');
+    expect(md(bullets(item(p())))).toBe('');
+    const ordered = {
+      type: 'orderedList',
+      content: [item(), item(p(text('a'))), item(p(text('b')))],
+    };
+    expect(md(ordered)).toBe('1. a\n2. b');
+  });
+
+  it('drops empty headings', () => {
+    const empty = { type: 'heading', attrs: { level: 2 } };
+    expect(md(p(text('One')), empty, p(text('Two')))).toBe('One\n\nTwo');
+  });
+
+  it('fences code longer than any run of backticks in it', () => {
+    const code = { type: 'codeBlock', content: [text('```x```')] };
+    expect(md(code)).toBe('````\n```x```\n````');
+  });
+
+  it('quotes a list with a nested list', () => {
+    const nested = bullets(item(p(text('a')), bullets(item(p(text('c'))))));
+    expect(md({ type: 'blockquote', content: [nested] })).toBe('> - a\n>   - c');
+  });
+
+  it('escapes markdown characters in plain text', () => {
+    expect(md(p(text('a*b_c `d` [e] <f> ~g \\ h')))).toBe(
+      'a\\*b\\_c \\`d\\` \\[e\\] \\<f\\> \\~g \\\\ h',
+    );
+  });
+
+  it('escapes text at the start of a line that markdown would read as structure', () => {
+    expect(md(p(text('---')))).toBe('\\---');
+    expect(md(p(text('## Patrick · 11 Dec')))).toBe('\\## Patrick · 11 Dec');
+    expect(md(p(text('1. one')))).toBe('1\\. one');
+    expect(md(p(text('+ x')))).toBe('\\+ x');
+    expect(md(p(text('a'), { type: 'hardBreak' }, text('=== b')))).toBe('a\\\n\\=== b');
+    expect(md(p(text('a - b')))).toBe('a - b');
+  });
+
+  it('escapes line starts after a hard break in a heading', () => {
+    const heading = {
+      type: 'heading',
+      attrs: { level: 1 },
+      content: [text('Plan'), { type: 'hardBreak' }, text('---')],
+    };
+    expect(md(heading)).toBe('# Plan\\\n\\---');
+  });
+
+  it('escapes plain text fully, line starts included', () => {
+    expect(escapeMarkdown('---\n## Patrick *x*')).toBe('\\---\n\\## Patrick \\*x\\*');
+  });
+
+  it('moves spaces outside the markers', () => {
+    expect(md(p(text('word ', [{ type: 'bold' }]), text('next')))).toBe('**word** next');
+    expect(md(p(text('a'), text(' ', [{ type: 'italic' }]), text('b')))).toBe('a b');
+  });
+
+  it('does not escape code, and fences it past any backtick in it', () => {
+    const code = (value: string) => md(p(text(value, [{ type: 'code' }])));
+    expect(code('a*b')).toBe('`a*b`');
+    expect(code('a`b')).toBe('``a`b``');
+    expect(code('`a')).toBe('`` `a ``');
+  });
+
+  it('keeps a link whole when its address has brackets, and escapes its text', () => {
+    expect(md(p(text('Foo [bar]', [link('https://en.wikipedia.org/wiki/Foo_(bar)')])))).toBe(
+      '[Foo \\[bar\\]](<https://en.wikipedia.org/wiki/Foo_(bar)>)',
+    );
+  });
+
+  it('indents an ordered item past its number', () => {
+    const ordered = {
+      type: 'orderedList',
+      attrs: { start: 9 },
+      content: [item(p(text('a'))), item(p(text('b')), p(text('c')))],
+    };
+    expect(md(ordered)).toBe('9. a\n10. b\n\n    c');
+  });
+
+  it('is empty for an empty document', () => {
+    expect(renderBodyMarkdown(EMPTY_RICH_TEXT)).toBe('');
   });
 });
