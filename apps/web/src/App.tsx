@@ -1,6 +1,7 @@
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { useState } from 'react';
+import { Toaster } from './components/ui/sonner';
 import { useLiveUpdates } from './components/use-live-updates';
 import {
   FORGOT_PASSWORD_PATH,
@@ -98,6 +99,7 @@ function SignedIn({ onUnauthenticated }: { onUnauthenticated(): void }) {
   return (
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
+      <Toaster />
     </QueryClientProvider>
   );
 }

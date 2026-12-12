@@ -65,6 +65,14 @@ _Avoid_: Bot post, automatic message
 A message sent inside a Thread to discuss its sub-topic.
 _Avoid_: Response (on its own), reply, comment, respuesta
 
+**Thread link**:
+The address of a Thread, copied with Copy link from the Thread's menu, to paste into another Thread or Thread Response. It opens the Thread for anyone who can read its Channel.
+_Avoid_: Permalink, share link
+
+**Thread Response link**:
+A Thread link that also names one Thread Response: it opens the Thread scrolled to that Thread Response, marked.
+_Avoid_: Permalink, share link, reply link
+
 **Attachment**:
 An image or file added to a Thread or Thread Response. Anyone who can read that Thread can open it.
 _Avoid_: Upload, document, adjunto

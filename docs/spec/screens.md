@@ -67,6 +67,7 @@ The **Members** tab lists members, marks Channel admins, and shows Deactivated m
 - A Resolved thread shows a strip under the header: "Resolved by <name> · <time>", with Reopen when allowed. Above the composer, a note says a Thread Response won't reopen it.
 - Then the Thread itself, its Thread Responses, a "N new" divider above the Thread Responses that are new since you last Acknowledged, and the composer at the bottom.
 - Opening a Thread never clears its Ping.
+- The Thread and each Thread Response have a ⋯ menu that every viewer sees. It starts with **Copy link**, which copies the Thread link or Thread Response link and says "Link copied" (or "Couldn't copy link"), then Edit and Delete… when allowed. A Thread Response link opens the Thread scrolled to that Thread Response, marked.
 - Placeholders: "Thread Response deleted" and "Attachment removed by <name>".
 - Edited content shows "edited", or "edited by <name>" when someone other than the author edited it.
 

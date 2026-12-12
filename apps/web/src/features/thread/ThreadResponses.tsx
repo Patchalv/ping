@@ -25,7 +25,14 @@ import {
   useSendThreadResponse,
 } from './api';
 import { Byline } from './Byline';
-import { ContentMenu, ContentMenuDelete, ContentMenuEdit, EditedMark } from './ContentMenu';
+import {
+  ContentMenu,
+  ContentMenuCopyLink,
+  ContentMenuDelete,
+  ContentMenuEdit,
+  ContentMenuSeparator,
+  EditedMark,
+} from './ContentMenu';
 import { DeleteThreadResponseDialog } from './DeleteDialogs';
 import { PostAttachments } from './PostAttachments';
 import { Reactions } from './Reactions';
@@ -108,9 +115,15 @@ function ThreadResponseItem({
       <div className="flex items-center gap-2">
         <Byline author={response.author} at={response.createdAt} />
         <EditedMark edited={response.edited} />
-        {hasActions && mode === 'reading' ? (
+        {mode === 'reading' ? (
           <div className="ml-auto">
             <ContentMenu label="Thread Response actions">
+              <ContentMenuCopyLink
+                channelId={channelId}
+                threadId={response.threadId}
+                responseId={response.id}
+              />
+              {hasActions ? <ContentMenuSeparator /> : null}
               {response.canEdit ? <ContentMenuEdit onClick={() => setMode('editing')} /> : null}
               {response.canDelete ? (
                 <ContentMenuDelete onClick={() => setMode('deleting')} />
