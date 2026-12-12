@@ -130,8 +130,48 @@ async function withConnection<T>(url: string, fn: (query: Query) => Promise<T>):
   }
 }
 
+/**
+ * The owner's connections to this worker's own database, reused: the permission matrix
+ * calls asOwner several times a row, and a fresh connection costs a backend and a SCRAM
+ * handshake each time. Only the worker's database is pooled, so the template and any
+ * scratch database never hold an idle connection.
+ */
+let ownerPool: pg.Pool | undefined;
+
+/** Ends the pooled owner connections. worker-setup.ts calls it after each test file. */
+export async function endOwnerPool(): Promise<void> {
+  const pool = ownerPool;
+  ownerPool = undefined;
+  await pool?.end();
+}
+
+/**
+ * Runs `fn` on a pooled owner connection. DISCARD ALL resets the session before the
+ * connection goes back; it fails inside an open transaction, and then the connection is
+ * closed instead of reused.
+ */
+async function withPooledOwner<T>(fn: (query: Query) => Promise<T>): Promise<T> {
+  if (!ownerPool) {
+    ownerPool = new pg.Pool({ connectionString: testUrls().owner, allowExitOnIdle: true });
+    // An idle connection the server drops is replaced on the next connect; don't crash.
+    ownerPool.on('error', () => {});
+  }
+  const client = await ownerPool.connect();
+  let reusable = false;
+  try {
+    const result = await fn((text, values) => client.query(text, values));
+    await client.query('discard all');
+    reusable = true;
+    return result;
+  } finally {
+    client.release(!reusable);
+  }
+}
+
 export function asOwner<T>(fn: (query: Query) => Promise<T>, database?: string): Promise<T> {
-  return withConnection(testUrls(database).owner, fn);
+  return database === undefined
+    ? withPooledOwner(fn)
+    : withConnection(testUrls(database).owner, fn);
 }
 
 /**
