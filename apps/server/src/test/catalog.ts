@@ -77,6 +77,12 @@ const READER_COPIED_POLICIES = [
   },
 ];
 
+/** The only SECURITY DEFINER functions ping_reader may execute: the helpers its policies call. */
+const READER_HELPER_FUNCTIONS = ['current_staff_is_active', 'current_staff_channel_ids'];
+
+/** A pg_namespace `n` condition: outside the schemas Postgres owns. */
+const OUTSIDE_SYSTEM_SCHEMAS = `n.nspname not in ('pg_catalog', 'information_schema') and n.nspname not like 'pg\\_%'`;
+
 /** `appRoles` is overridable only so the guard's own test can use a throwaway role. */
 export async function findCatalogViolations(
   query: Query,
@@ -145,9 +151,7 @@ export async function findCatalogViolations(
   const definers = await query<{ nspname: string; proname: string; proconfig: string[] | null }>(
     `select n.nspname, p.proname, p.proconfig
        from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-      where p.prosecdef
-        and n.nspname not in ('pg_catalog', 'information_schema')
-        and n.nspname not like 'pg\\_%'`,
+      where p.prosecdef and ${OUTSIDE_SYSTEM_SCHEMAS}`,
   );
   for (const fn of definers.rows) {
     const name = fn.nspname === 'public' ? fn.proname : `${fn.nspname}.${fn.proname}`;
@@ -214,8 +218,9 @@ async function findReaderViolations(query: Query): Promise<string[]> {
     }
   }
 
-  // What ping_reader itself holds. PUBLIC's privileges are ignored; aclexplode reads the
-  // grants directly, so a table-level grant isn't repeated for each of its columns.
+  // What ping_reader itself holds, grant options included. aclexplode reads the grants
+  // directly, so a table-level grant isn't repeated for each of its columns. PUBLIC's
+  // privileges are checked below.
   const tableGrants = await query<{
     relname: string;
     privilege_type: string;
@@ -266,19 +271,61 @@ async function findReaderViolations(query: Query): Promise<string[]> {
     violations.push(`ping_reader lacks a privilege: ${privilege}`);
   }
 
-  // SECURITY DEFINER functions run with their owner's rights, so one that ping_reader can
-  // execute (directly or through PUBLIC) could reach what its grants don't. Only the two
-  // helpers the SELECT policies call are allowed.
-  const definers = await query<{ proname: string }>(
-    `select p.proname from pg_proc p
-       join pg_namespace n on n.oid = p.pronamespace
-      where n.nspname = 'public' and p.prosecdef
-        and p.proname <> all($1)
-        and has_function_privilege('ping_reader', p.oid, 'EXECUTE')`,
-    [['current_staff_is_active', 'current_staff_channel_ids']],
+  // What ping_reader can actually do, counting grants to PUBLIC: a table-level privilege on
+  // anything but its six tables, or a column-level one beyond user.id and user.name.
+  const tablePrivileges = await query<{ nspname: string; relname: string; privilege: string }>(
+    `select n.nspname, c.relname, priv as privilege
+       from pg_class c
+       join pg_namespace n on n.oid = c.relnamespace
+       cross join unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE',
+                               'REFERENCES', 'TRIGGER']) priv
+      where c.relkind in ('r', 'p', 'v', 'm', 'f') and ${OUTSIDE_SYSTEM_SCHEMAS}
+        and has_table_privilege('ping_reader', c.oid, priv)`,
   );
-  for (const { proname } of definers.rows) {
-    violations.push(`ping_reader can execute SECURITY DEFINER function ${proname}`);
+  const columnPrivileges = await query<{
+    nspname: string;
+    relname: string;
+    attname: string;
+    privilege: string;
+  }>(
+    `select n.nspname, c.relname, att.attname, priv as privilege
+       from pg_class c
+       join pg_namespace n on n.oid = c.relnamespace
+       join pg_attribute att on att.attrelid = c.oid and att.attnum > 0 and not att.attisdropped
+       cross join unnest(array['SELECT', 'INSERT', 'UPDATE', 'REFERENCES']) priv
+      where c.relkind in ('r', 'p', 'v', 'm', 'f') and ${OUTSIDE_SYSTEM_SCHEMAS}
+        and has_column_privilege('ping_reader', c.oid, att.attnum, priv)
+        and not has_table_privilege('ping_reader', c.oid, priv)`,
+  );
+  const qualified = (schema: string, name: string) =>
+    schema === 'public' ? name : `${schema}.${name}`;
+  for (const p of tablePrivileges.rows) {
+    const table = qualified(p.nspname, p.relname);
+    if (!(p.privilege === 'SELECT' && READER_TABLES.includes(table))) {
+      violations.push(`ping_reader can ${p.privilege} on ${table}`);
+    }
+  }
+  for (const p of columnPrivileges.rows) {
+    const table = qualified(p.nspname, p.relname);
+    const allowed =
+      p.privilege === 'SELECT' && table === 'user' && READER_USER_COLUMNS.includes(p.attname);
+    if (!allowed) violations.push(`ping_reader can ${p.privilege} on ${table}.${p.attname}`);
+  }
+
+  // SECURITY DEFINER functions run with their owner's rights, so one that ping_reader can
+  // execute (directly or through PUBLIC), in any schema, could reach what its grants don't.
+  const definers = await query<{ nspname: string; proname: string }>(
+    `select n.nspname, p.proname from pg_proc p
+       join pg_namespace n on n.oid = p.pronamespace
+      where p.prosecdef and ${OUTSIDE_SYSTEM_SCHEMAS}
+        and not (n.nspname = 'public' and p.proname = any($1))
+        and has_function_privilege('ping_reader', p.oid, 'EXECUTE')`,
+    [READER_HELPER_FUNCTIONS],
+  );
+  for (const { nspname, proname } of definers.rows) {
+    violations.push(
+      `ping_reader can execute SECURITY DEFINER function ${qualified(nspname, proname)}`,
+    );
   }
 
   const canCreate = await query<{ can: boolean }>(

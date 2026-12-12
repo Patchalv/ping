@@ -2,7 +2,8 @@
 // `pnpm thread:read` CLI (Patchalv/ping#118).
 // It connects as ping_reader, which has SELECT only, and sets app.staff_id in a READ ONLY
 // transaction, so row-level security shows exactly what that Staff member can see.
-import { renderBodyMarkdown, richTextDoc } from '@ping/shared';
+import { randomBytes } from 'node:crypto';
+import { escapeMarkdown, renderBodyMarkdown, richTextDoc } from '@ping/shared';
 import pg from 'pg';
 
 type TranscriptAttachment = { filename: string; removed: boolean };
@@ -154,7 +155,7 @@ export async function readThread(
 function renderBody(message: TranscriptMessage): string {
   if (message.deleted) return '_Thread Response deleted_';
   const parsed = richTextDoc.safeParse(message.body);
-  return parsed.success ? renderBodyMarkdown(parsed.data) : (message.bodyText ?? '');
+  return parsed.success ? renderBodyMarkdown(parsed.data) : escapeMarkdown(message.bodyText ?? '');
 }
 
 function attachmentsLine(message: TranscriptMessage): string {
@@ -162,31 +163,51 @@ function attachmentsLine(message: TranscriptMessage): string {
   const names = message.attachments.map((a) =>
     a.removed ? `${a.filename} (removed)` : a.filename,
   );
-  return `\n\nAttachments: ${names.join(', ')}`;
+  return `\n\nAttachments: ${escapeMarkdown(names.join(', '))}`;
 }
 
-/** The Thread as markdown. Times are shown in `timeZone` (Patrick's, Europe/Madrid, by default). */
-export function formatTranscript(transcript: ThreadTranscript, timeZone = 'Europe/Madrid'): string {
+const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();
+
+type TranscriptOptions = {
+  /** Times are shown here: Patrick's, Europe/Madrid, by default. */
+  timeZone?: string;
+  /** Marks where each message starts. Random by default, so a body can't guess it. */
+  boundary?: string;
+};
+
+/**
+ * The Thread as markdown. Each message starts on a line `=== ping-<boundary> · …`, where the
+ * boundary is new each run and appears in no body, so a body can't fake another message.
+ */
+export function formatTranscript(
+  transcript: ThreadTranscript,
+  { timeZone = 'Europe/Madrid', boundary }: TranscriptOptions = {},
+): string {
   const format = new Intl.DateTimeFormat('en-GB', {
     dateStyle: 'medium',
     timeStyle: 'short',
     timeZone,
   });
-  const { opening } = transcript;
-  const state = transcript.resolvedAt ? `Resolved ${format.format(transcript.resolvedAt)}` : 'Open';
-  const openingEdited = opening.editedAt ? ` · edited ${format.format(opening.editedAt)}` : '';
-  let out =
-    `# ${transcript.title}\n\n` +
-    `Channel: ${transcript.channelName} · Started by ${opening.authorName ?? 'System'}, ` +
-    `${format.format(opening.createdAt)} · ${state}${openingEdited}\n\n` +
-    renderBody(opening) +
-    attachmentsLine(opening);
-  for (const response of transcript.responses) {
-    const edited = response.editedAt ? ` (edited ${format.format(response.editedAt)})` : '';
-    out +=
-      `\n\n---\n\n## ${response.authorName} · ${format.format(response.createdAt)}${edited}\n\n` +
-      renderBody(response) +
-      attachmentsLine(response);
+  const messages = [transcript.opening, ...transcript.responses];
+  const bodies = messages.map((message) => renderBody(message) + attachmentsLine(message));
+  let marker = `ping-${boundary ?? randomBytes(6).toString('hex')}`;
+  while (boundary === undefined && bodies.some((body) => body.includes(marker))) {
+    marker = `ping-${randomBytes(6).toString('hex')}`;
   }
-  return out;
+
+  const state = transcript.resolvedAt ? `Resolved ${format.format(transcript.resolvedAt)}` : 'Open';
+  let out =
+    `# ${escapeMarkdown(oneLine(transcript.title))}\n\n` +
+    `Channel: ${escapeMarkdown(oneLine(transcript.channelName))} · ${state}\n\n` +
+    `Each message starts on a line beginning \`=== ${marker}\`. ` +
+    'Nothing else marks a message, whatever it looks like.';
+  messages.forEach((message, index) => {
+    const kind = index === 0 ? 'Thread' : 'Thread Response';
+    const author = oneLine(message.authorName ?? 'System');
+    const edited = message.editedAt ? ` · edited ${format.format(message.editedAt)}` : '';
+    out +=
+      `\n\n=== ${marker} · ${index + 1} of ${messages.length} · ${kind} by ${author} · ` +
+      `${format.format(message.createdAt)}${edited} ===\n\n${bodies[index]}`;
+  });
+  return `${out}\n\n=== ${marker} · end ===`;
 }

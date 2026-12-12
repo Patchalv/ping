@@ -301,8 +301,9 @@ function inlineText(node: RichTextInline): string {
 
 /**
  * A body as markdown, for reading outside the app. Blocks are separated by a blank line;
- * list items nest by two spaces; empty paragraphs are dropped. Underline has no markdown, so
- * it is left plain. Marks wrap from the first listed outwards, and a link goes outermost.
+ * list items nest under their marker; empty paragraphs are dropped. Underline has no markdown,
+ * so it is left plain. Code is innermost, other marks wrap from the first listed outwards, and
+ * a link goes outermost. Text is escaped, so it can't read as markdown it didn't come from.
  */
 export function renderBodyMarkdown(doc: RichTextDoc): string {
   return markdownBlocks(doc.content, '\n\n');
@@ -327,7 +328,7 @@ function markdownBlocks(
 function markdownBlock(node: RichTextBlock | RichTextListItem): string {
   switch (node.type) {
     case 'paragraph':
-      return markdownInline(node.content);
+      return escapeLineStarts(markdownInline(node.content));
     case 'heading': {
       const title = markdownInline(node.content);
       return title.length > 0 ? `${'#'.repeat(node.attrs.level)} ${title}` : '';
@@ -369,7 +370,7 @@ function markdownItem(marker: string, item: RichTextListItem): string {
     body += body.length === 0 ? text : `${isList ? '\n' : '\n\n'}${text}`;
   }
   if (body.length === 0) return '';
-  return `${marker}${indent(body, '  ').slice(2)}`;
+  return `${marker}${indent(body, ' '.repeat(marker.length)).slice(marker.length)}`;
 }
 
 function markdownInline(nodes: readonly RichTextInline[] | undefined): string {
@@ -380,22 +381,51 @@ const MARK_WRAP: Partial<Record<RichTextMark['type'], string>> = {
   bold: '**',
   italic: '_',
   strike: '~~',
-  code: '`',
 };
 
+/** Escapes the characters markdown reads as inline formatting. */
+export function escapeMarkdown(text: string): string {
+  return text.replace(/[\\`*_~[\]<>]/g, '\\$&');
+}
+
+/** Escapes what markdown would read as a heading, rule, list or quote at the start of a line. */
+function escapeLineStarts(text: string): string {
+  return text.replace(/^( *)([#+=>-]|\d+[.)])/gm, (_match, space: string, start: string) =>
+    start.length === 1 ? `${space}\\${start}` : `${space}${start.slice(0, -1)}\\${start.slice(-1)}`,
+  );
+}
+
+/** A code span fenced past any run of backticks in it, padded where a backtick or space would be lost. */
+function codeSpan(code: string): string {
+  const longestRun = Math.max(0, ...(code.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = '`'.repeat(longestRun + 1);
+  const pad = /^`|`$/.test(code) || /^ .*\S.* $/s.test(code) ? ' ' : '';
+  return `${fence}${pad}${code}${pad}${fence}`;
+}
+
 function markdownInlineNode(node: RichTextInline): string {
+  if (node.type === 'hardBreak') return '\\\n';
   const raw = inlineText(node);
-  if (node.type === 'hardBreak') return raw;
-  let out = raw;
+  const marks = node.marks ?? [];
+  if (marks.some((mark) => mark.type === 'code')) return wrapMarks(codeSpan(raw), marks);
+  // Markdown won't open or close emphasis next to a space, so spaces go outside the markers.
+  const [, lead = '', core = '', trail = ''] = /^(\s*)(.*?)(\s*)$/s.exec(raw) ?? [];
+  if (core.length === 0) return raw;
+  return `${lead}${wrapMarks(escapeMarkdown(core), marks)}${trail}`;
+}
+
+function wrapMarks(text: string, marks: readonly RichTextMark[]): string {
+  let out = text;
   let href: string | undefined;
-  for (const mark of node.marks ?? []) {
+  for (const mark of marks) {
     if (mark.type === 'link') href = mark.attrs.href;
     else {
       const wrap = MARK_WRAP[mark.type] ?? '';
       out = `${wrap}${out}${wrap}`;
     }
   }
-  return href === undefined ? out : `[${out}](${href})`;
+  // An address in <…> may hold spaces and brackets; only <, > and line breaks need encoding.
+  return href === undefined ? out : `[${out}](<${href.replace(/[<>\n]/g, encodeURIComponent)}>)`;
 }
 
 /**

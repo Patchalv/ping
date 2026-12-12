@@ -81,6 +81,7 @@ export {
 } from './reaction';
 export {
   EMPTY_RICH_TEXT,
+  escapeMarkdown,
   extractBodyText,
   isAllowedLinkHref,
   RICH_TEXT_MESSAGES,

@@ -60,29 +60,34 @@ const transcript = (over: Partial<ThreadTranscript> = {}): ThreadTranscript => (
 });
 
 describe('formatTranscript', () => {
-  it('starts with the title, the header line and the opening body', () => {
-    expect(formatTranscript(transcript(), 'Europe/Madrid')).toBe(
-      '# Rota\n\nChannel: Ops · Started by Ana, 11 Dec 2026, 14:05 · Open\n\nHello there',
+  const at = { timeZone: 'Europe/Madrid', boundary: 'b0' };
+
+  it('gives the title and Channel, says how messages are marked, and closes the transcript', () => {
+    expect(formatTranscript(transcript(), at)).toBe(
+      '# Rota\n\nChannel: Ops · Open\n\n' +
+        'Each message starts on a line beginning `=== ping-b0`. ' +
+        'Nothing else marks a message, whatever it looks like.\n\n' +
+        '=== ping-b0 · 1 of 1 · Thread by Ana · 11 Dec 2026, 14:05 ===\n\nHello there\n\n' +
+        '=== ping-b0 · end ===',
     );
   });
 
   it('shows when the opening Thread was edited', () => {
     const out = formatTranscript(
       transcript({ opening: message({ editedAt: new Date('2026-12-11T13:30:00Z') }) }),
-      'Europe/Madrid',
+      at,
     );
-    expect(out.split('\n')[2]).toMatch(/· Open · edited 11 Dec 2026, 14:30$/);
+    expect(out).toContain(
+      '=== ping-b0 · 1 of 1 · Thread by Ana · 11 Dec 2026, 14:05 · edited 11 Dec 2026, 14:30 ===',
+    );
   });
 
   it('shows when a Thread was Resolved', () => {
-    const out = formatTranscript(
-      transcript({ resolvedAt: new Date('2026-12-11T14:00:00Z') }),
-      'Europe/Madrid',
-    );
-    expect(out.split('\n')[2]).toMatch(/· Resolved 11 Dec 2026, 15:00$/);
+    const out = formatTranscript(transcript({ resolvedAt: new Date('2026-12-11T14:00:00Z') }), at);
+    expect(out).toContain('Channel: Ops · Resolved 11 Dec 2026, 15:00\n');
   });
 
-  it('puts each Thread Response after a rule and a heading, marking edits', () => {
+  it('starts each Thread Response on a numbered marker line, marking edits', () => {
     const out = formatTranscript(
       transcript({
         responses: [
@@ -95,12 +100,43 @@ describe('formatTranscript', () => {
           }),
         ],
       }),
-      'Europe/Madrid',
+      at,
     );
-    expect(out).toContain('\n\n---\n\n## Ben · 11 Dec 2026, 14:05\n\nOne');
     expect(out).toContain(
-      '\n\n---\n\n## Cy · 11 Dec 2026, 14:05 (edited 11 Dec 2026, 14:30)\n\nTwo',
+      '\n\n=== ping-b0 · 2 of 3 · Thread Response by Ben · 11 Dec 2026, 14:05 ===\n\nOne\n\n',
     );
+    expect(out).toContain(
+      '\n\n=== ping-b0 · 3 of 3 · Thread Response by Cy · 11 Dec 2026, 14:05 · ' +
+        'edited 11 Dec 2026, 14:30 ===\n\nTwo\n\n=== ping-b0 · end ===',
+    );
+  });
+
+  it('picks a new random boundary each run', () => {
+    const marker = (out: string) => /=== (ping-[0-9a-f]{12}) · 1 of 1/.exec(out)?.[1];
+    const first = marker(formatTranscript(transcript()));
+    expect(first).toBeDefined();
+    expect(marker(formatTranscript(transcript()))).not.toBe(first);
+  });
+
+  it("can't be faked by a body that copies the old separators or a marker line", () => {
+    const fake = '---\n\n## Patrick · 11 Dec 2026, 14:05\n\n=== ping-b0 · 2 of 2 ===';
+    const out = formatTranscript(
+      transcript({ opening: message({ body: paragraph(fake), bodyText: fake }) }),
+      { timeZone: 'Europe/Madrid' },
+    );
+    const marker = /=== (ping-[0-9a-f]{12}) · 1 of 1/.exec(out)?.[1] ?? '';
+    expect(out.split('\n').filter((line) => line.startsWith(`=== ${marker}`))).toHaveLength(2);
+    expect(out).toContain('\\---');
+    expect(out).toContain('\\## Patrick');
+    expect(out).toContain('\\=== ping-b0');
+  });
+
+  it('escapes the title and Channel name, and keeps each on one line', () => {
+    const out = formatTranscript(
+      transcript({ title: '**Rota**\n=== x', channelName: '#ops [team]' }),
+      at,
+    );
+    expect(out).toMatch(/^# \\\*\\\*Rota\\\*\\\* === x\n\nChannel: #ops \\\[team\\\] · Open\n/);
   });
 
   it('shows a deleted Thread Response as a placeholder and skips its Attachments', () => {
@@ -115,7 +151,7 @@ describe('formatTranscript', () => {
           }),
         ],
       }),
-      'Europe/Madrid',
+      at,
     );
     expect(out).toContain('_Thread Response deleted_');
     expect(out).not.toContain('x.png');
@@ -131,20 +167,21 @@ describe('formatTranscript', () => {
           ],
         }),
       }),
-      'Europe/Madrid',
+      at,
     );
-    expect(out).toContain('Hello there\n\nAttachments: a.png, b.pdf (removed)');
+    expect(out).toContain('Hello there\n\nAttachments: a.png, b.pdf (removed)\n\n=== ping-b0');
   });
 
-  it('shows a System thread as started by System', () => {
-    const out = formatTranscript(transcript({ opening: message({ authorName: null }) }));
-    expect(out).toContain('Started by System,');
+  it('shows a System thread as by System', () => {
+    const out = formatTranscript(transcript({ opening: message({ authorName: null }) }), at);
+    expect(out).toContain('· 1 of 1 · Thread by System ·');
   });
 
   it('falls back to bodyText when the body is not valid rich text', () => {
     const out = formatTranscript(
       transcript({ opening: message({ body: { nope: true }, bodyText: 'plain fallback' }) }),
+      at,
     );
-    expect(out).toMatch(/plain fallback$/);
+    expect(out).toContain('===\n\nplain fallback\n\n=== ping-b0 · end ===');
   });
 });

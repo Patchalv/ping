@@ -164,6 +164,30 @@ describe('catalog guard on ping_reader', () => {
       violation: 'ping_reader can execute SECURITY DEFINER function reader_guard_probe',
     },
     {
+      name: 'a SECURITY DEFINER function in another schema',
+      statements: [
+        'create schema reader_guard_probe',
+        `create function reader_guard_probe.f() returns int language sql security definer
+           set search_path = pg_catalog as 'select 1'`,
+      ],
+      violation: 'ping_reader can execute SECURITY DEFINER function reader_guard_probe.f',
+    },
+    {
+      name: 'a table granted to PUBLIC',
+      statements: ['grant select on session to public'],
+      violation: 'ping_reader can SELECT on session',
+    },
+    {
+      name: 'a column granted to PUBLIC',
+      statements: ['grant select (email) on "user" to public'],
+      violation: 'ping_reader can SELECT on user.email',
+    },
+    {
+      name: 'a write on one of its tables granted to PUBLIC',
+      statements: ['grant update on thread to public'],
+      violation: 'ping_reader can UPDATE on thread',
+    },
+    {
       name: 'CREATE on schema public',
       statements: ['grant create on schema public to ping_reader'],
       violation: 'ping_reader can create objects in schema public',

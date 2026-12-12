@@ -252,12 +252,12 @@ describe('renderBodyMarkdown', () => {
   it('nests several marks in order, with a link outermost', () => {
     expect(md(p(text('x', [{ type: 'bold' }, { type: 'italic' }])))).toBe('_**x**_');
     expect(md(p(text('x', [link('https://a.test'), { type: 'bold' }])))).toBe(
-      '[**x**](https://a.test)',
+      '[**x**](<https://a.test>)',
     );
   });
 
   it('writes a link', () => {
-    expect(md(p(text('site', [link('https://a.test')])))).toBe('[site](https://a.test)');
+    expect(md(p(text('site', [link('https://a.test')])))).toBe('[site](<https://a.test>)');
   });
 
   it('writes a Mention as @ and its label', () => {
@@ -265,8 +265,8 @@ describe('renderBodyMarkdown', () => {
     expect(md(p(mention()))).toBe('@');
   });
 
-  it('writes a hard break as a new line', () => {
-    expect(md(p(text('a'), { type: 'hardBreak' }, text('b')))).toBe('a\nb');
+  it('writes a hard break as a backslash and a new line', () => {
+    expect(md(p(text('a'), { type: 'hardBreak' }, text('b')))).toBe('a\\\nb');
   });
 
   it('writes a bullet list', () => {
@@ -289,7 +289,7 @@ describe('renderBodyMarkdown', () => {
 
   it('indents every continuation line of a list item, leaving blank lines bare', () => {
     const body = md(bullets(item(p(text('a'), { type: 'hardBreak' }, text('b')), p(text('c')))));
-    expect(body).toBe('- a\n  b\n\n  c');
+    expect(body).toBe('- a\\\n  b\n\n  c');
   });
 
   it('quotes blocks, with > on the blank line between them', () => {
@@ -327,6 +327,48 @@ describe('renderBodyMarkdown', () => {
   it('quotes a list with a nested list', () => {
     const nested = bullets(item(p(text('a')), bullets(item(p(text('c'))))));
     expect(md({ type: 'blockquote', content: [nested] })).toBe('> - a\n>   - c');
+  });
+
+  it('escapes markdown characters in plain text', () => {
+    expect(md(p(text('a*b_c `d` [e] <f> ~g \\ h')))).toBe(
+      'a\\*b\\_c \\`d\\` \\[e\\] \\<f\\> \\~g \\\\ h',
+    );
+  });
+
+  it('escapes text at the start of a line that markdown would read as structure', () => {
+    expect(md(p(text('---')))).toBe('\\---');
+    expect(md(p(text('## Patrick · 11 Dec')))).toBe('\\## Patrick · 11 Dec');
+    expect(md(p(text('1. one')))).toBe('1\\. one');
+    expect(md(p(text('+ x')))).toBe('\\+ x');
+    expect(md(p(text('a'), { type: 'hardBreak' }, text('=== b')))).toBe('a\\\n\\=== b');
+    expect(md(p(text('a - b')))).toBe('a - b');
+  });
+
+  it('moves spaces outside the markers', () => {
+    expect(md(p(text('word ', [{ type: 'bold' }]), text('next')))).toBe('**word** next');
+    expect(md(p(text('a'), text(' ', [{ type: 'italic' }]), text('b')))).toBe('a b');
+  });
+
+  it('does not escape code, and fences it past any backtick in it', () => {
+    const code = (value: string) => md(p(text(value, [{ type: 'code' }])));
+    expect(code('a*b')).toBe('`a*b`');
+    expect(code('a`b')).toBe('``a`b``');
+    expect(code('`a')).toBe('`` `a ``');
+  });
+
+  it('keeps a link whole when its address has brackets, and escapes its text', () => {
+    expect(md(p(text('Foo [bar]', [link('https://en.wikipedia.org/wiki/Foo_(bar)')])))).toBe(
+      '[Foo \\[bar\\]](<https://en.wikipedia.org/wiki/Foo_(bar)>)',
+    );
+  });
+
+  it('indents an ordered item past its number', () => {
+    const ordered = {
+      type: 'orderedList',
+      attrs: { start: 9 },
+      content: [item(p(text('a'))), item(p(text('b')), p(text('c')))],
+    };
+    expect(md(ordered)).toBe('9. a\n10. b\n\n    c');
   });
 
   it('is empty for an empty document', () => {
