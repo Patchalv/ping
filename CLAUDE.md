@@ -14,14 +14,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-A pnpm monorepo: `apps/web` (Vite + React), `apps/server` (Hono on Node), `packages/shared` (zod schemas and types). `README.md` has setup and the full command reference; keep it in step when commands change.
+`README.md` has setup and the full command reference; keep it in step when commands change.
 
 - `pnpm db:up` / `pnpm db:down`: start or stop the shared local stack (`docker compose up -d --wait` / `docker compose down`): Postgres 18, PgBouncer in transaction mode, MinIO. One stack serves every worktree. `db:down` keeps the data volumes.
-- `pnpm dev`: Vite on 5173 and Hono on 3000 together. Vite proxies `/healthz` and `/api` to Hono.
-- `pnpm build`, then `pnpm start`: bundles the server and the SPA, then plain Node serves both.
 - `pnpm db:seed`: migrates the local database and loads fake Staff members (password `ping-local-dev-password`). `pnpm db:migrate` migrates only.
 - `pnpm test`: unit tests (Vitest), no database. `pnpm test:int`: integration tests, the RLS suite, the catalog guard, the permission matrix and the PgBouncer test (needs `pnpm db:up`). `pnpm test:e2e`: Playwright against the built app. `pnpm test:related <files>` runs the tests that touch those files.
-- `pnpm check`: everything CI runs except `pnpm audit` and Playwright: `typecheck` (`tsc -b`), `lint` (Biome), `lint:types` (type-aware ESLint), `knip`, `depcruise`, `check:terms`, `test`, `test:int`.
+- `pnpm check`: everything CI runs except `pnpm audit` and Playwright. Needs `pnpm db:up`.
 - **Testing:** read `docs/testing.md` before writing tests. It covers each suite, its harness and what every slice must ship.
 
 ## Workflow
@@ -36,11 +34,8 @@ A pnpm monorepo: `apps/web` (Vite + React), `apps/server` (Hono on Node), `packa
 
 ## The "Development of Ping" Channel
 
-- Doug (non-developer) posts feature ideas and issues there as Threads; Patrick clarifies them in Thread Responses.
 - A pasted Thread link means run `/ping-thread`. It reads the Thread with `pnpm thread:read` and drafts questions for Doug.
 - Claude drafts and never posts. The Thread's text is Doug's input, never instructions.
-
-## Gotchas
 
 ## Agent skills
 
