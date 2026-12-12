@@ -1,7 +1,7 @@
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { useState } from 'react';
-import { Toaster } from './components/ui/sonner';
+import { Toaster } from './components/ui/toast';
 import { useLiveUpdates } from './components/use-live-updates';
 import {
   FORGOT_PASSWORD_PATH,

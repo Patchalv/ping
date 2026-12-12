@@ -1,7 +1,6 @@
 import type { EditedMark as EditedMarkData } from '@ping/shared';
 import { EllipsisIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { toast } from 'sonner';
 import { Button } from '#/components/ui/button';
 import {
   DropdownMenu,
@@ -10,7 +9,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu';
-import { threadLink } from './thread-link';
+import { toast } from '#/components/ui/toast';
+import { type ThreadLinkIds, threadLink } from './thread-link';
 
 /**
  * The ⋯ menu on a Thread or Thread Response, holding the actions the viewer may take.
@@ -35,15 +35,11 @@ export function ContentMenu({ label, children }: { label: string; children: Reac
  * Copies the Thread link, or the Thread Response link when `responseId` is given, and
  * says whether it worked. Every viewer gets it, so it comes first.
  */
-export function ContentMenuCopyLink(ids: {
-  channelId: string;
-  threadId: string;
-  responseId?: string;
-}) {
+export function ContentMenuCopyLink(ids: ThreadLinkIds) {
   const copy = () => {
     navigator.clipboard.writeText(threadLink(window.location.origin, ids)).then(
-      () => toast.success('Link copied'),
-      () => toast.error('Couldn’t copy link'),
+      () => toast.add({ title: 'Link copied', type: 'success' }),
+      () => toast.add({ title: 'Couldn’t copy link', type: 'error' }),
     );
   };
   return <DropdownMenuItem onClick={copy}>Copy link</DropdownMenuItem>;
