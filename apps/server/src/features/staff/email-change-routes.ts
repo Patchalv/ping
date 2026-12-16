@@ -25,7 +25,7 @@ import {
   listOtherActiveAdmins,
   takeEmailChangeToken,
 } from '../../auth/queries';
-import type { Database } from '../../db';
+import type { Database, Tx } from '../../db';
 import type { Mailer } from '../../lib/email';
 import { adminChangedEmailNotice, hashEmailChangeToken } from '../../lib/email-change';
 import { ConflictError, NotFoundError } from '../../lib/errors';
@@ -33,16 +33,25 @@ import { rateLimit } from '../../lib/rate-limit';
 import { publish } from '../../lib/sse/publish';
 import { isUniqueViolation } from '../../lib/unique-violation';
 import { validate } from '../../lib/validate';
+import { canUseAdminEmailChangeLink } from '../../permissions/staff';
 
 /** How to get a new link: from your profile, or from an Admin when they sent it. */
-const getANewOne = (byAdmin: boolean) =>
+const howToGetANewLink = (byAdmin: boolean) =>
   byAdmin
     ? 'Ask a Ping Admin to send a new one.'
     : 'Change your email again from your profile to get a new one.';
 const deadLink = (byAdmin: boolean) =>
-  new NotFoundError(`This link doesn’t work any more. ${getANewOne(byAdmin)}`);
+  new NotFoundError(`This link doesn’t work any more. ${howToGetANewLink(byAdmin)}`);
 const expiredLink = (byAdmin: boolean) =>
-  new ConflictError(`This link has expired. ${getANewOne(byAdmin)}`);
+  new ConflictError(`This link has expired. ${howToGetANewLink(byAdmin)}`);
+
+/** The Admin who asked for a change and the Staff member it's for, when each is active. */
+async function findAdminAndMember(tx: Tx, input: { adminId: string; staffId: string }) {
+  return {
+    admin: await findActiveStaff(tx, input.adminId),
+    member: await findActiveStaff(tx, input.staffId),
+  };
+}
 
 export function emailChangeRoutes(options: {
   auth: Auth;
@@ -64,7 +73,7 @@ export function emailChangeRoutes(options: {
    * every other active Admin is emailed. A failed email is reported, never thrown: the
    * change is done.
    */
-  async function adminChangeDone(c: Context, input: { adminId: string; staffId: string }) {
+  async function finishAdminEmailChange(c: Context, input: { adminId: string; staffId: string }) {
     const { adminId, staffId } = input;
     const { names, admins } = await database.withStaffTx(adminId, async (tx) => {
       await deleteSessions(tx, staffId);
@@ -73,10 +82,7 @@ export function emailChangeRoutes(options: {
         kind: 'admin_changed_email',
         targetStaffId: staffId,
       });
-      const [admin, member] = [
-        await findActiveStaff(tx, adminId),
-        await findActiveStaff(tx, staffId),
-      ];
+      const { admin, member } = await findAdminAndMember(tx, { adminId, staffId });
       return {
         names: { adminName: admin?.name ?? 'A Ping Admin', staffName: member?.name ?? 'Someone' },
         admins: await listOtherActiveAdmins(tx, adminId),
@@ -106,13 +112,13 @@ export function emailChangeRoutes(options: {
       if (link.expiresAt <= new Date()) throw expiredLink(byAdmin);
       const { staffId } = link;
       const allowed = requestedBy
-        ? await database.withStaffTx(requestedBy, async (tx) => {
-            const [admin, member] = [
-              await findActiveStaff(tx, requestedBy),
-              await findActiveStaff(tx, staffId),
-            ];
-            return admin?.role === 'admin' && member?.role === 'member';
-          })
+        ? await database.withStaffTx(
+            requestedBy,
+            async (tx) =>
+              canUseAdminEmailChangeLink(
+                await findAdminAndMember(tx, { adminId: requestedBy, staffId }),
+              ).allow,
+          )
         : await database.withStaffTx(staffId, (tx) => isActiveStaff(tx, staffId));
       if (!allowed) throw deadLink(byAdmin);
 
@@ -138,7 +144,7 @@ export function emailChangeRoutes(options: {
       }
 
       if (requestedBy) {
-        await adminChangeDone(c, { adminId: requestedBy, staffId });
+        await finishAdminEmailChange(c, { adminId: requestedBy, staffId });
       } else {
         await database.withStaffTx(staffId, (tx) =>
           insertAuditEvent(tx, { actorId: staffId, kind: 'email_changed', targetStaffId: staffId }),

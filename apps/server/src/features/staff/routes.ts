@@ -289,8 +289,8 @@ export function staffRoutes(options: {
           if (sent !== 'sent') {
             throw new ServiceUnavailableError(EMAIL_NOT_SENT);
           }
-          // The second transaction is the one deliberate exception to "one withActorTx
-          // per route", as with invites: the request is recorded only once the link went.
+          // A second transaction, after the send (conventions.md › Server routes): the
+          // request is recorded only once the link went.
           await withActorTx(c, (ctx) => recordEmailChangeRequested(ctx));
           return c.body(null, 202);
         },
@@ -371,7 +371,8 @@ export function staffRoutes(options: {
             )
             .catch((error: unknown) => options.reportError(error, c));
 
-          // A second transaction, as with self-service: recorded only once the link went.
+          // A second transaction, after the send (conventions.md › Server routes): the
+          // request is recorded only once the link went.
           await withActorTx(c, (ctx) => recordAdminEmailChangeRequested(ctx, staffId));
           return c.body(null, 202);
         },

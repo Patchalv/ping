@@ -159,14 +159,14 @@ export async function changeOwnName({ tx, actor }: ActorTx, name: string): Promi
 }
 
 /**
- * Who an email address belongs to, matched case-insensitively: `self` (the Staff member
- * whose email is changing, the actor by default), `taken` (by anyone else, Invited and
+ * Who an email address belongs to, matched case-insensitively: `self` (`changingStaffId`,
+ * whose email is changing: the actor by default), `taken` (by anyone else, Invited and
  * Deactivated people included), or undefined when it's free.
  */
 export async function findEmailOwner(
   { tx, actor }: ActorTx,
   email: string,
-  ownerId: string = actor.staffId,
+  changingStaffId: string = actor.staffId,
 ): Promise<'self' | 'taken' | undefined> {
   const rows = await tx
     .select({ id: user.id })
@@ -174,7 +174,7 @@ export async function findEmailOwner(
     .where(sql`lower(${user.email}) = lower(${email})`);
   const row = rows[0];
   if (!row) return undefined;
-  return row.id === ownerId ? 'self' : 'taken';
+  return row.id === changingStaffId ? 'self' : 'taken';
 }
 
 /** Records that the actor asked for an email-change link. Never the addresses. */

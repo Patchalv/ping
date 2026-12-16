@@ -1,6 +1,6 @@
 // Staff members (permissions.md › Company roles). Inviting, Resend, Cancel and seeing
 // Invited Staff members are for Admins only.
-import type { StaffRole, StaffState } from '@ping/shared';
+import { STAFF_EMAIL_MESSAGES, type StaffRole, type StaffState } from '@ping/shared';
 import type { Actor } from './actor';
 import { allow, type Decision, deny, requireAllowed } from './decision';
 
@@ -99,11 +99,23 @@ export function canChangeStaffEmail(actor: Actor, input: StaffEmailChange): Deci
   if (target.state === 'invited') {
     return refused('They haven’t joined yet. Cancel their invite and send a new one.');
   }
-  if (target.state === 'deactivated') {
-    return refused('You can’t change a Deactivated Staff member’s email. Reactivate them first.');
-  }
-  if (target.role === 'admin') return refused('Admins change their own email from their profile.');
+  if (target.state === 'deactivated') return refused(STAFF_EMAIL_MESSAGES.deactivatedTarget);
+  if (target.role === 'admin') return refused(STAFF_EMAIL_MESSAGES.adminTarget);
   return allow();
+}
+
+/**
+ * Whether a link an Admin asked for may still change the email when it's opened (#147):
+ * only while that Admin is still an active Admin and the Staff member still an active
+ * Member. `undefined` is someone who isn't active. A refused link is dead (404), like any
+ * other used or replaced link.
+ */
+export function canUseAdminEmailChangeLink(input: {
+  admin: { role: StaffRole } | undefined;
+  member: { role: StaffRole } | undefined;
+}): Decision {
+  if (input.admin?.role === 'admin' && input.member?.role === 'member') return allow();
+  return deny({ kind: 'hidden' });
 }
 
 export function requireCanChangeStaffEmail(actor: Actor, input: StaffEmailChange): void {

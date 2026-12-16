@@ -9,6 +9,7 @@ import {
   canManageInvites,
   canManageStaffMember,
   canReadOwnStaffMember,
+  canUseAdminEmailChangeLink,
   requireCanChangeProfile,
   requireCanChangeStaffEmail,
   requireCanListStaffMembers,
@@ -217,5 +218,23 @@ describe('canChangeStaffEmail (an Admin changes a Member’s email, #147)', () =
     ],
   ] as const)('refuses an Admin changing the email of %s, saying why', (_name, target, message) => {
     expect(canChangeStaffEmail(admin, { activeAdminIds, target })).toEqual(refused(message));
+  });
+});
+
+describe('canUseAdminEmailChangeLink (opening a link an Admin asked for, #147)', () => {
+  const adminRow = { role: 'admin' } as const;
+  const memberRow = { role: 'member' } as const;
+
+  it('allows it while the Admin is an active Admin and the Staff member an active Member', () => {
+    expect(canUseAdminEmailChangeLink({ admin: adminRow, member: memberRow })).toEqual(allow());
+  });
+
+  it.each([
+    ['the Admin is now a Member', { admin: memberRow, member: memberRow }],
+    ['the Admin is no longer active', { admin: undefined, member: memberRow }],
+    ['the Staff member is now an Admin', { admin: adminRow, member: adminRow }],
+    ['the Staff member is no longer active', { admin: adminRow, member: undefined }],
+  ])('kills the link when %s', (_name, input) => {
+    expect(canUseAdminEmailChangeLink(input)).toEqual(deny({ kind: 'hidden' }));
   });
 });

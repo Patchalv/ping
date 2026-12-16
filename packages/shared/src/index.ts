@@ -154,6 +154,7 @@ export {
   inviteStaffBody,
   inviteTokenBody,
   type NameChanged,
+  STAFF_EMAIL_MESSAGES,
   STAFF_NAME_MAX,
   type StaffMemberView,
   type StaffRole,

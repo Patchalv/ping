@@ -57,6 +57,15 @@ export const changeEmailBody = z.object({ email: emailAddress('Enter your new em
 export type ChangeEmailBody = z.input<typeof changeEmailBody>;
 
 /**
+ * Why an Admin can't change someone's email (#147): the server's refusals, and the Staff
+ * members screen's tooltips on its disabled Change email.
+ */
+export const STAFF_EMAIL_MESSAGES = {
+  adminTarget: 'Admins change their own email from their profile.',
+  deactivatedTarget: 'You can’t change a Deactivated Staff member’s email. Reactivate them first.',
+} as const;
+
+/**
  * POST /api/staff/:staffId/admin-email: an Admin asks for a link to a Member's new address
  * (#147).
  */

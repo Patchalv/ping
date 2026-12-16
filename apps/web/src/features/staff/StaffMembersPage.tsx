@@ -1,4 +1,4 @@
-import type { StaffMemberView } from '@ping/shared';
+import { STAFF_EMAIL_MESSAGES, type StaffMemberView } from '@ping/shared';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronDownIcon, ChevronLeftIcon, UserPlusIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -145,12 +145,6 @@ function StaffRow({
   );
 }
 
-/** Why an Admin can't change someone's email here, shown on the disabled item (#147). */
-const CHANGE_EMAIL_REFUSED = {
-  admin: 'Admins change their own email from their profile.',
-  deactivated: 'You can’t change a Deactivated Staff member’s email. Reactivate them first.',
-};
-
 /**
  * A menu item that can't be used, with the reason in a tooltip. Base UI keeps a disabled
  * menu item focusable, so the reason shows from the keyboard too.
@@ -198,7 +192,7 @@ function ManageMenu({ person }: { person: StaffMemberView }) {
               {nextRole === 'admin' ? 'Make Admin' : 'Make Member'}
             </DropdownMenuItem>
             {person.role === 'admin' ? (
-              <DisabledItemWithReason reason={CHANGE_EMAIL_REFUSED.admin}>
+              <DisabledItemWithReason reason={STAFF_EMAIL_MESSAGES.adminTarget}>
                 Change email
               </DisabledItemWithReason>
             ) : (
@@ -329,7 +323,7 @@ function DeactivatedMenu({ person }: { person: StaffMemberView }) {
             <DropdownMenuItem onClick={() => reactivate.mutate(person.id)}>
               Reactivate
             </DropdownMenuItem>
-            <DisabledItemWithReason reason={CHANGE_EMAIL_REFUSED.deactivated}>
+            <DisabledItemWithReason reason={STAFF_EMAIL_MESSAGES.deactivatedTarget}>
               Change email
             </DisabledItemWithReason>
           </DropdownMenuGroup>
