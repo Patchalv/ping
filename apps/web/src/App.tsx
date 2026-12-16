@@ -49,7 +49,11 @@ function linkPage():
 const publicQueryClient = createQueryClient(() => undefined);
 
 export function App() {
-  const { data: session, isPending, refetch } = authClient.useSession();
+  const { data: session, isPending, isRefetching, refetch } = authClient.useSession();
+  // Better Auth marks a signed-out session pending again on every refetch, which its client
+  // runs after each sign-in step. Only the first load hides the page: a refetch keeps the
+  // sign-in page, and the One-time password step's state, mounted.
+  const loading = isPending && !isRefetching;
   // An invite link opens the set-password page, signed in or not. It sits outside the
   // router on purpose: the router lives inside the signed-in app (one per Staff member),
   // and this page comes before anyone is signed in, like SignIn. Accepting signs the new
@@ -77,7 +81,7 @@ export function App() {
             void refetch();
           }}
         />
-      ) : isPending ? null : session ? (
+      ) : loading ? null : session ? (
         // Keyed by Staff member: a new person gets a new, empty cache.
         <SignedIn key={session.user.id} onUnauthenticated={() => void refetch()} />
       ) : (

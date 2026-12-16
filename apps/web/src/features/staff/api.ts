@@ -147,7 +147,10 @@ export function useInvite(token: string) {
   });
 }
 
-/** Sets the password and signs in: the response carries the session cookie. */
+/**
+ * Sets the password and signs in: the response carries the session cookie, or, with
+ * One-time passwords on, the sign-in challenge (`oneTimePassword: true`).
+ */
 export function useAcceptInvite() {
   return useMutation({
     mutationFn: (body: AcceptInviteBody) => call(() => invites.accept.$post({ json: body })),

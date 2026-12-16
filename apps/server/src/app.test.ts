@@ -21,6 +21,7 @@ const auth = createAuth(
     secret: 'unit-test-secret-not-used-for-anything',
     baseUrl: 'http://localhost:3000',
     trustedOrigins,
+    signInCodes: false,
   },
   offlineAuthEmailServices(),
 );

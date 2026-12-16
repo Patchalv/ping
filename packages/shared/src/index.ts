@@ -26,10 +26,14 @@ export {
   forgotPasswordBody,
   type NewPasswordBody,
   newPasswordBody,
+  ONE_TIME_PASSWORD_LENGTH,
+  type OneTimePasswordBody,
+  oneTimePasswordBody,
   PASSWORD_MESSAGES,
   PASSWORD_MIN,
   type SignInBody,
   signInBody,
+  stripOneTimePassword,
 } from './auth';
 export {
   addChannelMemberBody,

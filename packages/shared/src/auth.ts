@@ -48,3 +48,29 @@ export type ForgotPasswordBody = z.input<typeof forgotPasswordBody>;
 /** The set-password form a reset link opens. The token comes from the link. */
 export const newPasswordBody = z.object({ password: newPassword });
 export type NewPasswordBody = z.input<typeof newPasswordBody>;
+
+/** A One-time password's length: Better Auth's twoFactor plugin sends 6 digits. */
+export const ONE_TIME_PASSWORD_LENGTH = 6;
+
+/** What someone typed or pasted as a One-time password, without spaces: "123 456" is "123456". */
+export function stripOneTimePassword(value: string): string {
+  return value.replace(/\s+/g, '');
+}
+
+/**
+ * The One-time password step (#129). The One-time password stays a string, so leading zeroes
+ * survive. "Trust this device" is ticked by default.
+ */
+export const oneTimePasswordBody = z.object({
+  code: z
+    .string({ error: 'Enter the one-time password from your email.' })
+    .transform(stripOneTimePassword)
+    .pipe(
+      z
+        .string()
+        .min(1, 'Enter the one-time password from your email.')
+        .regex(/^\d{6}$/, 'The one-time password is the 6 digits in your email.'),
+    ),
+  trustDevice: z.boolean(),
+});
+export type OneTimePasswordBody = z.input<typeof oneTimePasswordBody>;

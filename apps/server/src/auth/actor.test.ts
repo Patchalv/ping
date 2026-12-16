@@ -13,6 +13,7 @@ const auth = createAuth(
     secret: 'unit-test-secret-not-used-for-anything',
     baseUrl: 'http://localhost:3000',
     trustedOrigins: ['http://localhost:3000'],
+    signInCodes: false,
   },
   offlineAuthEmailServices(),
 );

@@ -1,10 +1,11 @@
-// Better Auth: email and password only, public sign-up off, no admin plugin (ADR 0004).
+// Better Auth: email and password, then a One-time password by email when SIGN_IN_CODES=on
+// (ADR 0010). Public sign-up off, no admin plugin (ADR 0004).
 // Better Auth reaches its own tables through the database's auth handle. Everything
 // that touches Ping's tables goes through withStaffTx() or withAnonymousTx().
 import { PASSWORD_MESSAGES, redactSensitiveText } from '@ping/shared';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { haveIBeenPwned } from 'better-auth/plugins';
 import type { ServerConfig } from '../config';
 import { type Database, schema } from '../db';
@@ -15,24 +16,28 @@ import {
   hashEmailChangeToken,
 } from '../lib/email-change';
 import { perEmailLimit, RESET_LIFETIME_SECONDS, resetEmail } from '../lib/password-reset';
-import { CLIENT_IP_HEADERS, clientIp } from './client-ip';
+import { CLIENT_IP_HEADERS } from './client-ip';
 import { reportEmailChangeSend } from './email-change';
 import {
-  findStaffForSignIn,
-  findUserIdByEmail,
-  insertAuditEvent,
-  isActiveStaff,
-  recordEmailChangeToken,
-} from './queries';
+  ONE_TIME_PASSWORD_RATE_LIMITS,
+  oneTimePasswordBeforeHook,
+  oneTimePasswordPlugin,
+  UNUSED_TWO_FACTOR_PATHS,
+} from './one-time-password';
+import { findStaffForSignIn, isActiveStaff, recordEmailChangeToken } from './queries';
+import { signInAuditPlugin } from './sign-in-audit';
 
 const SEVEN_DAYS = 60 * 60 * 24 * 7;
 
 const DEACTIVATED_CODE = 'STAFF_MEMBER_DEACTIVATED';
 
-/** What password reset and changing your email need beyond the database. */
+/** What password reset, changing your email and One-time passwords need beyond the database. */
 export type AuthEmailServices = {
   mailer: Mailer;
-  /** The URL people open, for reset and email-change links. Staging links to staging. */
+  /**
+   * The URL people open, for reset and email-change links and the One-time password email's
+   * OTP-Token header. Staging links to staging.
+   */
   appUrl: string;
   /** The breached-password check (Have I Been Pwned). Tests pass a fake. */
   isPasswordCompromised(password: string): Promise<boolean>;
@@ -103,6 +108,8 @@ export function createAuth(
     }
   }
 
+  const oneTimePasswordCheck = oneTimePasswordBeforeHook(database);
+
   return betterAuth({
     appName: 'Ping',
     baseURL: config.baseUrl,
@@ -117,6 +124,7 @@ export function createAuth(
         account: schema.account,
         verification: schema.verification,
         rateLimit: schema.rateLimit,
+        twoFactor: schema.twoFactor,
       },
     }),
     emailAndPassword: {
@@ -143,11 +151,19 @@ export function createAuth(
     // Reached only through Ping's routes, which call auth.api directly (disabledPaths
     // applies to HTTP only). /update-user would skip Ping's name rules, and
     // /send-verification-email is a public route that setting sendVerificationEmail opens.
-    disabledPaths: ['/update-user', '/change-email', '/verify-email', '/send-verification-email'],
+    // The two-factor routes Ping doesn't use are off too, so nobody can turn One-time
+    // passwords off for themselves (auth/one-time-password.ts).
+    disabledPaths: [
+      '/update-user',
+      '/change-email',
+      '/verify-email',
+      '/send-verification-email',
+      ...UNUSED_TWO_FACTOR_PATHS,
+    ],
     session: { expiresIn: SEVEN_DAYS },
     // Better Auth turns it off outside production by default; Ping wants it everywhere. The
     // counts live in the rate_limit table, so a deploy or restart doesn't reset them (#129).
-    rateLimit: { enabled: true, storage: 'database' },
+    rateLimit: { enabled: true, storage: 'database', customRules: ONE_TIME_PASSWORD_RATE_LIMITS },
     advanced: {
       database: { generateId: 'uuid' },
       useSecureCookies: true,
@@ -164,7 +180,14 @@ export function createAuth(
     },
     // The breached-password check runs on password change. Sign-in never calls it. Reset
     // runs Ping's own check in the before hook, as invite accept does, so tests can fake it.
-    plugins: [haveIBeenPwned({ paths: ['/change-password'] })],
+    // The sign-in audit comes after twoFactor, so it sees the One-time password step's answer.
+    plugins: [
+      haveIBeenPwned({ paths: ['/change-password'] }),
+      ...(config.signInCodes
+        ? [oneTimePasswordPlugin({ mailer: services.mailer, appUrl: services.appUrl })]
+        : []),
+      signInAuditPlugin({ database, signInCodes: config.signInCodes }),
+    ],
     databaseHooks: {
       session: {
         create: {
@@ -187,6 +210,7 @@ export function createAuth(
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        if (config.signInCodes) await oneTimePasswordCheck(ctx);
         if (ctx.path !== '/reset-password') return;
         const token: unknown = ctx.body?.token ?? ctx.query?.token;
         const newPassword: unknown = ctx.body?.newPassword;
@@ -213,37 +237,6 @@ export function createAuth(
             message: PASSWORD_MESSAGES.breached,
           });
         }
-      }),
-      after: createAuthMiddleware(async (ctx) => {
-        if (ctx.path !== '/sign-in/email') return;
-        const ip = clientIp(ctx.request?.headers ?? ctx.headers);
-        const newSession = ctx.context.newSession;
-
-        // An audit insert that fails makes the sign-in fail loudly too, even though the
-        // session row exists: a sign-in with no audit record is worse than a retry.
-        if (newSession && !isAPIError(ctx.context.returned)) {
-          const staffId = newSession.user.id;
-          await database.withStaffTx(staffId, (tx) =>
-            insertAuditEvent(tx, {
-              actorId: staffId,
-              kind: 'sign_in_succeeded',
-              targetStaffId: staffId,
-              ipAddress: ip,
-            }),
-          );
-          return;
-        }
-
-        // Failed: record the matched Staff member's ID when there is one. Never the email.
-        const email = typeof ctx.body?.email === 'string' ? ctx.body.email : '';
-        const matchedId = email ? await findUserIdByEmail(database.authDb, email) : undefined;
-        await database.withAnonymousTx((tx) =>
-          insertAuditEvent(tx, {
-            kind: 'sign_in_failed',
-            targetStaffId: matchedId ?? null,
-            ipAddress: ip,
-          }),
-        );
       }),
     },
   });

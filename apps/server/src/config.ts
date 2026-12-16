@@ -24,6 +24,11 @@ export type ServerConfig = {
     secret: string;
     baseUrl: string;
     trustedOrigins: string[];
+    /**
+     * SIGN_IN_CODES=on: every Staff member enters a One-time password after their password
+     * (#129). Off by default, and the kill switch: off, sign-in works as before.
+     */
+    signInCodes: boolean;
   };
   /** Which deployment this is (PING_ENVIRONMENT). Staging marks its email and its UI. */
   environment: PingEnvironment;
@@ -47,6 +52,11 @@ export type EmailSettings = {
   smtp?: SmtpSettings;
   /** Staging only sends to these addresses, lowercased. */
   allowlist: string[];
+  /**
+   * Local only (EMAIL_OUTBOX_DIR): each email is also written to this folder as JSON, so the
+   * end-to-end tests can read a One-time password.
+   */
+  outboxDir?: string;
 };
 
 const PING_ENVIRONMENTS = ['production', 'staging', 'local'] as const;
@@ -80,11 +90,23 @@ function readEmail(env: NodeJS.ProcessEnv, environment: PingEnvironment): EmailS
     .map((address) => address.trim().toLowerCase())
     .filter(Boolean);
 
+  const outboxDir = env.EMAIL_OUTBOX_DIR;
+  if (outboxDir && environment !== 'local') {
+    throw new Error('EMAIL_OUTBOX_DIR is for local development and tests only');
+  }
+
   return {
     environment,
     ...(host && user && password ? { smtp: { host, port, user, password } } : {}),
     allowlist,
+    ...(outboxDir ? { outboxDir } : {}),
   };
+}
+
+function readSignInCodes(env: NodeJS.ProcessEnv): boolean {
+  const value = env.SIGN_IN_CODES ?? 'off';
+  if (value !== 'on' && value !== 'off') throw new Error('SIGN_IN_CODES must be on or off');
+  return value === 'on';
 }
 
 /** The local MinIO in compose.yaml, and the bucket tests and `pnpm dev` create in it. */
@@ -176,6 +198,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
       secret: required('BETTER_AUTH_SECRET', 'ping-local-dev-secret-not-for-production-use'),
       baseUrl,
       trustedOrigins,
+      signInCodes: readSignInCodes(env),
     },
     environment,
     sentry: readSentry(env),

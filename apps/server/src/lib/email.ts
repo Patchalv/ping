@@ -8,6 +8,9 @@
 //   `held`, so an invite shows "Email not sent" rather than looking sent.
 // - A failure reaches the caller as an error that never holds the address, so the caller
 //   can mark the invite and report to Sentry.
+import { randomUUID } from 'node:crypto';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import nodemailer from 'nodemailer';
 import type { EmailSettings, PingEnvironment } from '../config';
 
@@ -23,8 +26,14 @@ export function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;');
 }
 
-/** What a caller asks to send. */
-export type MailMessage = { to: string; subject: string; text: string; html: string };
+/** What a caller asks to send. `headers` adds extra headers, such as OTP-Token. */
+export type MailMessage = {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  headers?: Record<string, string>;
+};
 
 /** What reaches the transport. */
 export type OutgoingMail = MailMessage & { from: string };
@@ -110,6 +119,7 @@ function smtpTransport(settings: SmtpSettings): MailTransport {
         subject: mail.subject,
         text: mail.text,
         html: mail.html,
+        ...(mail.headers ? { headers: mail.headers } : {}),
       });
     },
   };
@@ -123,6 +133,22 @@ function logTransport(log: (line: string) => void = console.log): MailTransport 
   return {
     async send(mail) {
       log(`Email (not sent, local): ${mail.subject}\n${mail.text}`);
+    },
+  };
+}
+
+/**
+ * Local only (EMAIL_OUTBOX_DIR): prints like logTransport, and also writes each email to the
+ * folder as JSON, so the end-to-end tests can read a One-time password. Config refuses it
+ * anywhere but local.
+ */
+function outboxTransport(dir: string): MailTransport {
+  const log = logTransport();
+  return {
+    async send(mail) {
+      await log.send(mail);
+      await mkdir(dir, { recursive: true });
+      await writeFile(join(dir, `${Date.now()}-${randomUUID()}.json`), JSON.stringify(mail));
     },
   };
 }
@@ -141,7 +167,9 @@ export function createMailerFromConfig(settings: EmailSettings): Mailer {
   const transport = settings.smtp
     ? smtpTransport(settings.smtp)
     : settings.environment === 'local'
-      ? logTransport()
+      ? settings.outboxDir
+        ? outboxTransport(settings.outboxDir)
+        : logTransport()
       : unconfiguredTransport();
   return createMailer({
     transport,

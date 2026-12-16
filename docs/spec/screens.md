@@ -137,6 +137,7 @@ Source: the [plan review](README.md#changes-from-the-plan-review).
 ## Other flows
 
 - **Sign-in**, **forgot password** and **set password** (from an invite or reset link) pages.
+- **One-time password step** ([#129](https://github.com/Patchalv/ping/issues/129)), after a correct password when `SIGN_IN_CODES` is on, and after setting a password from an invite: "Check your email", one input (`autocomplete="one-time-code"`, numeric keyboard, pasted spaces stripped) that submits itself once 6 digits are in, **Trust this device for 30 days** (ticked), **Send a new one-time password** with its countdown, and **Use a different account** back to the password. It never shows the email address. A wrong, expired or used-up One-time password and a locked account each say what to do; an expired sign-in goes back to the password.
 - **Accepting an invite** lands the new Staff member on **Browse channels**.
 - **Create channel:** name, description and visibility.
 - **Changing your email** sends a link to the new address, and the change takes effect when you open it.

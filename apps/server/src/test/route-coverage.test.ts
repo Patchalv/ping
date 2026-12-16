@@ -21,6 +21,7 @@ function realApp() {
       secret: 'route-coverage-test-secret-not-used',
       baseUrl: 'http://localhost:3000',
       trustedOrigins: ['http://localhost:3000'],
+      signInCodes: true,
     },
     offlineAuthEmailServices(),
   );

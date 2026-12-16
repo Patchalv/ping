@@ -277,6 +277,8 @@ export async function createStaffMember(
       `insert into account (account_id, provider_id, user_id, password) values ($1, 'credential', $2, $3)`,
       [id, id, passwordHash],
     );
+    // Created when an invite is accepted: the One-time password lockout counts in it (#129).
+    if (!options.invited) await query('insert into two_factor (user_id) values ($1)', [id]);
     await query(
       `insert into staff_member (id, role, joined_at, deactivated_at, deactivated_by)
        values ($1, $2, $3, $4, $5)`,

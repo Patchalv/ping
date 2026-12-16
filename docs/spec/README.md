@@ -98,7 +98,7 @@ A review of this spec on 2026-11-14, before any code was written, found gaps and
 - **Admins can't change anyone's email.** An Admin could have changed an email, reset the password and signed in as that person. Each Staff member changes their own email, confirmed through the new address.
 - **A Private channel can never be made Public.** Public to Private stays.
 - **The server strips image metadata.** The browser still resizes, but the server no longer trusts it. HEIC is no longer accepted.
-- **Passwords** are at least 12 characters and checked against known breaches. No multi-factor sign-in in the MVP.
+- **Passwords** are at least 12 characters and checked against known breaches. No multi-factor sign-in in the MVP. Added after it: an emailed One-time password at every sign-in, behind `SIGN_IN_CODES` ([#129](https://github.com/Patchalv/ping/issues/129), [ADR 0010](../adr/0010-email-one-time-passwords.md)).
 - **Live-update events carry IDs only.** The browser refetches through the permission-checked API.
 - **The restore test keeps a decrypt key in Fly secrets.** The spec used to say the private key was offline only. Superseded on 2026-12-12: backups now use Neon's own snapshots, with no keys of Ping's ([ADR 0009](../adr/0009-backups-use-neon-snapshots.md)).
 
