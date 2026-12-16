@@ -11,8 +11,12 @@ afterAll(async () => {
   await testApp.close();
 });
 
-function postSignIn(body: { email: string; password: string }, ip = '203.0.113.10') {
-  return testApp.app.request('/api/auth/sign-in/email', {
+function postSignIn(
+  body: { email: string; password: string },
+  ip = '203.0.113.10',
+  app = testApp.app,
+) {
+  return app.request('/api/auth/sign-in/email', {
     method: 'POST',
     headers: jsonHeaders({ 'fly-client-ip': ip }),
     body: JSON.stringify(body),
@@ -154,6 +158,7 @@ describe('signing in', () => {
       await postSignIn({ email: member.email, password: 'wrong-password-1' }, ip);
     }
 
+    // Better Auth's key is `<ip>|<path>` (createRateLimitKey in @better-auth/core).
     const rows = await asOwner(async (query) => {
       const result = await query<{ count: number }>('select count from rate_limit where key = $1', [
         `${ip}|/sign-in/email`,
@@ -162,17 +167,20 @@ describe('signing in', () => {
     });
     expect(rows).toEqual([{ count: 3 }]);
 
-    // A new server process, as after a deploy, still refuses the fourth attempt.
-    const restarted = createTestApp();
+    // The row decides, not the process: a fresh app refuses the fourth attempt while the row
+    // stands, and lets it through once the row is gone. (Two apps in one test process share
+    // Better Auth's in-memory store, so only the second half tells the stores apart.)
+    const fresh = createTestApp();
+    const attempt = () =>
+      postSignIn({ email: member.email, password: 'wrong-password-1' }, ip, fresh.app);
     try {
-      const res = await restarted.app.request('/api/auth/sign-in/email', {
-        method: 'POST',
-        headers: jsonHeaders({ 'fly-client-ip': ip }),
-        body: JSON.stringify({ email: member.email, password: 'wrong-password-1' }),
-      });
-      expect(res.status).toBe(429);
+      expect((await attempt()).status).toBe(429);
+      await asOwner((query) =>
+        query('delete from rate_limit where key = $1', [`${ip}|/sign-in/email`]),
+      );
+      expect((await attempt()).status).toBe(401);
     } finally {
-      await restarted.close();
+      await fresh.close();
     }
   });
 });
