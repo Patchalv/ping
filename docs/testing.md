@@ -62,7 +62,7 @@ A policy that checks membership must run its helper once per statement. `channel
 It reads `pg_catalog` and fails if:
 
 - `ping_app`, `ping_system` or `ping_reader` is a superuser, has BYPASSRLS, is a member of another role, or owns a table;
-- a table in `public` outside Better Auth's (`user`, `session`, `account`, `verification`) lacks row-level security, `FORCE ROW LEVEL SECURITY` or a policy;
+- a table in `public` outside Better Auth's (`user`, `session`, `account`, `verification`, `rate_limit`) lacks row-level security, `FORCE ROW LEVEL SECURITY` or a policy;
 - a `SECURITY DEFINER` function is missing from the allowlist or has no pinned `search_path`;
 - `ping_reader` strays from its pins (`findReaderViolations`): policies by name per table, no PUBLIC policy on its tables, copied quals equal to the `ping_app` originals, exact table and column privileges (grant options included), no other executable `SECURITY DEFINER` function, no CREATE on `public`. `rls/reader.int.test.ts` covers its behaviour.
 

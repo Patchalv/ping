@@ -5,8 +5,11 @@
 // Changing any allowlist weakens the guard: list it under **Permission changes** in the PR.
 import type { Query } from '../db/test-support';
 
-/** Better Auth's tables, the only tables in public without row-level security. */
-const TABLES_WITHOUT_RLS = ['account', 'session', 'user', 'verification'];
+/**
+ * Better Auth's tables, the only tables in public without row-level security. rate_limit holds
+ * the limiter's per-IP counts (#129).
+ */
+const TABLES_WITHOUT_RLS = ['account', 'rate_limit', 'session', 'user', 'verification'];
 
 /**
  * Every SECURITY DEFINER function: the system functions (permissions.md › System

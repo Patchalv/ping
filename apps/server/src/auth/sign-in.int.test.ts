@@ -144,6 +144,37 @@ describe('signing in', () => {
     }
     expect(statuses).toContain(429);
   });
+
+  // The limiter keeps its counts in Better Auth's rate_limit table, not in the process, so a
+  // deploy or restart doesn't hand anyone a fresh set of attempts (#129).
+  it('keeps the sign-in limit in the database, where a restart leaves it in place', async () => {
+    const member = await createStaffMember();
+    const ip = uniqueIp();
+    for (let i = 0; i < 3; i++) {
+      await postSignIn({ email: member.email, password: 'wrong-password-1' }, ip);
+    }
+
+    const rows = await asOwner(async (query) => {
+      const result = await query<{ count: number }>('select count from rate_limit where key = $1', [
+        `${ip}|/sign-in/email`,
+      ]);
+      return result.rows;
+    });
+    expect(rows).toEqual([{ count: 3 }]);
+
+    // A new server process, as after a deploy, still refuses the fourth attempt.
+    const restarted = createTestApp();
+    try {
+      const res = await restarted.app.request('/api/auth/sign-in/email', {
+        method: 'POST',
+        headers: jsonHeaders({ 'fly-client-ip': ip }),
+        body: JSON.stringify({ email: member.email, password: 'wrong-password-1' }),
+      });
+      expect(res.status).toBe(429);
+    } finally {
+      await restarted.close();
+    }
+  });
 });
 
 describe('signing out', () => {

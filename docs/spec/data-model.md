@@ -16,9 +16,9 @@ Source: [What is Ping's data model?](https://github.com/Patchalv/ping/issues/11#
 
 ## Auth and Staff members
 
-**Better Auth tables** (`user`, `session`, `account`, `verification`)
+**Better Auth tables** (`user`, `session`, `account`, `verification`, `rate_limit`)
 
-- Owned by the auth module. The display name and email live only on `user`.
+- Owned by the auth module. `rate_limit` holds the rate limiter's count per IP address and path, so a restart doesn't reset it. The display name and email live only on `user`.
 - Better Auth's admin plugin is **not** used: its impersonation and set-password features would let an Admin read someone else's Private channels ([ADR 0004](../adr/0004-rls-roles-and-staff-member-table.md)).
 - Public sign-up is disabled.
 
