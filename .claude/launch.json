@@ -19,8 +19,7 @@
         "BETTER_AUTH_URL": "http://localhost:5174",
         "SMTP_HOST": "",
         "SMTP_USER": "",
-        "SMTP_PASSWORD": "",
-        "EMAIL_OUTBOX_DIR": "/private/tmp/claude-501/s/599070246352/scratchpad/outbox"
+        "SMTP_PASSWORD": ""
       }
     }
   ]
