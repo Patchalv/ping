@@ -257,7 +257,7 @@ export function staffRoutes(options: {
 
       // Change your own email: Better Auth's change-email flow sends a link to the new
       // address, and the email changes only when it's opened (/api/email-change/confirm).
-      // Nobody can change someone else's, Admins included.
+      // Your own only: an Admin changes a Member's through /:staffId/admin-email.
       .post(
         '/:staffId/email',
         signedIn(auth),

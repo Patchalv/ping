@@ -922,8 +922,8 @@ export const MATRIX: MatrixRow[] = [
     allowed(202),
   ),
 
-  // Change someone else's display name or email: nobody, Admins included. An Admin who
-  // could change someone's email could reset their password and sign in as them.
+  // Change someone else's display name or email through the profile routes: nobody, Admins
+  // included. An Admin changes a Member's email through its own route (below).
   ...rowsFor(
     {
       route: 'PATCH /api/staff/:staffId/name',

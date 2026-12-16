@@ -44,7 +44,13 @@ export default defineConfig({
       url: `${baseURL}/healthz`,
       reuseExistingServer: false,
       timeout: 180_000,
-      env: { ...serverEnv, PORT: String(port), BETTER_AUTH_URL: baseURL },
+      env: {
+        ...serverEnv,
+        PORT: String(port),
+        BETTER_AUTH_URL: baseURL,
+        // Invite and email-change links, for e2e/staff-email.spec.ts.
+        EMAIL_OUTBOX_DIR: OUTBOX_DIR,
+      },
     },
     {
       command: `rm -rf "${OUTBOX_DIR}" && pnpm start`,

@@ -5,6 +5,7 @@ import type {
   ChangeEmailBody,
   ChangeNameBody,
   ChangeRoleBody,
+  ChangeStaffEmailBody,
   CurrentStaffMember,
   EmailChangeConfirmed,
   InviteStaffBody,
@@ -126,6 +127,20 @@ export function useRequestEmailChange(staffId: string) {
   return useMutation({
     mutationFn: async (body: ChangeEmailBody): Promise<void> => {
       await callNoContent(() => staff[':staffId'].email.$post({ param: { staffId }, json: body }));
+    },
+  });
+}
+
+/**
+ * An Admin asks for a link to a Member's new address (#147). Nothing changes until it's
+ * opened, so nothing is refetched.
+ */
+export function useChangeStaffEmail() {
+  return useMutation({
+    mutationFn: async ({ staffId, ...body }: { staffId: string } & ChangeStaffEmailBody) => {
+      await callNoContent(() =>
+        staff[':staffId']['admin-email'].$post({ param: { staffId }, json: body }),
+      );
     },
   });
 }

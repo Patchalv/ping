@@ -88,3 +88,33 @@ Patchalv/ping#118 lets a Claude session read a Thread Patrick links, through the
 - **A Channel allowlist for the reader.** Deferred. It stays the way to tighten the role later.
 
 **Accepted risk.** The role relies on `app.staff_id`, and whoever holds the URL can set any value, so it can read as any Staff member. `.worktreeinclude` copies `.env.local`, and so the URL, into every worktree. Patrick chose this over the allowlist, because the credential never leaves his machine and is read-only.
+
+## Amendment (2026-12-16): Admins can change a Member's email
+
+The amendment of 2026-11-14 said company Admins can't change anyone's email, because an Admin who could would reset that person's password and sign in as them. [#147](https://github.com/Patchalv/ping/issues/147) reverses that for one case: a Member who has lost their inbox. Without it, they can't reset a forgotten password, and once the sign-in codes of [#129](https://github.com/Patchalv/ping/issues/129) ship, they can't sign in on a new device either. Until now only Patrick could fix that.
+
+**Decision.** An active Admin can change an active Member's email from the Staff members screen. Never another Admin's, their own (that stays in the profile), a Deactivated Staff member's or an Invited person's.
+
+**The risk, accepted.** An Admin could set a Member's email to an inbox the Admin controls, then use "Forgot password" and sign in as them, reading their Private channels and posting as them. Nothing here prevents that:
+
+- the confirmation link goes to the new address, which the Admin would own;
+- #129's sign-in code goes to the new inbox too;
+- approval from the old address would prevent it, but the feature exists for people whose old inbox is gone.
+
+**What makes an abuse noisy instead:**
+
+- The old address is emailed when the link is sent, naming the Admin and the new address. In an attack, the victim's old inbox still works.
+- When the link is opened, the Member is signed out everywhere (and once #129 lands, their trusted devices are forgotten), so they notice.
+- Every other active Admin is emailed, naming who changed whose email. Abusing it unnoticed takes two Admins acting together.
+- `audit_event` records `admin_email_change_requested` and `admin_changed_email`, with the Admin as actor. Nothing reads it in the app, so the emails are the real witnesses.
+- The link works only while the Admin is still an active Admin and the Member still an active Member.
+
+There is no delay before the change takes effect: a cancel window would only slow down someone who has genuinely lost their inbox, and the emails already reach everyone who could object.
+
+**Considered instead:**
+
+- **Keep it with Patrick only**, through #129's recovery CLI. Rejected as the only route: it makes Patrick a single point of failure for a routine fix. The CLI stays for Admins and anyone this can't reach.
+- **Approval from the old address.** Rejected: it closes the hole, but can't help the person this is for.
+- **A delay with a cancel link sent to the old address.** Rejected, for the reason above.
+
+Spark has about 20 Staff and a handful of Admins, Doug among them. Patrick accepts that an Admin abusing this would be found out quickly, and judges that enough.
