@@ -119,6 +119,7 @@ describe('ping_reader grants', () => {
     'session',
     'account',
     'verification',
+    'rate_limit',
     'staff_invite',
     'ping',
     'saved_thread',

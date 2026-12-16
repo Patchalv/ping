@@ -1,6 +1,7 @@
 // A fixed-window rate limiter for Ping's own routes, keyed by the client's IP. Better
-// Auth's limiter covers only /api/auth/*. Counts live in memory: Ping runs exactly one
-// Machine (fly.prod.toml), like Better Auth's own limiter.
+// Auth's limiter covers only /api/auth/*. Counts live in memory, so a restart resets them:
+// Ping runs exactly one Machine (fly.prod.toml). Better Auth's limiter keeps its counts in
+// the rate_limit table instead (#129).
 import { createMiddleware } from 'hono/factory';
 import { clientIp } from '../auth/client-ip';
 import { TooManyRequestsError } from './errors';

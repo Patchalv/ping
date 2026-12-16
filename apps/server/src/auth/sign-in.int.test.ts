@@ -11,8 +11,12 @@ afterAll(async () => {
   await testApp.close();
 });
 
-function postSignIn(body: { email: string; password: string }, ip = '203.0.113.10') {
-  return testApp.app.request('/api/auth/sign-in/email', {
+function postSignIn(
+  body: { email: string; password: string },
+  ip = '203.0.113.10',
+  app = testApp.app,
+) {
+  return app.request('/api/auth/sign-in/email', {
     method: 'POST',
     headers: jsonHeaders({ 'fly-client-ip': ip }),
     body: JSON.stringify(body),
@@ -143,6 +147,41 @@ describe('signing in', () => {
       );
     }
     expect(statuses).toContain(429);
+  });
+
+  // The limiter keeps its counts in Better Auth's rate_limit table, not in the process, so a
+  // deploy or restart doesn't hand anyone a fresh set of attempts (#129).
+  it('keeps the sign-in limit in the database, where a restart leaves it in place', async () => {
+    const member = await createStaffMember();
+    const ip = uniqueIp();
+    for (let i = 0; i < 3; i++) {
+      await postSignIn({ email: member.email, password: 'wrong-password-1' }, ip);
+    }
+
+    // Better Auth's key is `<ip>|<path>` (createRateLimitKey in @better-auth/core).
+    const rows = await asOwner(async (query) => {
+      const result = await query<{ count: number }>('select count from rate_limit where key = $1', [
+        `${ip}|/sign-in/email`,
+      ]);
+      return result.rows;
+    });
+    expect(rows).toEqual([{ count: 3 }]);
+
+    // The row decides, not the process: a fresh app refuses the fourth attempt while the row
+    // stands, and lets it through once the row is gone. (Two apps in one test process share
+    // Better Auth's in-memory store, so only the second half tells the stores apart.)
+    const fresh = createTestApp();
+    const attempt = () =>
+      postSignIn({ email: member.email, password: 'wrong-password-1' }, ip, fresh.app);
+    try {
+      expect((await attempt()).status).toBe(429);
+      await asOwner((query) =>
+        query('delete from rate_limit where key = $1', [`${ip}|/sign-in/email`]),
+      );
+      expect((await attempt()).status).toBe(401);
+    } finally {
+      await fresh.close();
+    }
   });
 });
 

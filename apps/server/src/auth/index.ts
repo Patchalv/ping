@@ -1,5 +1,5 @@
 // Better Auth: email and password only, public sign-up off, no admin plugin (ADR 0004).
-// Better Auth reaches its own four tables through the database's auth handle. Everything
+// Better Auth reaches its own tables through the database's auth handle. Everything
 // that touches Ping's tables goes through withStaffTx() or withAnonymousTx().
 import { PASSWORD_MESSAGES, redactSensitiveText } from '@ping/shared';
 import { betterAuth } from 'better-auth';
@@ -116,6 +116,7 @@ export function createAuth(
         session: schema.session,
         account: schema.account,
         verification: schema.verification,
+        rateLimit: schema.rateLimit,
       },
     }),
     emailAndPassword: {
@@ -144,8 +145,9 @@ export function createAuth(
     // /send-verification-email is a public route that setting sendVerificationEmail opens.
     disabledPaths: ['/update-user', '/change-email', '/verify-email', '/send-verification-email'],
     session: { expiresIn: SEVEN_DAYS },
-    // Better Auth turns it off outside production by default; Ping wants it everywhere.
-    rateLimit: { enabled: true, storage: 'memory' },
+    // Better Auth turns it off outside production by default; Ping wants it everywhere. The
+    // counts live in the rate_limit table, so a deploy or restart doesn't reset them (#129).
+    rateLimit: { enabled: true, storage: 'database' },
     advanced: {
       database: { generateId: 'uuid' },
       useSecureCookies: true,

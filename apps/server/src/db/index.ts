@@ -23,7 +23,7 @@ export type Database = {
   /** A transaction with no Staff member set, for work before sign-in (failed sign-in audit). */
   withAnonymousTx<T>(fn: (tx: Tx) => Promise<T>): Promise<T>;
   /**
-   * Better Auth's handle, for its own four tables only (which have no row-level
+   * Better Auth's handle, for its own tables only (which have no row-level
    * security). Ping's tables deny it, because it never sets app.staff_id.
    */
   authDb: Db;

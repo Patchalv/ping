@@ -21,7 +21,7 @@ Recorded in [ADR 0001](../adr/0001-portable-low-cost-eu-stack.md):
 
 ### Consequences to respect
 
-- **Run exactly one app instance.** Live updates and the auth rate limiter are in memory, so a second instance would silently miss users.
+- **Run exactly one app instance.** Live updates, the per-email password-reset limit and the IP limiter on Ping's own routes (`lib/rate-limit.ts`) are in memory, so a second instance would silently miss users. Better Auth's rate limiter keeps its counts in the database (`rate_limit`), so a deploy or restart doesn't reset them.
 - **Keep the stream alive.** A heartbeat every 20–30 seconds, and clients resume with `Last-Event-ID`.
 - **Let Neon sleep.** No permanent `LISTEN` connection, a health check that never touches the database, and no timer that queries it more often than every few hours. Neon's Free plan suspends a compute after 5 minutes with no queries, so the always-on prod Machine must leave gaps longer than that (#134).
 - **Leaving any vendor is mechanical:** a `pg_dump` and restore, an object copy, and redeploying the same Docker image.
@@ -125,7 +125,7 @@ Ping stays free, or close to it, until Spark agrees to pay for something.
 
 - **Transport:** Fly `force_https` and Fly-managed TLS.
 - **Headers:** Hono `secureHeaders` with a strict same-origin CSP. Sentry is the only third-party origin, since Attachments are served through the server.
-- **Auth:** Better Auth's in-memory rate limiter on sign-in, password reset and invite routes, plus the per-email reset limit. Passwords are at least 12 characters and checked against known breaches. Cookies are `Secure` and `SameSite=Lax`.
+- **Auth:** Better Auth's rate limiter on its own routes (sign-in, password reset), with its counts in the `rate_limit` table; Ping's in-memory IP limiter on invite accept and other routes of its own; and the per-email reset limit. Passwords are at least 12 characters and checked against known breaches. Cookies are `Secure` and `SameSite=Lax`.
 - **Dependencies:** Renovate weekly with grouped updates, and `pnpm audit` in CI.
 - **Logs** never contain message bodies or email addresses.
 - **Audit log:** see [product.md](product.md#audit-log).
