@@ -52,6 +52,15 @@ export type NewPasswordBody = z.input<typeof newPasswordBody>;
 /** A One-time password's length: Better Auth's twoFactor plugin sends 6 digits. */
 export const ONE_TIME_PASSWORD_LENGTH = 6;
 
+/** How long a One-time password works, in minutes: the sign-in challenge's 10 minutes too. */
+export const ONE_TIME_PASSWORD_MINUTES = 10;
+
+/** At least this long between two One-time password sends for one sign-in. */
+export const ONE_TIME_PASSWORD_SEND_GAP_SECONDS = 60;
+
+/** At most this many One-time passwords for one sign-in. */
+export const ONE_TIME_PASSWORDS_PER_SIGN_IN = 3;
+
 /** What someone typed or pasted as a One-time password, without spaces: "123 456" is "123456". */
 export function stripOneTimePassword(value: string): string {
   return value.replace(/\s+/g, '');
@@ -69,7 +78,10 @@ export const oneTimePasswordBody = z.object({
       z
         .string()
         .min(1, 'Enter the one-time password from your email.')
-        .regex(/^\d{6}$/, 'The one-time password is the 6 digits in your email.'),
+        .regex(
+          new RegExp(`^\\d{${ONE_TIME_PASSWORD_LENGTH}}$`),
+          `The one-time password is the ${ONE_TIME_PASSWORD_LENGTH} digits in your email.`,
+        ),
     ),
   trustDevice: z.boolean(),
 });

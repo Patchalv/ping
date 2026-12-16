@@ -1,3 +1,5 @@
+import { ONE_TIME_PASSWORD_SEND_GAP_SECONDS } from '@ping/shared';
+
 /** The code the server sends when a Deactivated Staff member tries to sign in. */
 const DEACTIVATED_CODE = 'STAFF_MEMBER_DEACTIVATED';
 
@@ -50,7 +52,7 @@ export function oneTimePasswordError(error: {
 }): OneTimePasswordRefusal {
   if (error.code === 'ONE_TIME_PASSWORD_WAIT') {
     return {
-      message: `Wait ${error.retryAfterSeconds ?? 60} seconds before sending a new one-time password.`,
+      message: `Wait ${error.retryAfterSeconds ?? ONE_TIME_PASSWORD_SEND_GAP_SECONDS} seconds before sending a new one-time password.`,
       restart: false,
     };
   }

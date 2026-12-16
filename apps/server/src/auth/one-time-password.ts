@@ -10,21 +10,20 @@
 //   minutes locked. It only works when the row exists, so every Staff member has one.
 // - `totpOptions.disable` doesn't unmount the authenticator-app or backup-code routes, and
 //   the plugin has no gap between sends or limit per challenge. Ping adds both.
+import {
+  ONE_TIME_PASSWORD_MINUTES,
+  ONE_TIME_PASSWORD_SEND_GAP_SECONDS,
+  ONE_TIME_PASSWORDS_PER_SIGN_IN,
+} from '@ping/shared';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { twoFactor } from 'better-auth/plugins';
 import type { Database } from '../db';
 import type { Mailer } from '../lib/email';
-import { ONE_TIME_PASSWORD_MINUTES, oneTimePasswordEmail } from '../lib/one-time-password';
-import { takeOneTimePasswordSend } from './queries';
+import { oneTimePasswordEmail } from '../lib/one-time-password';
+import { type OneTimePasswordSend, takeOneTimePasswordSend } from './queries';
 
 /** The plugin's challenge cookie, before Better Auth adds its prefix. */
 export const CHALLENGE_COOKIE = 'two_factor';
-
-/** At least this long between two sends for one sign-in challenge. */
-const SEND_GAP_SECONDS = 60;
-
-/** At most this many One-time passwords for one sign-in challenge. */
-const SENDS_PER_CHALLENGE = 3;
 
 /**
  * The plugin's routes Ping never uses: the authenticator app, backup codes, and turning
@@ -70,9 +69,7 @@ export function oneTimePasswordPlugin(services: { mailer: Mailer; appUrl: string
 }
 
 /** The 429 for a send that came too soon or one too many. */
-function sendRefused(
-  result: { reason: 'wait'; retryAfterSeconds: number } | { reason: 'limit' },
-): APIError {
+function sendRefused(result: Exclude<OneTimePasswordSend, { allowed: true }>): APIError {
   if (result.reason === 'wait') {
     return new APIError('TOO_MANY_REQUESTS', {
       code: 'ONE_TIME_PASSWORD_WAIT',
@@ -99,8 +96,9 @@ function noChallenge(): APIError {
  * One-time passwords are on.
  *
  * Both routes need a sign-in challenge: without one, the plugin would let a signed-in
- * session mail itself One-time passwords. A send must also come at least SEND_GAP_SECONDS
- * after the last one for that challenge, and there are at most SENDS_PER_CHALLENGE.
+ * session mail itself One-time passwords. A send must also come at least
+ * ONE_TIME_PASSWORD_SEND_GAP_SECONDS after the last one for that challenge, and there are at
+ * most ONE_TIME_PASSWORDS_PER_SIGN_IN.
  */
 export function oneTimePasswordBeforeHook(database: Database) {
   return createAuthMiddleware(async (ctx) => {
@@ -114,8 +112,8 @@ export function oneTimePasswordBeforeHook(database: Database) {
     const result = await takeOneTimePasswordSend(database.authDb, {
       challenge,
       expiresAt: found.expiresAt,
-      max: SENDS_PER_CHALLENGE,
-      gapMs: SEND_GAP_SECONDS * 1000,
+      max: ONE_TIME_PASSWORDS_PER_SIGN_IN,
+      gapMs: ONE_TIME_PASSWORD_SEND_GAP_SECONDS * 1000,
       now: Date.now(),
     });
     if (!result.allowed) throw sendRefused(result);

@@ -19,8 +19,9 @@ ALTER TABLE "two_factor" ADD CONSTRAINT "two_factor_user_id_user_id_fk" FOREIGN 
 --
 -- two_factor is Better Auth's table and, like its others, has no row-level security: it holds
 -- the account lockout's counts and no Staff data, and Better Auth reaches it as ping_app with
--- no app.staff_id set. ping_system inserts the row when an invite is accepted. ping_reader gets
+-- no app.staff_id set, and never deletes a row (/two-factor/disable is switched off; deleting a
+-- user cascades). ping_system inserts the row when an invite is accepted. ping_reader gets
 -- nothing. Every existing user gets their row here, since the lockout needs it.
 INSERT INTO "two_factor" ("user_id") SELECT "id" FROM "user" ON CONFLICT ("user_id") DO NOTHING;--> statement-breakpoint
-GRANT SELECT, INSERT, UPDATE, DELETE ON "two_factor" TO ping_app;--> statement-breakpoint
+GRANT SELECT, INSERT, UPDATE ON "two_factor" TO ping_app;--> statement-breakpoint
 GRANT INSERT ON "two_factor" TO ping_system;

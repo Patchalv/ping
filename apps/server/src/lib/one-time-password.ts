@@ -5,9 +5,6 @@
 // says "ten minutes" in words. It must still work without the button.
 import { escapeHtml, type MailMessage } from './email';
 
-/** How long a One-time password works, in minutes: the plugin's 10-minute challenge too. */
-export const ONE_TIME_PASSWORD_MINUTES = 10;
-
 const LINES = [
   'Use this one-time password to sign in to Ping.',
   'It stops working ten minutes after it was sent.',

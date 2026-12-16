@@ -1,5 +1,7 @@
 import {
   ONE_TIME_PASSWORD_LENGTH,
+  ONE_TIME_PASSWORD_MINUTES,
+  ONE_TIME_PASSWORD_SEND_GAP_SECONDS,
   type OneTimePasswordBody,
   oneTimePasswordBody,
   stripOneTimePassword,
@@ -12,9 +14,6 @@ import { Button } from '#/components/ui/button';
 import { OFFLINE_MESSAGE } from '#/lib/api-client';
 import { authClient } from '#/lib/auth-client';
 import { oneTimePasswordError } from '#/lib/sign-in-error';
-
-/** At least this long between sends: the server refuses sooner ones too. */
-const SEND_GAP_MS = 60_000;
 
 const defaultValues: OneTimePasswordBody = { code: '', trustDevice: true };
 
@@ -63,9 +62,11 @@ export function OneTimePasswordStep({
   onRestart(message?: string): void;
 }) {
   const [error, setError] = useState<string | null>(initialError);
-  const [lastSentAt, setLastSentAt] = useState(Date.now);
+  // No countdown when the first send failed: there is nothing to wait for. The server
+  // refuses a send that comes too soon either way.
+  const [lastSentAt, setLastSentAt] = useState(() => (initialError ? 0 : Date.now()));
   const [sending, setSending] = useState(false);
-  const waitSeconds = useSecondsUntil(lastSentAt + SEND_GAP_MS);
+  const waitSeconds = useSecondsUntil(lastSentAt + ONE_TIME_PASSWORD_SEND_GAP_SECONDS * 1000);
 
   const form = useAppForm({
     formId: 'one-time-password',
@@ -110,7 +111,7 @@ export function OneTimePasswordStep({
         <div className="grid gap-1">
           <h1 className="text-xl font-bold">Check your email</h1>
           <p className="text-muted-foreground">
-            We sent you a one-time password. It works for 10 minutes.
+            We sent you a one-time password. It works for {ONE_TIME_PASSWORD_MINUTES} minutes.
           </p>
         </div>
         <form.AppField
