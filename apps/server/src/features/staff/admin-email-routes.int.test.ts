@@ -74,6 +74,27 @@ async function sessionCount(staffId: string) {
   });
 }
 
+/** A device the Staff member trusted at sign-in (#129): Better Auth's verification row. */
+async function trustDevice(staffId: string) {
+  await asOwner((query) =>
+    query(
+      `insert into verification (identifier, value, expires_at)
+       values ($1, $2, now() + interval '30 days')`,
+      [`trust-device-${randomUUID()}`, staffId],
+    ),
+  );
+}
+
+async function trustedDeviceCount(staffId: string) {
+  return asOwner(async (query) => {
+    const result = await query(
+      `select 1 from verification where identifier like 'trust-device-%' and value = $1`,
+      [staffId],
+    );
+    return result.rowCount;
+  });
+}
+
 async function signInStatus(email: string, password: string): Promise<number> {
   const res = await send('/api/auth/sign-in/email', { body: { email, password } });
   return res.status;
@@ -110,6 +131,8 @@ describe('an Admin changing a Member’s email', () => {
     await signIn(testApp, member);
     await signIn(testApp, member);
     expect(await sessionCount(member.id)).toBe(2);
+    await trustDevice(member.id);
+    await trustDevice(member.id);
     const newEmail = freshEmail();
     await adminChangesEmail(admin.cookie, member, newEmail);
 
@@ -123,6 +146,8 @@ describe('an Admin changing a Member’s email', () => {
 
     expect(await emailOf(member.id)).toBe(newEmail);
     expect(await sessionCount(member.id)).toBe(0);
+    // Every device they trusted is forgotten, so the next sign-in asks for a code (#129).
+    expect(await trustedDeviceCount(member.id)).toBe(0);
     expect(await signInStatus(newEmail, member.password)).toBe(200);
     expect(await auditRows(member.id)).toEqual([
       { kind: 'admin_email_change_requested', actor_id: admin.staff.id },
@@ -240,6 +265,7 @@ describe('an Admin changing a Member’s email', () => {
     const admin = await signedIn({ role: 'admin' });
     const member = await createStaffMember();
     await signIn(testApp, member);
+    await trustDevice(member.id);
     const newEmail = freshEmail();
     await adminChangesEmail(admin.cookie, member, newEmail);
     await asOwner((query) => query(change, [who === 'admin' ? admin.staff.id : member.id]));
@@ -248,6 +274,7 @@ describe('an Admin changing a Member’s email', () => {
     expect(res.status).toBe(404);
     expect(await emailOf(member.id)).toBe(member.email);
     expect(await sessionCount(member.id)).toBe(1);
+    expect(await trustedDeviceCount(member.id)).toBe(1);
   });
 
   it('says so when the link can’t be sent, and records nothing', async () => {

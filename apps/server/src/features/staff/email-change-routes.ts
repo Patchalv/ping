@@ -19,6 +19,7 @@ import type { Auth } from '../../auth';
 import { adminRequesterOf } from '../../auth/email-change';
 import {
   deleteSessions,
+  deleteTrustedDevices,
   findActiveStaff,
   insertAuditEvent,
   isActiveStaff,
@@ -68,8 +69,9 @@ export function emailChangeRoutes(options: {
   });
 
   /**
-   * After an Admin's change has gone through: the Staff member is signed out everywhere
-   * and it's recorded in the Admin's name, in one transaction; then, after it commits,
+   * After an Admin's change has gone through: the Staff member is signed out everywhere,
+   * every device they trusted is forgotten (so their next sign-in asks for a One-time
+   * password), and it's recorded in the Admin's name, in one transaction; then, after it commits,
    * every other active Admin is emailed. A failed email is reported, never thrown: the
    * change is done.
    */
@@ -77,6 +79,7 @@ export function emailChangeRoutes(options: {
     const { adminId, staffId } = input;
     const { names, admins } = await database.withStaffTx(adminId, async (tx) => {
       await deleteSessions(tx, staffId);
+      await deleteTrustedDevices(tx, staffId);
       await insertAuditEvent(tx, {
         actorId: adminId,
         kind: 'admin_changed_email',

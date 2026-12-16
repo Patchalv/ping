@@ -104,7 +104,7 @@ The amendment of 2026-11-14 said company Admins can't change anyone's email, bec
 **What makes an abuse noisy instead:**
 
 - The old address is emailed when the link is sent, naming the Admin and the new address. In an attack, the victim's old inbox still works.
-- When the link is opened, the Member is signed out everywhere (and once #129 lands, their trusted devices are forgotten), so they notice.
+- When the link is opened, the Member is signed out everywhere and every device they trusted for #129's One-time passwords is forgotten, so they notice.
 - Every other active Admin is emailed, naming who changed whose email. Abusing it unnoticed takes two Admins acting together.
 - `audit_event` records `admin_email_change_requested` and `admin_changed_email`, with the Admin as actor. Nothing reads it in the app, so the emails are the real witnesses.
 - The link works only while the Admin is still an active Admin and the Member still an active Member.
