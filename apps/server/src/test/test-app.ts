@@ -20,9 +20,10 @@ export const UNCHECKABLE_PASSWORD = 'password1234-unreachable';
 
 /**
  * Every email the app sent, through the real mailer and a fake transport. Nothing in tests
- * sends real mail. Set `failing` to make the next sends fail as SMTP would.
+ * sends real mail. Set `failing` to make the next sends fail as SMTP would, or `failingTo`
+ * to make only the sends to one address fail.
  */
-export type Mailbox = { sent: OutgoingMail[]; failing: boolean };
+export type Mailbox = { sent: OutgoingMail[]; failing: boolean; failingTo?: string };
 
 export type TestApp = {
   app: ReturnType<typeof createApp>;
@@ -48,7 +49,8 @@ export function fakeMailer(
     log: () => undefined,
     transport: {
       async send(mail) {
-        if (mailbox.failing) throw new Error(`550 mailbox unavailable: ${mail.to}`);
+        if (mailbox.failing || mailbox.failingTo === mail.to)
+          throw new Error(`550 mailbox unavailable: ${mail.to}`);
         mailbox.sent.push(mail);
       },
     },

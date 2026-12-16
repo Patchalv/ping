@@ -8,35 +8,88 @@
 // changes the email. Ping adds what the JWT alone can't: the link works once, a newer link
 // replaces an older one, a Deactivated person's link does nothing, and an address taken
 // since the link was sent is refused.
+//
+// A link an Admin asked for (#147) carries the Admin's ID. It works only while that Admin
+// is still an active Admin and the Staff member still an active Member; once it's used,
+// the Staff member is signed out everywhere and every other active Admin is told.
 import { type EmailChangeConfirmed, emailChangeTokenBody } from '@ping/shared';
 import { isAPIError } from 'better-auth/api';
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import type { Auth } from '../../auth';
-import { insertAuditEvent, isActiveStaff, takeEmailChangeToken } from '../../auth/queries';
+import { adminRequesterOf } from '../../auth/email-change';
+import {
+  deleteSessions,
+  findActiveStaff,
+  insertAuditEvent,
+  isActiveStaff,
+  listOtherActiveAdmins,
+  takeEmailChangeToken,
+} from '../../auth/queries';
 import type { Database } from '../../db';
-import { hashEmailChangeToken } from '../../lib/email-change';
+import type { Mailer } from '../../lib/email';
+import { adminChangedEmailNotice, hashEmailChangeToken } from '../../lib/email-change';
 import { ConflictError, NotFoundError } from '../../lib/errors';
 import { rateLimit } from '../../lib/rate-limit';
 import { publish } from '../../lib/sse/publish';
 import { isUniqueViolation } from '../../lib/unique-violation';
 import { validate } from '../../lib/validate';
 
-const deadLink = () =>
-  new NotFoundError(
-    'This link doesn’t work any more. Change your email again from your profile to get a new one.',
-  );
-const expiredLink = () =>
-  new ConflictError(
-    'This link has expired. Change your email again from your profile to get a new one.',
-  );
+/** How to get a new link: from your profile, or from an Admin when they sent it. */
+const getANewOne = (byAdmin: boolean) =>
+  byAdmin
+    ? 'Ask a Ping Admin to send a new one.'
+    : 'Change your email again from your profile to get a new one.';
+const deadLink = (byAdmin: boolean) =>
+  new NotFoundError(`This link doesn’t work any more. ${getANewOne(byAdmin)}`);
+const expiredLink = (byAdmin: boolean) =>
+  new ConflictError(`This link has expired. ${getANewOne(byAdmin)}`);
 
-export function emailChangeRoutes(options: { auth: Auth; database: Database }) {
-  const { auth, database } = options;
+export function emailChangeRoutes(options: {
+  auth: Auth;
+  database: Database;
+  mailer: Mailer;
+  /** Reports an error the route recovered from (Sentry, in production). */
+  reportError(error: unknown, c: Context): void;
+}) {
+  const { auth, database, mailer } = options;
   const confirmLimit = rateLimit({
     name: 'email-change-confirm',
     max: 20,
     windowMs: 10 * 60 * 1000,
   });
+
+  /**
+   * After an Admin's change has gone through: the Staff member is signed out everywhere
+   * and it's recorded in the Admin's name, in one transaction; then, after it commits,
+   * every other active Admin is emailed. A failed email is reported, never thrown: the
+   * change is done.
+   */
+  async function adminChangeDone(c: Context, input: { adminId: string; staffId: string }) {
+    const { adminId, staffId } = input;
+    const { names, admins } = await database.withStaffTx(adminId, async (tx) => {
+      await deleteSessions(tx, staffId);
+      await insertAuditEvent(tx, {
+        actorId: adminId,
+        kind: 'admin_changed_email',
+        targetStaffId: staffId,
+      });
+      const [admin, member] = [
+        await findActiveStaff(tx, adminId),
+        await findActiveStaff(tx, staffId),
+      ];
+      return {
+        names: { adminName: admin?.name ?? 'A Ping Admin', staffName: member?.name ?? 'Someone' },
+        admins: await listOtherActiveAdmins(tx, adminId),
+      };
+    });
+    await Promise.all(
+      admins.map((other) =>
+        mailer
+          .send(adminChangedEmailNotice({ to: other.email, ...names }))
+          .catch((error: unknown) => options.reportError(error, c)),
+      ),
+    );
+  }
 
   return new Hono().post(
     '/confirm',
@@ -44,14 +97,24 @@ export function emailChangeRoutes(options: { auth: Auth; database: Database }) {
     validate('json', emailChangeTokenBody),
     async (c) => {
       const { token } = c.req.valid('json');
+      // Trusted only once the hash below has matched; before that, it picks the wording.
+      const requestedBy = adminRequesterOf(token);
+      const byAdmin = requestedBy !== undefined;
       // Used up whatever happens next: a link that fails here never works later either.
       const link = await takeEmailChangeToken(database.authDb, hashEmailChangeToken(token));
-      if (!link) throw deadLink();
-      if (link.expiresAt <= new Date()) throw expiredLink();
+      if (!link) throw deadLink(byAdmin);
+      if (link.expiresAt <= new Date()) throw expiredLink(byAdmin);
       const { staffId } = link;
-      if (!(await database.withStaffTx(staffId, (tx) => isActiveStaff(tx, staffId)))) {
-        throw deadLink();
-      }
+      const allowed = requestedBy
+        ? await database.withStaffTx(requestedBy, async (tx) => {
+            const [admin, member] = [
+              await findActiveStaff(tx, requestedBy),
+              await findActiveStaff(tx, staffId),
+            ];
+            return admin?.role === 'admin' && member?.role === 'member';
+          })
+        : await database.withStaffTx(staffId, (tx) => isActiveStaff(tx, staffId));
+      if (!allowed) throw deadLink(byAdmin);
 
       let email: string;
       try {
@@ -59,7 +122,7 @@ export function emailChangeRoutes(options: { auth: Auth; database: Database }) {
         // this browser, so the cookie goes along.
         const result = await auth.api.verifyEmail({ query: { token }, headers: c.req.raw.headers });
         // A change answers with the updated user; anything else changed no email.
-        if (!result || !('user' in result) || !result.user) throw deadLink();
+        if (!result || !('user' in result) || !result.user) throw deadLink(byAdmin);
         // Better Auth types the parsed user as `{}`; it's the user row, email included.
         email = (result.user as { email: string }).email;
       } catch (error) {
@@ -69,14 +132,18 @@ export function emailChangeRoutes(options: { auth: Auth; database: Database }) {
           );
         }
         if (isAPIError(error)) {
-          throw error.body?.code === 'TOKEN_EXPIRED' ? expiredLink() : deadLink();
+          throw error.body?.code === 'TOKEN_EXPIRED' ? expiredLink(byAdmin) : deadLink(byAdmin);
         }
         throw error;
       }
 
-      await database.withStaffTx(staffId, (tx) =>
-        insertAuditEvent(tx, { actorId: staffId, kind: 'email_changed', targetStaffId: staffId }),
-      );
+      if (requestedBy) {
+        await adminChangeDone(c, { adminId: requestedBy, staffId });
+      } else {
+        await database.withStaffTx(staffId, (tx) =>
+          insertAuditEvent(tx, { actorId: staffId, kind: 'email_changed', targetStaffId: staffId }),
+        );
+      }
       publish({ kind: 'staff.changed', staffId });
       return c.json({ email } satisfies EmailChangeConfirmed);
     },

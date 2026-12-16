@@ -4,6 +4,7 @@ import {
   changeEmailBody,
   changeNameBody,
   changeRoleBody,
+  changeStaffEmailBody,
   emailChangeTokenBody,
   inviteStaffBody,
   inviteTokenBody,
@@ -119,6 +120,21 @@ describe('changeEmailBody', () => {
     ['a malformed email', { email: 'rosa@' }, 'Enter an email address like name@example.com.'],
   ])('refuses %s', (_case, body, message) => {
     expect(messageFor(changeEmailBody.safeParse(body), 'email')).toBe(message);
+  });
+});
+
+describe('changeStaffEmailBody (an Admin changes a Member’s email)', () => {
+  it('trims and lowercases the email', () => {
+    expect(changeStaffEmailBody.parse({ email: ' Rosa@Example.COM ' })).toEqual({
+      email: 'rosa@example.com',
+    });
+  });
+
+  it.each([
+    ['an empty email', { email: '' }, 'Enter their new email address.'],
+    ['a malformed email', { email: 'rosa@' }, 'Enter an email address like name@example.com.'],
+  ])('refuses %s', (_case, body, message) => {
+    expect(messageFor(changeStaffEmailBody.safeParse(body), 'email')).toBe(message);
   });
 });
 

@@ -159,12 +159,14 @@ export async function changeOwnName({ tx, actor }: ActorTx, name: string): Promi
 }
 
 /**
- * Who an email address belongs to, matched case-insensitively: `self`, `taken` (by anyone
- * else, Invited and Deactivated people included), or undefined when it's free.
+ * Who an email address belongs to, matched case-insensitively: `self` (the Staff member
+ * whose email is changing, the actor by default), `taken` (by anyone else, Invited and
+ * Deactivated people included), or undefined when it's free.
  */
 export async function findEmailOwner(
   { tx, actor }: ActorTx,
   email: string,
+  ownerId: string = actor.staffId,
 ): Promise<'self' | 'taken' | undefined> {
   const rows = await tx
     .select({ id: user.id })
@@ -172,7 +174,7 @@ export async function findEmailOwner(
     .where(sql`lower(${user.email}) = lower(${email})`);
   const row = rows[0];
   if (!row) return undefined;
-  return row.id === actor.staffId ? 'self' : 'taken';
+  return row.id === ownerId ? 'self' : 'taken';
 }
 
 /** Records that the actor asked for an email-change link. Never the addresses. */
@@ -181,6 +183,18 @@ export async function recordEmailChangeRequested({ tx, actor }: ActorTx): Promis
     actorId: actor.staffId,
     kind: 'email_change_requested',
     targetStaffId: actor.staffId,
+  });
+}
+
+/** Records that an Admin asked for a link to a Member's new address (#147). Never the addresses. */
+export async function recordAdminEmailChangeRequested(
+  { tx, actor }: ActorTx,
+  staffId: string,
+): Promise<void> {
+  await tx.insert(auditEvent).values({
+    actorId: actor.staffId,
+    kind: 'admin_email_change_requested',
+    targetStaffId: staffId,
   });
 }
 

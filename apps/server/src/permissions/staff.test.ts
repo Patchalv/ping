@@ -4,11 +4,13 @@ import type { Actor } from './actor';
 import { allow, deny } from './decision';
 import {
   canChangeProfile,
+  canChangeStaffEmail,
   canListStaffMembers,
   canManageInvites,
   canManageStaffMember,
   canReadOwnStaffMember,
   requireCanChangeProfile,
+  requireCanChangeStaffEmail,
   requireCanListStaffMembers,
   requireCanManageInvites,
   requireCanManageStaffMember,
@@ -153,5 +155,67 @@ describe('canManageStaffMember (change a role, Deactivate, reactivate)', () => {
     expect(canManageStaffMember(admin, { action: 'reactivate', ...self })).toEqual(
       deny({ kind: 'refused', message: 'You’re already active.' }),
     );
+  });
+});
+
+describe('canChangeStaffEmail (an Admin changes a Member’s email, #147)', () => {
+  const activeAdminIds = [admin.staffId];
+  const activeMember = {
+    id: '00000000-0000-4000-8000-0000000000b1',
+    role: 'member',
+    state: 'active',
+  } as const;
+  const refused = (message: string) => deny({ kind: 'refused', message });
+
+  it('allows an active Admin to change an active Member’s email', () => {
+    expect(canChangeStaffEmail(admin, { activeAdminIds, target: activeMember })).toEqual(allow());
+  });
+
+  it.each([
+    ['an active Member', activeMember],
+    ['nobody who exists', undefined],
+  ])('refuses a Member, whoever the target is (%s)', (_name, target) => {
+    const input = { activeAdminIds, target };
+    expect(canChangeStaffEmail(member, input)).toEqual(
+      refused('Only Admins can change a Staff member’s email.'),
+    );
+    expect(() => requireCanChangeStaffEmail(member, input)).toThrow(ForbiddenError);
+  });
+
+  it('refuses an Admin who was demoted while the request waited for the lock', () => {
+    expect(
+      canChangeStaffEmail(admin, { activeAdminIds: [activeMember.id], target: activeMember }),
+    ).toEqual(refused('Only Admins can change a Staff member’s email.'));
+  });
+
+  it('hides a Staff member who doesn’t exist', () => {
+    expect(canChangeStaffEmail(admin, { activeAdminIds, target: undefined })).toEqual(
+      deny({ kind: 'hidden' }),
+    );
+  });
+
+  it.each([
+    [
+      'themself',
+      { id: admin.staffId, role: 'admin', state: 'active' },
+      'Change your own email from your profile.',
+    ],
+    [
+      'another Admin',
+      { ...activeMember, role: 'admin' },
+      'Admins change their own email from their profile.',
+    ],
+    [
+      'a Deactivated Staff member',
+      { ...activeMember, state: 'deactivated' },
+      'You can’t change a Deactivated Staff member’s email. Reactivate them first.',
+    ],
+    [
+      'an Invited person',
+      { ...activeMember, state: 'invited' },
+      'They haven’t joined yet. Cancel their invite and send a new one.',
+    ],
+  ] as const)('refuses an Admin changing the email of %s, saying why', (_name, target, message) => {
+    expect(canChangeStaffEmail(admin, { activeAdminIds, target })).toEqual(refused(message));
   });
 });

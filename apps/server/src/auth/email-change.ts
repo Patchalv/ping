@@ -3,6 +3,8 @@
 // but swallows (and logs) anything it throws, so the outcome travels back through
 // AsyncLocalStorage, scoped to the one request.
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { createEmailVerificationToken } from 'better-auth/api';
+import { EMAIL_CHANGE_LIFETIME_SECONDS } from '../lib/email-change';
 import type { Auth } from '.';
 
 /**
@@ -35,4 +37,48 @@ export async function requestEmailChange(
   );
   // Better Auth's one success path that skips the send is an address already in use.
   return store.result ?? 'taken';
+}
+
+/**
+ * Makes the email-change token for a change an Admin asks for on a Member's behalf
+ * (#147): the same signed JWT Better Auth's own change-email flow makes, bound to the
+ * Member and their current address, with `requestedBy` naming the Admin. Better Auth's
+ * verifyEmail ignores that claim; Ping's confirm route reads it (adminRequesterOf).
+ */
+export async function mintAdminEmailChangeToken(
+  auth: Auth,
+  input: { staffId: string; currentEmail: string; newEmail: string; requestedBy: string },
+): Promise<string> {
+  const { secret } = await auth.$context;
+  return createEmailVerificationToken(
+    secret,
+    input.currentEmail,
+    input.newEmail,
+    EMAIL_CHANGE_LIFETIME_SECONDS,
+    {
+      requestType: 'change-email-verification',
+      userId: input.staffId,
+      requestedBy: input.requestedBy,
+    },
+  );
+}
+
+/**
+ * The Admin who asked for an email-change token, or undefined for a change the Staff
+ * member started themself. It decodes without checking the signature, so trust it only
+ * once the token's hash has matched a link Ping recorded (takeEmailChangeToken): only a
+ * token Ping minted can.
+ */
+export function adminRequesterOf(token: string): string | undefined {
+  const payload = token.split('.')[1];
+  if (!payload) return undefined;
+  try {
+    const claims: unknown = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (typeof claims !== 'object' || claims === null || !('requestedBy' in claims)) {
+      return undefined;
+    }
+    return typeof claims.requestedBy === 'string' ? claims.requestedBy : undefined;
+  } catch {
+    return undefined;
+  }
 }
