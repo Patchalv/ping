@@ -4,8 +4,10 @@
 // AsyncLocalStorage, scoped to the one request.
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createEmailVerificationToken } from 'better-auth/api';
-import { EMAIL_CHANGE_LIFETIME_SECONDS } from '../lib/email-change';
+import type { Database } from '../db';
+import { EMAIL_CHANGE_LIFETIME_SECONDS, hashEmailChangeToken } from '../lib/email-change';
 import type { Auth } from '.';
+import { recordEmailChangeToken } from './queries';
 
 /**
  * `sent`: the link went. `held`: staging kept it back. `failed`: the send failed. `taken`:
@@ -20,6 +22,21 @@ const outcome = new AsyncLocalStorage<{ result?: EmailChangeSend }>();
 export function reportEmailChangeSend(result: EmailChangeSend): void {
   const store = outcome.getStore();
   if (store) store.result = result;
+}
+
+/**
+ * Makes a link that was just emailed the Staff member's only live one, for an hour: a link
+ * they asked for or one an Admin did. Call it only once the email went.
+ */
+export async function recordEmailChangeLink(
+  authDb: Database['authDb'],
+  input: { staffId: string; token: string },
+): Promise<void> {
+  await recordEmailChangeToken(authDb, {
+    staffId: input.staffId,
+    tokenHash: hashEmailChangeToken(input.token),
+    expiresAt: new Date(Date.now() + EMAIL_CHANGE_LIFETIME_SECONDS * 1000),
+  });
 }
 
 /**

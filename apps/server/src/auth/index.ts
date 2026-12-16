@@ -10,21 +10,17 @@ import { haveIBeenPwned } from 'better-auth/plugins';
 import type { ServerConfig } from '../config';
 import { type Database, schema } from '../db';
 import type { Mailer } from '../lib/email';
-import {
-  EMAIL_CHANGE_LIFETIME_SECONDS,
-  emailChangeEmail,
-  hashEmailChangeToken,
-} from '../lib/email-change';
+import { EMAIL_CHANGE_LIFETIME_SECONDS, emailChangeEmail } from '../lib/email-change';
 import { perEmailLimit, RESET_LIFETIME_SECONDS, resetEmail } from '../lib/password-reset';
 import { CLIENT_IP_HEADERS } from './client-ip';
-import { reportEmailChangeSend } from './email-change';
+import { recordEmailChangeLink, reportEmailChangeSend } from './email-change';
 import {
   ONE_TIME_PASSWORD_RATE_LIMITS,
   oneTimePasswordBeforeHook,
   oneTimePasswordPlugin,
   UNUSED_TWO_FACTOR_PATHS,
 } from './one-time-password';
-import { findStaffForSignIn, isActiveStaff, recordEmailChangeToken } from './queries';
+import { findStaffForSignIn, isActiveStaff } from './queries';
 import { signInAuditPlugin } from './sign-in-audit';
 
 const SEVEN_DAYS = 60 * 60 * 24 * 7;
@@ -96,11 +92,7 @@ export function createAuth(
       );
       // `held` (staging, not on the allowlist) is working as configured: not reported.
       if (result === 'held') return reportEmailChangeSend('held');
-      await recordEmailChangeToken(database.authDb, {
-        staffId: user.id,
-        tokenHash: hashEmailChangeToken(token),
-        expiresAt: new Date(Date.now() + EMAIL_CHANGE_LIFETIME_SECONDS * 1000),
-      });
+      await recordEmailChangeLink(database.authDb, { staffId: user.id, token });
       reportEmailChangeSend('sent');
     } catch (error) {
       services.reportError(error);

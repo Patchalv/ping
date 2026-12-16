@@ -209,6 +209,21 @@ describe('an Admin changing a Member’s email', () => {
     });
   });
 
+  it('signs nobody out when the Member changes their own email', async () => {
+    const member = await signedIn();
+    await trustDevice(member.staff.id);
+    const ownEmail = freshEmail();
+    await send(`/api/staff/${member.staff.id}/email`, {
+      cookie: member.cookie,
+      body: { email: ownEmail },
+    });
+
+    expect((await confirm(emailChangeTokenFor(testApp.mailbox, ownEmail))).status).toBe(200);
+    expect(await emailOf(member.staff.id)).toBe(ownEmail);
+    expect(await sessionCount(member.staff.id)).toBe(1);
+    expect(await trustedDeviceCount(member.staff.id)).toBe(1);
+  });
+
   it('replaces a link the Member asked for themself, and the other way round', async () => {
     const admin = await signedIn({ role: 'admin' });
     const member = await signedIn();

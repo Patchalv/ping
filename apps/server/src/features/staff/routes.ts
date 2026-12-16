@@ -17,16 +17,14 @@ import {
 import { type Context, Hono } from 'hono';
 import type { Auth } from '../../auth';
 import { type ActorTx, createWithActorTx, signedIn } from '../../auth/actor';
-import { mintAdminEmailChangeToken, requestEmailChange } from '../../auth/email-change';
-import { recordEmailChangeToken } from '../../auth/queries';
+import {
+  mintAdminEmailChangeToken,
+  recordEmailChangeLink,
+  requestEmailChange,
+} from '../../auth/email-change';
 import type { Database } from '../../db';
 import type { Mailer, SendResult } from '../../lib/email';
-import {
-  adminEmailChangeEmail,
-  EMAIL_CHANGE_LIFETIME_SECONDS,
-  emailChangeNoticeEmail,
-  hashEmailChangeToken,
-} from '../../lib/email-change';
+import { adminEmailChangeEmail, emailChangeNoticeEmail } from '../../lib/email-change';
 import {
   ConflictError,
   NotFoundError,
@@ -352,11 +350,7 @@ export function staffRoutes(options: {
           }
           // `held` is staging working as configured: refused, but not reported.
           if (sent !== 'sent') throw new ServiceUnavailableError(EMAIL_NOT_SENT);
-          await recordEmailChangeToken(database.authDb, {
-            staffId,
-            tokenHash: hashEmailChangeToken(token),
-            expiresAt: new Date(Date.now() + EMAIL_CHANGE_LIFETIME_SECONDS * 1000),
-          });
+          await recordEmailChangeLink(database.authDb, { staffId, token });
 
           // The old inbox is often dead in the case this is for, so a failed notice is
           // reported and never blocks the change.

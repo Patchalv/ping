@@ -4,7 +4,8 @@ import { ONE_TIME_PASSWORD_PORT, OUTBOX_DIR } from './e2e/outbox';
 // The smoke suite runs against the built app (`pnpm build`, then the production server),
 // on its own database, `ping_e2e`, rebuilt and seeded before every run. A second server on
 // the same database and build has One-time passwords on (#129), for
-// e2e/one-time-password.spec.ts only.
+// e2e/one-time-password.spec.ts only. Both write their emails to OUTBOX_DIR, which the
+// first empties before it starts.
 const port = 3100;
 const baseURL = `http://localhost:${port}`;
 const oneTimePasswordURL = `http://localhost:${ONE_TIME_PASSWORD_PORT}`;
@@ -39,8 +40,7 @@ export default defineConfig({
   // Playwright starts these in order, so the second reuses the first's database and build.
   webServer: [
     {
-      command:
-        'pnpm --filter @ping/server exec tsx src/db/cli/prepare-e2e.ts && pnpm build && pnpm start',
+      command: `rm -rf "${OUTBOX_DIR}" && pnpm --filter @ping/server exec tsx src/db/cli/prepare-e2e.ts && pnpm build && pnpm start`,
       url: `${baseURL}/healthz`,
       reuseExistingServer: false,
       timeout: 180_000,
@@ -53,7 +53,7 @@ export default defineConfig({
       },
     },
     {
-      command: `rm -rf "${OUTBOX_DIR}" && pnpm start`,
+      command: 'pnpm start',
       url: `${oneTimePasswordURL}/healthz`,
       reuseExistingServer: false,
       timeout: 60_000,
