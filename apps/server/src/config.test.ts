@@ -179,3 +179,30 @@ describe('readConfig › storage', () => {
     ).toBe('http://localhost:9000');
   });
 });
+
+describe('readConfig › SIGN_IN_CODES', () => {
+  it('is off when unset, so sign-in works as before', () => {
+    expect(readConfig(production).auth.signInCodes).toBe(false);
+  });
+
+  it('reads on and off', () => {
+    expect(readConfig({ ...production, SIGN_IN_CODES: 'on' }).auth.signInCodes).toBe(true);
+    expect(readConfig({ ...production, SIGN_IN_CODES: 'off' }).auth.signInCodes).toBe(false);
+  });
+
+  it('refuses anything else, rather than guess', () => {
+    expect(() => readConfig({ ...production, SIGN_IN_CODES: 'true' })).toThrow('SIGN_IN_CODES');
+  });
+});
+
+describe('readConfig › EMAIL_OUTBOX_DIR', () => {
+  it('writes local email to a folder, for the end-to-end tests', () => {
+    expect(readConfig({ EMAIL_OUTBOX_DIR: '/tmp/outbox' }).email.outboxDir).toBe('/tmp/outbox');
+  });
+
+  it('is refused outside local, where email holds real One-time passwords', () => {
+    expect(() => readConfig({ ...production, EMAIL_OUTBOX_DIR: '/tmp/outbox' })).toThrow(
+      'EMAIL_OUTBOX_DIR',
+    );
+  });
+});

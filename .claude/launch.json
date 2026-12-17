@@ -6,6 +6,21 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["dev"],
       "port": 5173
+    },
+    {
+      "name": "ping-dev-one-time-passwords",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["dev"],
+      "port": 5174,
+      "env": {
+        "SIGN_IN_CODES": "on",
+        "PORT": "5174",
+        "SERVER_PORT": "3011",
+        "BETTER_AUTH_URL": "http://localhost:5174",
+        "SMTP_HOST": "",
+        "SMTP_USER": "",
+        "SMTP_PASSWORD": ""
+      }
     }
   ]
 }

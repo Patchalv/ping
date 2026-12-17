@@ -5,7 +5,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { schema } from '../db';
 import type { SystemDb } from '../db/system-pool';
 
-const { account, staffInvite, staffMember, user } = schema;
+const { account, staffInvite, staffMember, twoFactor, user } = schema;
 
 /** What a token finds: a live invite, an expired one, or nothing (unknown or used). */
 export type InviteLookup =
@@ -51,7 +51,8 @@ export function findInvite(db: SystemDb, tokenHash: string): Promise<InviteLooku
 
 /**
  * Accepts the invite in one transaction: sets the password (Better Auth's credential
- * account), marks the email verified, sets joined_at and deletes the invite. Returns what
+ * account), marks the email verified, creates the two_factor row that the One-time
+ * password lockout counts in (#129), sets joined_at and deletes the invite. Returns what
  * the token found; only a `live` result changed anything. Signing in comes after, once
  * this has committed.
  *
@@ -88,6 +89,7 @@ export function acceptInvite(
       password: input.passwordHash,
     });
     await tx.update(user).set({ emailVerified: true }).where(eq(user.id, staffId));
+    await tx.insert(twoFactor).values({ userId: staffId }).onConflictDoNothing();
     await tx
       .update(staffMember)
       .set({ joinedAt: new Date() })

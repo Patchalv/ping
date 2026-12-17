@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forgotPasswordBody, newPasswordBody, signInBody } from './auth';
+import { forgotPasswordBody, newPasswordBody, oneTimePasswordBody, signInBody } from './auth';
 
 describe('forgotPasswordBody', () => {
   it('trims and lowercases the email', () => {
@@ -63,5 +63,24 @@ describe('signInBody', () => {
     const result = signInBody.safeParse(input);
     expect(result.success).toBe(false);
     expect(result.error?.issues).toEqual([expect.objectContaining({ path: [path], message })]);
+  });
+});
+
+describe('oneTimePasswordBody', () => {
+  it('strips pasted spaces and keeps leading zeroes', () => {
+    expect(oneTimePasswordBody.parse({ code: ' 012 345 ', trustDevice: true })).toEqual({
+      code: '012345',
+      trustDevice: true,
+    });
+  });
+
+  it.each([
+    ['nothing', '', 'Enter the one-time password from your email.'],
+    ['too few digits', '12345', 'The one-time password is the 6 digits in your email.'],
+    ['letters', '12345a', 'The one-time password is the 6 digits in your email.'],
+  ])('refuses %s', (_, code, message) => {
+    const result = oneTimePasswordBody.safeParse({ code, trustDevice: false });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe(message);
   });
 });

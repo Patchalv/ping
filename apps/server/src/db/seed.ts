@@ -126,6 +126,8 @@ export async function seed(ownerUrl: string): Promise<void> {
          values ($1, 'credential', $2, $3)`,
         [staff.id, staff.id, passwordHash],
       );
+      // The One-time password lockout counts in this row (#129).
+      await client.query('insert into two_factor (user_id) values ($1)', [staff.id]);
       await client.query(
         `insert into staff_member (id, role, invited_by, joined_at) values ($1, $2, $3, now())`,
         [staff.id, staff.role, staff.id === ADMIN_ID ? null : ADMIN_ID],

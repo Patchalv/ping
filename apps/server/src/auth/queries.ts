@@ -4,7 +4,7 @@ import { and, eq, like, sql } from 'drizzle-orm';
 import { type Database, schema, type Tx } from '../db';
 import type { Actor } from '../permissions/actor';
 
-const { auditEvent, staffMember, user, verification } = schema;
+const { auditEvent, session, staffMember, user, verification } = schema;
 
 /**
  * The acting Staff member's role, read through the staff_member policy, which shows a
@@ -105,4 +105,96 @@ export async function findUserIdByEmail(
     .from(user)
     .where(sql`lower(${user.email}) = lower(${email})`);
   return rows[0]?.id;
+}
+
+/**
+ * Forgets every device the Staff member trusted, so their next sign-in asks for a One-time
+ * password. Better Auth keeps each trusted device as a verification row, `trust-device-…`,
+ * whose value is the user's ID; the browser's cookie stops working once its row is gone.
+ */
+export async function deleteTrustedDevices(
+  authDb: Database['authDb'] | Tx,
+  staffId: string,
+): Promise<void> {
+  await authDb
+    .delete(verification)
+    .where(and(like(verification.identifier, 'trust-device-%'), eq(verification.value, staffId)));
+}
+
+/** What a request for another One-time password gets: sent, wait, or out of sends. */
+export type OneTimePasswordSend =
+  | { allowed: true }
+  | { allowed: false; reason: 'wait'; retryAfterSeconds: number }
+  | { allowed: false; reason: 'limit' };
+
+/**
+ * Counts a One-time password send against its sign-in challenge: at most `max` sends, at
+ * least `gapMs` apart. The count is a verification row, `2fa-sends-<challenge>`, valued
+ * `<count>:<last send in ms>` and expiring with the challenge, so a restart keeps it. A
+ * transaction-scoped advisory lock makes concurrent sends for one challenge queue.
+ */
+export async function takeOneTimePasswordSend(
+  authDb: Database['authDb'],
+  input: { challenge: string; expiresAt: Date; max: number; gapMs: number; now: number },
+): Promise<OneTimePasswordSend> {
+  const identifier = `2fa-sends-${input.challenge}`;
+  return authDb.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${identifier}))`);
+    const rows = await tx
+      .select({ id: verification.id, value: verification.value })
+      .from(verification)
+      .where(eq(verification.identifier, identifier));
+    const row = rows[0];
+    const [count = 0, last = 0] = (row?.value ?? '0:0').split(':').map(Number);
+    if (count >= input.max) return { allowed: false, reason: 'limit' };
+    const wait = last + input.gapMs - input.now;
+    if (count > 0 && wait > 0) {
+      return { allowed: false, reason: 'wait', retryAfterSeconds: Math.ceil(wait / 1000) };
+    }
+    const value = `${count + 1}:${input.now}`;
+    if (row) {
+      await tx.update(verification).set({ value }).where(eq(verification.id, row.id));
+    } else {
+      await tx.insert(verification).values({ identifier, value, expiresAt: input.expiresAt });
+    }
+    return { allowed: true };
+  });
+}
+
+/** Why `pnpm staff:change-email` refused. */
+export type ChangeEmailRefusal = 'unknown-email' | 'email-in-use';
+
+/**
+ * Recovery for a Staff member who lost their inbox (#129): moves them to a new address,
+ * signs them out everywhere, forgets their trusted devices and any pending email-change
+ * link, and records `email_changed` with no actor (a system action), all in one
+ * transaction. Refuses an address any Staff member uses, Active, Invited or Deactivated:
+ * every one has a user row.
+ */
+export async function changeStaffEmail(
+  authDb: Database['authDb'],
+  input: { currentEmail: string; newEmail: string },
+): Promise<{ changed: true; staffId: string } | { changed: false; reason: ChangeEmailRefusal }> {
+  return authDb.transaction(async (tx) => {
+    const found = await tx
+      .select({ id: user.id })
+      .from(user)
+      .where(sql`lower(${user.email}) = lower(${input.currentEmail})`)
+      .for('update');
+    const staffId = found[0]?.id;
+    if (!staffId) return { changed: false, reason: 'unknown-email' };
+    const taken = await tx
+      .select({ id: user.id })
+      .from(user)
+      .where(sql`lower(${user.email}) = lower(${input.newEmail})`);
+    if (taken.length > 0) return { changed: false, reason: 'email-in-use' };
+    await tx.update(user).set({ email: input.newEmail }).where(eq(user.id, staffId));
+    await tx.delete(session).where(eq(session.userId, staffId));
+    await deleteTrustedDevices(tx, staffId);
+    await tx
+      .delete(verification)
+      .where(and(like(verification.identifier, 'email-change:%'), eq(verification.value, staffId)));
+    await tx.insert(auditEvent).values({ kind: 'email_changed', targetStaffId: staffId });
+    return { changed: true, staffId };
+  });
 }

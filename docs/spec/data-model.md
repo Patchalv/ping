@@ -16,9 +16,10 @@ Source: [What is Ping's data model?](https://github.com/Patchalv/ping/issues/11#
 
 ## Auth and Staff members
 
-**Better Auth tables** (`user`, `session`, `account`, `verification`, `rate_limit`)
+**Better Auth tables** (`user`, `session`, `account`, `verification`, `rate_limit`, `two_factor`)
 
 - Owned by the auth module. `rate_limit` holds the rate limiter's count per IP address and path, so a restart doesn't reset it. The display name and email live only on `user`.
+- One-time passwords ([#129](https://github.com/Patchalv/ping/issues/129)): `user.two_factor_enabled` is true for everyone. `two_factor` has one row per Staff member, created when they accept their invite, holding the account lockout's `failed_verification_count` and `locked_until` (its `secret` and `backup_codes` stay empty: no authenticator app or backup codes). The One-time passwords themselves (hashed), the sign-in challenges, the send counts and the Trusted devices are `verification` rows.
 - Better Auth's admin plugin is **not** used: its impersonation and set-password features would let an Admin read someone else's Private channels ([ADR 0004](../adr/0004-rls-roles-and-staff-member-table.md)).
 - Public sign-up is disabled.
 
@@ -150,6 +151,7 @@ Ping, Saved and mute rows belong to one Staff member, and `ping_app` can only to
 **`audit_event`**
 
 - `id`, `created_at`, `actor_id` (null for system actions and failed sign-ins), `kind`, and target columns: `target_staff_id`, and `channel_id` for Channel membership changes (joining, leaving, adding and removing members, appointing and removing Channel admins) and for a Channel turning Private.
+- `reason` on `sign_in_failed`: `password` or `code` (the One-time password). `trusted_device` is true on a `sign_in_succeeded` that skipped the One-time password on a Trusted device. With One-time passwords on, `sign_in_succeeded` is recorded only after the One-time password. `pnpm staff:change-email` records `email_changed` with no actor.
 - Never holds message bodies or email addresses. A failed sign-in records the matched Staff member's ID when there is one, and the request IP.
 - Kept for one year; a sweeper deletes older rows.
 

@@ -12,6 +12,7 @@
     "db:migrate": "tsx src/db/cli/migrate.ts",
     "db:seed": "tsx src/db/cli/seed.ts",
     "thread:read": "tsx src/db/cli/read-thread.ts",
+    "staff:change-email": "tsx src/db/cli/change-staff-email.ts",
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {

@@ -82,8 +82,10 @@ export function acceptInviteRoutes(options: {
         publish({ kind: 'staff.changed', staffId: accepted.staffId });
 
         // Signs in through Better Auth, after the commit, so its session hook sees the
-        // person as joined. Its after hook records the sign-in.
-        const { headers } = await auth.api.signInEmail({
+        // person as joined. Its after hook records the sign-in. With One-time passwords on,
+        // nobody is exempt: Better Auth answers with a sign-in challenge instead of a
+        // session, and the page asks for the One-time password next.
+        const { headers, response } = await auth.api.signInEmail({
           body: { email: accepted.email, password },
           headers: c.req.raw.headers,
           returnHeaders: true,
@@ -91,7 +93,9 @@ export function acceptInviteRoutes(options: {
         for (const cookie of headers.getSetCookie()) {
           c.header('set-cookie', cookie, { append: true });
         }
-        return c.json({ ok: true as const });
+        const oneTimePassword =
+          'twoFactorRedirect' in response && response.twoFactorRedirect === true;
+        return c.json({ ok: true as const, oneTimePassword });
       })
   );
 }

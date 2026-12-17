@@ -53,6 +53,8 @@ Patrick owns `bypatrick.app`, with DNS on Cloudflare. (The `bypatrick.com` menti
   - SPF: `v=spf1 include:spf.brevo.com ~all`;
   - DMARC: `p=none`, with `rua` sent to Cloudflare DMARC Management.
 - **Staging** uses the same Brevo account and sender, starts subjects with `[Staging]`, and links to the staging host. It only sends to addresses `EMAIL_ALLOWLIST` allows (exact addresses, `@domain` entries, or `*` for everyone; empty means nobody). Anything else is logged and not sent, and the invite shows "Email not sent".
+- **One-time passwords** (`SIGN_IN_CODES=on`, off by default; [ADR 0010](../adr/0010-email-one-time-passwords.md)): the email carries an `OTP-Token: "<otp>"; origin="<app URL>"` header (IETF `draft-goto-otp-token`). Switching on or off is a config change and a restart, so the flag is also the kill switch. Rotating `BETTER_AUTH_SECRET` must keep the old secret, or every Trusted device stops working.
+- **Locally**, `EMAIL_OUTBOX_DIR` also writes each email to a folder as JSON, for the end-to-end tests. It is refused outside `PING_ENVIRONMENT=local`.
 - **Deliverability check for the POC:** at least 9/10 on mail-tester.com, and a test invite that lands in a Gmail inbox.
 
 Source: [How do the first Admins get in, and how do invite and reset emails arrive?](https://github.com/Patchalv/ping/issues/15#issuecomment-6863586131)
@@ -125,7 +127,7 @@ Ping stays free, or close to it, until Spark agrees to pay for something.
 
 - **Transport:** Fly `force_https` and Fly-managed TLS.
 - **Headers:** Hono `secureHeaders` with a strict same-origin CSP. Sentry is the only third-party origin, since Attachments are served through the server.
-- **Auth:** Better Auth's rate limiter on its own routes (sign-in, password reset), with its counts in the `rate_limit` table; Ping's in-memory IP limiter on invite accept and other routes of its own; and the per-email reset limit. Passwords are at least 12 characters and checked against known breaches. Cookies are `Secure` and `SameSite=Lax`.
+- **Auth:** Better Auth's rate limiter on its own routes (sign-in, password reset, and per IP 60 One-time password sends and 150 guesses each 10 minutes, room for a whole office behind one IP), with its counts in the `rate_limit` table; Ping's in-memory IP limiter on invite accept and other routes of its own; and the per-email reset limit. Passwords are at least 12 characters and checked against known breaches. Cookies are `Secure` and `SameSite=Lax`.
 - **Dependencies:** Renovate weekly with grouped updates, and `pnpm audit` in CI.
 - **Logs** never contain message bodies or email addresses.
 - **Audit log:** see [product.md](product.md#audit-log).

@@ -124,7 +124,7 @@ The exact function names can change in the build. The list of jobs can't grow wi
 
 ### Policies
 
-Every one of Ping's tables has RLS enabled and forced, with an explicit policy. The only tables without RLS are Better Auth's (`user`, `session`, `account`, `verification`, `rate_limit`).
+Every one of Ping's tables has RLS enabled and forced, with an explicit policy. The only tables without RLS are Better Auth's (`user`, `session`, `account`, `verification`, `rate_limit`, `two_factor`).
 
 `ping_reader` has SELECT only, on five of these tables, and none on `channel_member` (its read policy has no Deactivated check). It shares the `ping_app` read policies on `channel`, `staff_member` and `attachment`, and has its own `thread_reader_select` and `thread_response_reader_select`, which copy the visibility rule of `thread_visible` and `thread_response_visible`. It has no write policy anywhere.
 

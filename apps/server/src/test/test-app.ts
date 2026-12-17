@@ -61,7 +61,13 @@ async function fakeIsPasswordCompromised(password: string): Promise<boolean> {
   return password === BREACHED_PASSWORD;
 }
 
-export function createTestApp(options: { mail?: MailSettings } = {}): TestApp {
+export function createTestApp(
+  options: {
+    mail?: MailSettings;
+    /** SIGN_IN_CODES=on: sign-in asks for a One-time password. Off by default. */
+    signInCodes?: boolean;
+  } = {},
+): TestApp {
   const database = createDatabase(testUrls().app);
   const systemActions = createSystemActions(testUrls().system);
   const mailbox: Mailbox = { sent: [], failing: false };
@@ -73,6 +79,7 @@ export function createTestApp(options: { mail?: MailSettings } = {}): TestApp {
       secret: 'test-secret-for-integration-tests-only',
       baseUrl: TEST_ORIGIN,
       trustedOrigins: [TEST_ORIGIN],
+      signInCodes: options.signInCodes ?? false,
     },
     {
       mailer,

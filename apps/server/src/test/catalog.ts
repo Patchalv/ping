@@ -7,9 +7,16 @@ import type { Query } from '../db/test-support';
 
 /**
  * Better Auth's tables, the only tables in public without row-level security. rate_limit holds
- * the limiter's per-IP counts (#129).
+ * the limiter's per-IP counts, and two_factor the One-time password lockout's counts (#129).
  */
-const TABLES_WITHOUT_RLS = ['account', 'rate_limit', 'session', 'user', 'verification'];
+const TABLES_WITHOUT_RLS = [
+  'account',
+  'rate_limit',
+  'session',
+  'two_factor',
+  'user',
+  'verification',
+];
 
 /**
  * Every SECURITY DEFINER function: the system functions (permissions.md › System

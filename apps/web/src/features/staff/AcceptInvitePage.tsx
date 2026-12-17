@@ -7,6 +7,7 @@ import { Field, FieldLabel } from '#/components/ui/field';
 import { Input } from '#/components/ui/input';
 import { AuthPage } from '../../components/AuthPage';
 import { FormError } from '../../components/FormError';
+import { OneTimePasswordStep, sendOneTimePassword } from '../../components/OneTimePasswordStep';
 import { ApiError } from '../../lib/api-client';
 import { useAcceptInvite, useInvite } from './api';
 
@@ -15,10 +16,25 @@ const passwordForm = acceptInviteBody.pick({ password: true });
 /**
  * The set-password page an invite link opens (screens.md › Other flows): the name, the
  * email read-only, and a password. Submitting signs the person in; `onAccepted` then
- * takes them into the app.
+ * takes them into the app. With One-time passwords on, nobody is exempt: the One-time
+ * password step comes first (#129).
  */
 export function AcceptInvitePage({ token, onAccepted }: { token: string; onAccepted(): void }) {
   const invite = useInvite(token);
+  // Kept above the invite lookup, which no longer finds the used invite.
+  const [oneTimePassword, setOneTimePassword] = useState<{ sendError: string | null } | null>(null);
+  if (oneTimePassword) {
+    return (
+      <AuthPage>
+        <OneTimePasswordStep
+          initialError={oneTimePassword.sendError}
+          onSignedIn={onAccepted}
+          // The invite is used: starting again means the normal sign-in page.
+          onRestart={() => window.location.assign('/')}
+        />
+      </AuthPage>
+    );
+  }
   return (
     <AuthPage>
       {invite.isPending ? (
@@ -33,7 +49,14 @@ export function AcceptInvitePage({ token, onAccepted }: { token: string; onAccep
           </a>
         </>
       ) : (
-        <SetPasswordForm token={token} invite={invite.data} onAccepted={onAccepted} />
+        <SetPasswordForm
+          token={token}
+          invite={invite.data}
+          onAccepted={onAccepted}
+          onOneTimePassword={async () => {
+            setOneTimePassword({ sendError: await sendOneTimePassword() });
+          }}
+        />
       )}
     </AuthPage>
   );
@@ -43,10 +66,12 @@ function SetPasswordForm({
   token,
   invite,
   onAccepted,
+  onOneTimePassword,
 }: {
   token: string;
   invite: InviteView;
   onAccepted(): void;
+  onOneTimePassword(): Promise<void>;
 }) {
   const accept = useAcceptInvite();
   // A refusal no field explains: a dead link, or the network.
@@ -60,8 +85,9 @@ function SetPasswordForm({
     onSubmit: async ({ value, formApi }) => {
       setError(null);
       try {
-        await accept.mutateAsync({ token, password: value.password });
-        onAccepted();
+        const accepted = await accept.mutateAsync({ token, password: value.password });
+        if (accepted.oneTimePassword) await onOneTimePassword();
+        else onAccepted();
       } catch (failure) {
         if (!(failure instanceof ApiError)) throw failure;
         // A breached password comes back as an issue on the password field.

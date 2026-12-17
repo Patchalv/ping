@@ -26,6 +26,16 @@ _Avoid_: Pending, unconfirmed
 The state of a Staff member who can no longer sign in. Everything they wrote is kept and they stay listed in their Channels, but they no longer appear when people are being picked, and their Saved list and Pings are discarded.
 _Avoid_: Deleted, baja
 
+## Signing in
+
+**One-time password**:
+A 6-digit number Ping emails to a Staff member after they enter a correct password, which they enter to finish signing in. It works once, for ten minutes. Every Staff member gets one, except on a Trusted device. "OTP" is fine in code and docs.
+_Avoid_: Code, sign-in code, verification code, 2FA
+
+**Trusted device**:
+A browser where a Staff member ticked "Trust this device" when they entered a One-time password. Ping doesn't ask for one there for 30 days, renewed at each sign-in. Changing or resetting the password forgets every Trusted device.
+_Avoid_: Remembered device
+
 ## Communication
 
 **Channel**:

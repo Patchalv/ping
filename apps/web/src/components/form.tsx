@@ -29,6 +29,7 @@ import type { ComponentProps, FormEvent, ReactNode } from 'react';
 import { type AddAttachment, AttachmentPicker } from '#/components/attachments/AttachmentPicker';
 import { RichTextEditor } from '#/components/rich-text/RichTextEditor';
 import { Button } from '#/components/ui/button';
+import { Checkbox } from '#/components/ui/checkbox';
 import {
   Field,
   FieldDescription,
@@ -144,6 +145,27 @@ function TextareaField({ label, ...props }: TextareaControlProps & { label: Reac
         onBlur={field.handleBlur}
         onChange={(event) => change(event.target.value)}
       />
+      {errorNode}
+    </Field>
+  );
+}
+
+/** One checkbox with its label beside it, such as "Trust this device". */
+function CheckboxField({ label }: { label: ReactNode }) {
+  const { field, id, fieldProps, controlProps, errorNode, change } = useFieldWiring<boolean>();
+  return (
+    <Field orientation="horizontal" {...fieldProps}>
+      <Checkbox
+        {...controlProps}
+        // Base UI's checkbox is a span, which a <label for> doesn't name.
+        aria-labelledby={`${id}-label`}
+        name={field.name}
+        checked={field.state.value}
+        onCheckedChange={(checked) => change(checked)}
+      />
+      <FieldLabel id={`${id}-label`} htmlFor={id} className="font-normal">
+        {label}
+      </FieldLabel>
       {errorNode}
     </Field>
   );
@@ -309,6 +331,7 @@ export const { useAppForm } = createFormHook({
     TextField,
     TextareaField,
     RadioGroupField,
+    CheckboxField,
     RichTextField,
     AttachmentsField,
   },

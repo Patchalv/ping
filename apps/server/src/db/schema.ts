@@ -40,6 +40,9 @@ export const user = pgTable('user', {
   image: text('image'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
+  // Better Auth's twoFactor plugin asks for a One-time password at sign-in when this is true
+  // and SIGN_IN_CODES is on. True for every Staff member: no one is exempt (#129).
+  twoFactorEnabled: boolean('two_factor_enabled').notNull().default(true),
 });
 
 export const session = pgTable(
@@ -101,6 +104,23 @@ export const rateLimit = pgTable('rate_limit', {
   key: text('key').notNull().unique(),
   count: integer('count').notNull(),
   lastRequest: bigint('last_request', { mode: 'number' }).notNull(),
+});
+
+// Better Auth's twoFactor plugin (#129), email One-time passwords only. One row per Staff
+// member, created with them, because the plugin's account lockout (failed_verification_count
+// and locked_until) only works when the row exists. secret and backup_codes are for the
+// authenticator app and backup codes, which Ping doesn't use: they hold empty strings.
+export const twoFactor = pgTable('two_factor', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  secret: text('secret').notNull().default(''),
+  backupCodes: text('backup_codes').notNull().default(''),
+  userId: uuid('user_id')
+    .notNull()
+    .unique()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  verified: boolean('verified').notNull().default(true),
+  failedVerificationCount: integer('failed_verification_count').notNull().default(0),
+  lockedUntil: timestamp('locked_until', { withTimezone: true }),
 });
 
 // --- Ping's own tables. Every one has forced row-level security and explicit policies.
@@ -594,6 +614,9 @@ export const sectionChannel = pgTable(
   ],
 );
 
+/** Why a sign_in_failed event failed: the password step or the One-time password step. */
+export type SignInFailureReason = 'password' | 'code';
+
 /** Every kind of audit_event. Later slices add the rest. */
 export type AuditEventKind =
   | 'sign_in_succeeded'
@@ -639,6 +662,10 @@ export const auditEvent = pgTable(
     // The Channel a membership change happened in. No foreign key, like target_staff_id.
     channelId: uuid('channel_id'),
     ipAddress: text('ip_address'),
+    // Why a sign-in failed: `password` or `code` (a One-time password). Null otherwise.
+    reason: text('reason').$type<SignInFailureReason>(),
+    // A sign-in that skipped the One-time password on a trusted device. Null otherwise.
+    trustedDevice: boolean('trusted_device'),
   },
   (t) => [index('audit_event_created_at_idx').on(t.createdAt)],
 );

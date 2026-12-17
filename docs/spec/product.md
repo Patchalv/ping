@@ -19,7 +19,7 @@ What Ping does, rule by rule. The screens are in [screens.md](screens.md), and w
 - Every Staff member can change their own display name.
 - Every Staff member can change their own email. Ping sends a link to the new address, and the change takes effect when they open it.
 - Admins can't change anyone's email. An Admin who could would be able to reset that person's password and sign in as them, which breaks "Private means private, even to Admins".
-- A wrong email on an invite is fixed by cancelling the invite and sending a new one. A Staff member locked out of both their email and their password asks Patrick, who fixes it in the database.
+- A wrong email on an invite is fixed by cancelling the invite and sending a new one. A Staff member locked out of their inbox asks Patrick, who moves them to a new address with `pnpm staff:change-email` (see [One-time passwords](#one-time-passwords)).
 - There are no profile photos in the MVP. Ping shows coloured initials.
 
 Source: decided while writing this spec, then changed in the [plan review](README.md#changes-from-the-plan-review).
@@ -28,7 +28,20 @@ Source: decided while writing this spec, then changed in the [plan review](READM
 
 Sign-in is by email and password. Public sign-up is disabled: the only way in is an invite.
 
-A password must be at least 12 characters, and Better Auth's breached-password check refuses one that appears in a known breach. There is no multi-factor sign-in in the MVP.
+A password must be at least 12 characters, and Better Auth's breached-password check refuses one that appears in a known breach.
+
+### One-time passwords
+
+Added after the MVP ([#129](https://github.com/Patchalv/ping/issues/129), [ADR 0010](../adr/0010-email-one-time-passwords.md)), and switched on with `SIGN_IN_CODES=on`. With it off, sign-in is the password alone.
+
+- After a correct password, Ping emails every Staff member, Admins included, a 6-digit **One-time password** and asks for it. There is no authenticator app, no backup codes and no setup: every Staff member's email is already verified. Nobody is exempt, and nothing turns it off for one person.
+- A One-time password works once, for 10 minutes, and allows 5 wrong guesses. **Send a new one-time password** waits 60 seconds between sends, and allows 3 per sign-in. 10 wrong One-time passwords in a row lock the account for 15 minutes.
+- **Trust this device** is ticked by default. On a **Trusted device** Ping doesn't ask again for 30 days, and each sign-in there renews the 30 days. Changing or resetting the password forgets every Trusted device.
+- A Deactivated Staff member is refused at the password, before any One-time password is sent.
+- Accepting an invite goes through the One-time password step too.
+- Sessions open when it's switched on keep working until they expire (7 days at most).
+- **Recovery:** a Staff member who lost their inbox can't get a One-time password or a reset link. Patrick runs `pnpm staff:change-email <current-email> <new-email>`. It refuses an address any Staff member uses (Active, Invited or Deactivated), signs them out everywhere, forgets their Trusted devices, records an audit event and sends no email: Patrick confirms the new address with them.
+- The email's subject is "Ping one-time password", with the One-time password alone on the first line and no other numbers anywhere, so phone mail apps can offer to copy it.
 
 ### The first Admin
 
@@ -44,7 +57,7 @@ A password must be at least 12 characters, and Better Auth's breached-password c
 - **Invited** people appear only in the Admins' list of Staff members, with **Resend** and **Cancel**. They can't be added to Channels or mentioned until they join.
 - **Resend** issues a new token and invalidates the old one. An expired invite stays Invited and shows "Expired, Resend".
 - **Cancel** hard-deletes the Invited person, since they have written nothing. Deactivation applies only to people who have joined.
-- **Accepting:** the link opens a set-password page showing the name and a read-only email. Submitting sets the password, marks the email verified, signs the person in and lands them on **Browse channels**.
+- **Accepting:** the link opens a set-password page showing the name and a read-only email. Submitting sets the password, marks the email verified, signs the person in (after a One-time password, when they're on) and lands them on **Browse channels**.
 
 ### Password reset
 
@@ -305,6 +318,6 @@ Source: [Choose Ping's stack and hosting](https://github.com/Patchalv/ping/issue
 
 ## Audit log
 
-Security-relevant actions are recorded and kept for one year: sign-ins (successful and failed), invites, role and email changes, Deactivations and reactivations, Channel visibility and membership changes, and company Admins editing or deleting other people's content. Reads are not logged. Nobody reads the log through the app; Patrick reads it in the database when needed.
+Security-relevant actions are recorded and kept for one year: sign-ins (successful and failed; a failure says whether the password or the One-time password was wrong, and a success on a Trusted device says so), invites, role and email changes, Deactivations and reactivations, Channel visibility and membership changes, and company Admins editing or deleting other people's content. Reads are not logged. Nobody reads the log through the app; Patrick reads it in the database when needed.
 
 Source: [How is Ping deployed, backed up and monitored?](https://github.com/Patchalv/ping/issues/12#issuecomment-6862919205)
