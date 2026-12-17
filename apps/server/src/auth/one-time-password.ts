@@ -41,13 +41,14 @@ export const UNUSED_TWO_FACTOR_PATHS = [
 
 /**
  * Per-IP limits on the One-time password routes, in Better Auth's database-backed limiter, so
- * a restart doesn't reset them. They sit on top of the per-challenge limits (3 sends, 5
- * guesses each) and the account lockout. A legitimate sign-in needs at most 3 sends and 15
- * guesses.
+ * a restart doesn't reset them. They only cap abuse from one address: the per-challenge
+ * limits (3 sends, 5 guesses each) and the account lockout already bound each Staff member.
+ * Everyone on a school's network shares one public IP, so the caps leave room for a whole
+ * office signing in at 9:00: 30 Staff members with a resend each, and a few typos.
  */
 export const ONE_TIME_PASSWORD_RATE_LIMITS = {
-  '/two-factor/send-otp': { window: 10 * 60, max: 6 },
-  '/two-factor/verify-otp': { window: 10 * 60, max: 15 },
+  '/two-factor/send-otp': { window: 10 * 60, max: 60 },
+  '/two-factor/verify-otp': { window: 10 * 60, max: 150 },
 };
 
 export function oneTimePasswordPlugin(services: { mailer: Mailer; appUrl: string }) {
