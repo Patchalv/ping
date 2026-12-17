@@ -275,6 +275,14 @@ Short confirmations and failures ("Thread Saved", "Can't reach Ping. Try again."
 ### Top bar
 44px of ink navy chrome: the sidebar toggle (laptop), the Ping logo (the 24px mark and an 18px wordmark, then a Chrome tag reading "Staging" on staging only), a centred search field tinted 10% with the chrome text colour (behind an icon on a phone), and the avatar on the right.
 
+### Loading states
+- **Skeleton, not spinner:** when a region's data loads, show Skeleton blocks (`apps/web/src/components/ui/skeleton.tsx`) shaped like the content that will replace them, so nothing moves when it arrives. Use a spinner only where no layout is known yet.
+- **Colour:** the `accent` token on the panel and the feed (Skeleton's default), and `bg-sidebar-accent` (Sidebar Hover) on the navy chrome. Both have dark values. No other colours.
+- **Motion:** a slow pulse, static for a Staff member with reduced motion on (`motion-reduce:animate-none`).
+- **No show delay:** the skeleton shows at once. If fast loads visibly flash, add a 200ms CSS delay, never a timer.
+- **Mutations stay text:** a pending action reads "Saving…" or "Creating…" on its button, never a skeleton.
+- **First load:** while the first session check runs, the app draws its real chrome (top bar, logo, sidebar frame) with skeleton rows where the Channel list and the current screen will be.
+
 ## Do's and Don'ts
 
 ### Do:
