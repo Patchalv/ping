@@ -23,6 +23,9 @@ swap_size_mb = 512
   SENTRY_ENVIRONMENT = "staging"
   # Email subjects start with [Staging], and only EMAIL_ALLOWLIST is sent to.
   PING_ENVIRONMENT = "staging"
+  # One-time passwords at sign-in (ADR 0010). Set here, not in fly secrets: a secret of the
+  # same name would override it.
+  SIGN_IN_CODES = "on"
 
 [http_service]
   internal_port = 8080
