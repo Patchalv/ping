@@ -118,18 +118,29 @@ function SignedIn({ onUnauthenticated }: { onUnauthenticated(): void }) {
 /**
  * Shown while the first session check runs. The spinner fades in after 300 ms, so a quick
  * answer goes straight to the app without a flash of either the spinner or the sign-in page.
+ * The check has no timeout, so after 10 s a note says what to do if it never answers. Both
+ * delays are CSS, not timers. Fixed to the viewport, so the server-unreachable banner above
+ * it never makes the page scroll. The note is hidden from screen readers, which would
+ * otherwise read it at once, before it shows.
  */
 function LoadingPing() {
   return (
     <div
       role="status"
       aria-label="Loading Ping"
-      className="flex min-h-dvh items-center justify-center fill-mode-both animate-in fade-in delay-300 duration-300"
+      className="pointer-events-none fixed inset-0 flex flex-col items-center justify-center gap-3 fill-mode-both animate-in fade-in delay-300 duration-300"
     >
       <Loader2Icon
         aria-hidden
         className="size-6 animate-spin text-muted-foreground motion-reduce:animate-none"
       />
+      <span className="sr-only">Loading Ping</span>
+      <p
+        aria-hidden
+        className="text-muted-foreground text-sm fill-mode-both animate-in fade-in delay-[10000ms] duration-300"
+      >
+        Still loading. Check your connection, then reload.
+      </p>
     </div>
   );
 }
