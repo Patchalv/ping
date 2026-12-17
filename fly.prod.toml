@@ -23,9 +23,9 @@ swap_size_mb = 512
   BETTER_AUTH_URL = "https://ping.bypatrick.app"
   SENTRY_ENVIRONMENT = "production"
   PING_ENVIRONMENT = "production"
-  # One-time passwords at sign-in (ADR 0010): off until Doug says go. Also the kill switch.
-  # Set here, not in fly secrets: a secret of the same name would override it.
-  SIGN_IN_CODES = "off"
+  # One-time passwords at sign-in (ADR 0010). Set to "off" here for the kill switch. Set here,
+  # not in fly secrets: a secret of the same name would override it.
+  SIGN_IN_CODES = "on"
 
 [http_service]
   internal_port = 8080
