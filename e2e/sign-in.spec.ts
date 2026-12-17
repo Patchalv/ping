@@ -6,7 +6,25 @@ useOwnClientIp();
 test('a Staff member signs in, sees their name, and signs out', async ({ page }) => {
   await signIn(page, 'jordi.puig@example.com');
 
+  // Hold the session check the reload starts: until it answers, the page says it is
+  // loading and never shows the sign-in page.
+  let answerSession = () => {};
+  const sessionHeld = new Promise<void>((resolve) => {
+    answerSession = resolve;
+  });
+  await page.route(
+    '**/api/auth/get-session*',
+    async (route) => {
+      await sessionHeld;
+      await route.continue();
+    },
+    { times: 1 },
+  );
   await page.reload();
+  // The spinner fades in after a delay: once it shows, the sign-in page has had time to.
+  await expect(page.getByRole('status', { name: 'Loading Ping' })).toHaveCSS('opacity', '1');
+  await expect(page.getByRole('heading', { name: 'Sign in to Ping' })).toBeHidden();
+  answerSession();
   const account = page.getByRole('button', { name: 'Account: Jordi Puig' });
   await expect(account).toBeVisible();
 

@@ -1,5 +1,6 @@
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
+import { Loader2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { Toaster } from './components/ui/toast';
 import { useLiveUpdates } from './components/use-live-updates';
@@ -49,11 +50,15 @@ function linkPage():
 const publicQueryClient = createQueryClient(() => undefined);
 
 export function App() {
-  const { data: session, isPending, isRefetching, refetch } = authClient.useSession();
+  const { data: session, isPending, refetch } = authClient.useSession();
   // Better Auth marks a signed-out session pending again on every refetch, which its client
   // runs after each sign-in step. Only the first load hides the page: a refetch keeps the
-  // sign-in page, and the One-time password step's state, mounted.
-  const loading = isPending && !isRefetching;
+  // sign-in page, and the One-time password step's state, mounted. The first fetch and a
+  // refetch look the same (both pending and refetching, with no data), so App remembers
+  // whether the session has answered once.
+  const [answered, setAnswered] = useState(false);
+  if (!isPending && !answered) setAnswered(true);
+  const loading = !answered;
   // An invite link opens the set-password page, signed in or not. It sits outside the
   // router on purpose: the router lives inside the signed-in app (one per Staff member),
   // and this page comes before anyone is signed in, like SignIn. Accepting signs the new
@@ -81,7 +86,9 @@ export function App() {
             void refetch();
           }}
         />
-      ) : loading ? null : session ? (
+      ) : loading ? (
+        <LoadingPing />
+      ) : session ? (
         // Keyed by Staff member: a new person gets a new, empty cache.
         <SignedIn key={session.user.id} onUnauthenticated={() => void refetch()} />
       ) : (
@@ -105,6 +112,25 @@ function SignedIn({ onUnauthenticated }: { onUnauthenticated(): void }) {
       <RouterProvider router={router} />
       <Toaster />
     </QueryClientProvider>
+  );
+}
+
+/**
+ * Shown while the first session check runs. The spinner fades in after 300 ms, so a quick
+ * answer goes straight to the app without a flash of either the spinner or the sign-in page.
+ */
+function LoadingPing() {
+  return (
+    <div
+      role="status"
+      aria-label="Loading Ping"
+      className="flex min-h-dvh items-center justify-center fill-mode-both animate-in fade-in delay-300 duration-300"
+    >
+      <Loader2Icon
+        aria-hidden
+        className="size-6 animate-spin text-muted-foreground motion-reduce:animate-none"
+      />
+    </div>
   );
 }
 
