@@ -10,7 +10,7 @@ Phase 0 decisions:
 - **Keep the prod data** (decision 5).
 - **GitHub:** a Spark organisation on Team, $4 a month, with Patrick's personal account (`Patchalv`) as its only owner and only seat (2026-12-16). The repo goes private. Decision 4.
 - **Fly:** the Free plan, on a new Fly login registered to the Spark mailbox and shared with Doug through the vault. Doug's card goes on at sign-up (2026-12-16). Decision 6.
-- **Sign-in codes by email for every Staff member (#129):** built before the move, switched on 3–5 days after it (2026-12-14, Thread "Security Access"; 2026-12-16; Phase 3).
+- **Sign-in codes by email for every Staff member (#129):** built before the move. The plan was to switch them on 3–5 days after it (2026-12-14, Thread "Security Access"; 2026-12-16; Phase 3), but Patrick switched them on in prod before the move instead (2026-12-17, after testing on staging), so cutover has a check for them (Phase 6).
 - **No authenticator apps** for vendor accounts. Where a vendor requires two-step sign-in, use email or SMS codes, or a passkey (2026-12-16).
 
 Doug wants Ping on Spark's accounts before it rolls out widely. Today every account Ping runs on belongs to Patrick personally. This plan moves each one to an account that Spark owns, pays for and can reach without Patrick, with Patrick as its administrator.
@@ -152,7 +152,7 @@ For each vendor:
 
 File these as issues, each with its own worktree and PR, as CLAUDE.md asks. None of them changes behaviour on the current hosts until it's deployed with the new values.
 
-1. **Sign-in codes by email ([#129](https://github.com/Patchalv/ping/issues/129)).** Doug chose email codes, because Staff use `@sparklanguages.com` or free Gmail addresses (2026-12-14). Ship the code before the move, but **switch it on 3–5 days after cutover**, once real invite and reset emails from the new sender have arrived (review #1). Add to its acceptance criteria:
+1. **Sign-in codes by email ([#129](https://github.com/Patchalv/ping/issues/129)).** Doug chose email codes, because Staff use `@sparklanguages.com` or free Gmail addresses (2026-12-14). Ship the code before the move. The plan said to **switch it on 3–5 days after cutover**, once real invite and reset emails from the new sender had arrived (review #1). It was switched on in prod before the move instead (2026-12-17), so Phase 6 step 6 checks that One-time password emails from the new sender arrive. Add to its acceptance criteria:
    - the command-line reset in its proposal works, and is tested on the new prod before cutover;
    - any later change of `BETTER_AUTH_SECRET` keeps the old secret alongside the new one (Better Auth's versioned secrets), so backup codes and trusted devices survive (review #24). Switching it on after cutover means the new prod's fresh secret breaks nothing.
 
@@ -220,7 +220,7 @@ Tell Staff the time. Everyone is signed out afterwards, because sessions are tie
 3. [ ] **Copy the Attachments** from the old prod bucket to the new one, for example with `rclone copy` (both buckets are R2 EU). Object keys are UUIDs that the database refers to, so they must stay the same. Check that the object count matches.
 4. [ ] **Deploy prod:** `gh workflow run promote.yml`. It migrates the database, deploys `spark-ping` and checks `/healthz`.
 5. [ ] **DNS:** nothing to change, because the prod records went in during Phase 5. Check that `fly certs show ping.sparklanguages.com --app spark-ping` reports the certificate as issued.
-6. [ ] **Check:** sign in, open an old Thread with an Attachment, check that an old Thread link opens in place, send an invite, and see the Sentry environment `production`.
+6. [ ] **Check:** sign in, which needs a One-time password, because the new secret makes every Trusted device stop working. If the One-time password email doesn't arrive within a few minutes, run `fly secrets set SIGN_IN_CODES=off --app spark-ping` straight away, so Staff can sign in with their password alone, and fix the sender before unsetting it. Then open an old Thread with an Attachment, check that an old Thread link opens in place, send an invite, and see the Sentry environment `production`.
 7. [ ] **Tell Staff** the new address.
 8. [ ] **Go/no-go, 1 hour after step 6 passes** (review #11). Before this point, roll back if anything is wrong. After it, fix forward: a rollback would lose everything written since cutover.
 9. [ ] **Then rotate every database password** (review #6, #15). Only now, so rollback stays possible until the go/no-go:
@@ -231,7 +231,7 @@ Tell Staff the time. Everyone is signed out afterwards, because sessions are tie
 
 **Rollback, before the go/no-go only:** scale the old prod back to 1 (`fly scale count 1 --app bypatrick-ping`) and point people back at the old host. It still works, because the passwords haven't changed and the old prod's Fly secrets still match. If the passwords were already rotated, first put the new ones on the old app with `fly secrets set --app bypatrick-ping DATABASE_URL='<…>' SYSTEM_DATABASE_URL='<…>'`. Nothing on the old stack is deleted until Phase 7.
 
-**After 3–5 days:** switch on #129's email codes (Phase 3).
+**After 3–5 days:** if `SIGN_IN_CODES` was turned off at step 6, turn it back on with `fly secrets unset SIGN_IN_CODES --app spark-ping` once the sender is fixed.
 
 ## Phase 7: shut down the personal resources (two weeks after cutover)
 
