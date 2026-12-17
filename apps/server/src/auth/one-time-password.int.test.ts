@@ -22,10 +22,12 @@ afterAll(async () => {
 
 /** The cookies one browser holds: each response's Set-Cookie updates them. */
 class Browser {
-  readonly ip = uniqueIp();
   private readonly cookies = new Map<string, string>();
 
-  constructor(private readonly app: () => TestApp['app'] = () => testApp.app) {}
+  constructor(
+    private readonly app: () => TestApp['app'] = () => testApp.app,
+    readonly ip = uniqueIp(),
+  ) {}
 
   header(): string {
     return [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; ');
@@ -450,6 +452,28 @@ describe('the two-factor routes Ping doesn’t use', () => {
 });
 
 describe('the rate limits on the One-time password routes', () => {
+  // Everyone on a school's network shares one public IP (#129 review).
+  it('leaves room for a whole office signing in from one IP', async () => {
+    const office = uniqueIp();
+    const setCount = (path: string, count: number) =>
+      asOwner((query) =>
+        query(
+          `insert into rate_limit (id, key, count, last_request) values (gen_random_uuid(), $1, $2, $3)
+           on conflict (key) do update set count = excluded.count, last_request = excluded.last_request`,
+          [`${office}|${path}`, count, Date.now()],
+        ),
+      );
+    // 30 Staff members have each had a One-time password, 10 asked for another, and each
+    // typed one wrong: the next Staff member still gets through.
+    await setCount('/two-factor/send-otp', 30 + 10);
+    await setCount('/two-factor/verify-otp', 30 * 2);
+    const member = await createStaffMember();
+    const browser = new Browser(undefined, office);
+    await browser.signIn(member);
+    expect((await browser.sendOtp()).status).toBe(200);
+    expect((await browser.verifyOtp(latestOtp(member.email))).status).toBe(200);
+  });
+
   // The limiter keeps its counts in the rate_limit table, not in the process, so a deploy or
   // restart doesn't hand anyone a fresh set of guesses (#129).
   it.each(Object.entries(ONE_TIME_PASSWORD_RATE_LIMITS))(

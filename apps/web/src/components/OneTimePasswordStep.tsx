@@ -30,10 +30,17 @@ export async function sendOneTimePassword(): Promise<string | null> {
   }
 }
 
-/** Whole seconds until `until` (a time in ms), ticking each second, and 0 once it's past. */
+/**
+ * Whole seconds of the send gap left before `until` (a time in ms), ticking each second, and
+ * 0 once it's past. `now` stops ticking at 0, so a new `until` would measure from a stale
+ * `now`: capping at the gap keeps the first second right.
+ */
 function useSecondsUntil(until: number): number {
   const [now, setNow] = useState(Date.now);
-  const left = Math.max(0, Math.ceil((until - now) / 1000));
+  const left = Math.max(
+    0,
+    Math.min(ONE_TIME_PASSWORD_SEND_GAP_SECONDS, Math.ceil((until - now) / 1000)),
+  );
   const running = left > 0;
   // eslint-disable-next-line no-restricted-syntax -- syncs with the clock, outside React: ticks once a second while the countdown runs.
   useEffect(() => {
