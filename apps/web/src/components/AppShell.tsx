@@ -24,7 +24,6 @@ import {
   SidebarSeparator,
   SidebarTrigger,
 } from '#/components/ui/sidebar';
-import { cn } from '#/lib/utils';
 import { useMyChannels } from '../features/channel/api';
 import { CreateChannelDialog } from '../features/channel/CreateChannelDialog';
 import { TopBarSearch } from '../features/search/TopBarSearch';
@@ -35,7 +34,7 @@ import { ProfileDialog } from '../features/staff/ProfileDialog';
 import { usePingSummary } from '../features/thread/api';
 import { authClient } from '../lib/auth-client';
 import { AvatarMenu } from './AvatarMenu';
-import { ShellFrame, TopBarFrame, TopBarLogo, WORDMARK_CLASS, Wordmark } from './ShellFrame';
+import { ShellFrame, TopBarFrame, TopBarLogo, Wordmark } from './ShellFrame';
 
 export function AppShell() {
   const { data: session, refetch: refetchSession } = authClient.useSession();
@@ -101,16 +100,11 @@ function TopBar({ children }: { children: ReactNode }) {
     <TopBarFrame>
       <SidebarTrigger />
       <TopBarLogo>
-        <Link
-          to="/"
+        <Wordmark
+          render={<Link to="/" />}
           aria-label="Ping home"
-          className={cn(
-            WORDMARK_CLASS,
-            'rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-          )}
-        >
-          <Wordmark />
-        </Link>
+          className="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        />
       </TopBarLogo>
       <TopBarSearch />
       {children}

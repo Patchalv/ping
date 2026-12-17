@@ -1,24 +1,9 @@
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
-import { BellIcon, BookmarkIcon, CompassIcon, PlusIcon } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
-import {
-  ShellFrame,
-  TopBarFrame,
-  TopBarLogo,
-  WORDMARK_CLASS,
-  Wordmark,
-} from './components/ShellFrame';
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarInset,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarSeparator,
-} from './components/ui/sidebar';
+import { useState } from 'react';
+import { ShellFrame, TopBarFrame, TopBarLogo, Wordmark } from './components/ShellFrame';
+import { ScreenSkeleton, SidebarSkeleton } from './components/ShellSkeleton';
+import { Sidebar, SidebarInset } from './components/ui/sidebar';
 import { Skeleton } from './components/ui/skeleton';
 import { Toaster } from './components/ui/toast';
 import { useLiveUpdates } from './components/use-live-updates';
@@ -38,7 +23,6 @@ import { call } from './lib/api-client';
 import { authClient } from './lib/auth-client';
 import { tokenFromHash } from './lib/link-token';
 import { createQueryClient } from './lib/query-client';
-import { cn } from './lib/utils';
 import { createAppRouter } from './router';
 import { SignIn } from './SignIn';
 
@@ -156,9 +140,7 @@ function LoadingPing() {
         <TopBarFrame>
           <Skeleton className="size-7 bg-sidebar-accent max-md:hidden" />
           <TopBarLogo>
-            <span className={WORDMARK_CLASS}>
-              <Wordmark />
-            </span>
+            <Wordmark />
           </TopBarLogo>
           <Skeleton className="mx-auto h-7 w-full max-w-xl rounded-lg bg-sidebar-accent max-md:hidden" />
           <Skeleton className="ml-auto size-7 bg-sidebar-accent md:hidden" />
@@ -179,81 +161,6 @@ function LoadingPing() {
       >
         Still loading. Check your connection, then reload.
       </p>
-    </div>
-  );
-}
-
-const CHANNEL_ROW_WIDTHS = ['w-28', 'w-36', 'w-24', 'w-32', 'w-20'];
-
-/** The sidebar's fixed rows as they will read, and skeleton rows for the Channel list. */
-function SidebarSkeleton() {
-  return (
-    <SidebarContent>
-      <SidebarGroup>
-        <SidebarMenu>
-          <SkeletonNavRow icon={<BellIcon />} label="Pings" />
-          <SkeletonNavRow icon={<BookmarkIcon />} label="Saved" />
-        </SidebarMenu>
-      </SidebarGroup>
-      <SidebarSeparator />
-      <SidebarGroup>
-        <div className="flex h-7 items-center px-2">
-          <Skeleton className="h-3 w-16 bg-sidebar-accent" />
-        </div>
-        <SidebarMenu>
-          {CHANNEL_ROW_WIDTHS.map((width) => (
-            <li key={width} className="flex h-7 items-center gap-2 px-2 max-md:h-10 max-md:px-3">
-              <Skeleton className="size-4 bg-sidebar-accent" />
-              <Skeleton className={cn('h-3 bg-sidebar-accent', width)} />
-            </li>
-          ))}
-        </SidebarMenu>
-      </SidebarGroup>
-      <SidebarSeparator />
-      <SidebarGroup>
-        <SidebarMenu>
-          <SkeletonNavRow icon={<PlusIcon />} label="New section" muted />
-          <SkeletonNavRow icon={<CompassIcon />} label="Browse channels" muted />
-          <SkeletonNavRow icon={<PlusIcon />} label="Create channel" muted />
-        </SidebarMenu>
-      </SidebarGroup>
-    </SidebarContent>
-  );
-}
-
-/** A sidebar row that never changes, drawn as the real one but not a link or a button. */
-function SkeletonNavRow({
-  icon,
-  label,
-  muted,
-}: {
-  icon: ReactNode;
-  label: string;
-  muted?: boolean;
-}) {
-  return (
-    <SidebarMenuItem>
-      <SidebarMenuButton
-        render={<div />}
-        className={muted ? 'text-sidebar-muted-foreground' : undefined}
-      >
-        {icon}
-        <span>{label}</span>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-  );
-}
-
-/** Skeleton rows for whichever screen loads: a title, then a few cards. */
-function ScreenSkeleton() {
-  return (
-    <div className="grid gap-4 px-4 py-4 md:px-6">
-      <Skeleton className="h-6 w-48" />
-      <div className="grid gap-2">
-        <Skeleton className="h-20" />
-        <Skeleton className="h-20" />
-        <Skeleton className="h-20" />
-      </div>
     </div>
   );
 }

@@ -1,6 +1,8 @@
 // The app shell's frame, shared by the signed-in app (AppShell) and the skeleton App shows
 // while the first session check runs. Neither needs the router here, so the skeleton can
 // draw the same chrome before the router exists, and swapping one for the other moves nothing.
+import { mergeProps } from '@base-ui/react/merge-props';
+import { useRender } from '@base-ui/react/use-render';
 import type { ComponentProps, ReactNode } from 'react';
 import { SidebarProvider } from '#/components/ui/sidebar';
 import { cn } from '#/lib/utils';
@@ -33,18 +35,32 @@ export function TopBarFrame({ children }: { children: ReactNode }) {
   );
 }
 
-/** The logo mark and the "Ping" wordmark. AppShell wraps it in a link home. */
-export function Wordmark() {
-  return (
-    <>
-      <PingMark className="size-6" />
-      Ping
-    </>
-  );
+/**
+ * The logo mark and the "Ping" wordmark, as a span. AppShell renders it as its link home
+ * with `render`.
+ */
+export function Wordmark({
+  className,
+  render,
+  ...props
+}: useRender.ComponentProps<'span'> & ComponentProps<'span'>) {
+  return useRender({
+    defaultTagName: 'span',
+    props: mergeProps<'span'>(
+      {
+        className: cn('flex items-center gap-1.5 text-lg font-bold tracking-tight', className),
+        children: (
+          <>
+            <PingMark className="size-6" />
+            Ping
+          </>
+        ),
+      },
+      props,
+    ),
+    render,
+  });
 }
-
-/** The wordmark's classes, for the element that holds it. */
-export const WORDMARK_CLASS = 'flex items-center gap-1.5 text-lg font-bold tracking-tight';
 
 /** The logo's slot in the top bar: the wordmark, then "Staging" on staging. */
 export function TopBarLogo({ children }: { children: ReactNode }) {
