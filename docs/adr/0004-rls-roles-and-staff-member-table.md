@@ -107,7 +107,7 @@ The amendment of 2026-11-14 said company Admins can't change anyone's email, bec
 - When the link is opened, the Member is signed out everywhere and every device they trusted for #129's One-time passwords is forgotten, so they notice.
 - Every other active Admin is emailed, naming who changed whose email. Abusing it unnoticed takes two Admins acting together.
 - `audit_event` records `admin_email_change_requested` and `admin_changed_email`, with the Admin as actor. Nothing reads it in the app, so the emails are the real witnesses.
-- The link works only while the Admin is still an active Admin and the Member still an active Member.
+- The link works only while the Admin is still an active Admin and the Member still an active Member. Opening it takes the staff-management lock, so no role change or Deactivation lands between that check and the change. If the email changes but the sign-out can't be recorded with it, Ping signs the Member out again on its own and reports the failure, so the change is never quiet.
 
 There is no delay before the change takes effect: a cancel window would only slow down someone who has genuinely lost their inbox, and the emails already reach everyone who could object.
 

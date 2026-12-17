@@ -209,6 +209,40 @@ describe('an Admin changing a Member’s email', () => {
     });
   });
 
+  it('keeps the link working when it’s opened where someone else is signed in', async () => {
+    const admin = await signedIn({ role: 'admin' });
+    const member = await createStaffMember();
+    const newEmail = freshEmail();
+    await adminChangesEmail(admin.cookie, member, newEmail);
+    const token = emailChangeTokenFor(testApp.mailbox, newEmail);
+
+    const res = await confirm(token, admin.cookie);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      error: {
+        code: 'conflict',
+        message:
+          'Someone else is signed in to Ping in this browser. Sign out, or open the link in another browser.',
+      },
+    });
+    expect(await emailOf(member.id)).toBe(member.email);
+
+    expect((await confirm(token)).status).toBe(200);
+    expect(await emailOf(member.id)).toBe(newEmail);
+  });
+
+  it('works when the Member opens it where they’re signed in, and signs that browser out too', async () => {
+    const admin = await signedIn({ role: 'admin' });
+    const member = await signedIn();
+    const newEmail = freshEmail();
+    await adminChangesEmail(admin.cookie, member.staff, newEmail);
+
+    const res = await confirm(emailChangeTokenFor(testApp.mailbox, newEmail), member.cookie);
+    expect(res.status).toBe(200);
+    expect(await emailOf(member.staff.id)).toBe(newEmail);
+    expect(await sessionCount(member.staff.id)).toBe(0);
+  });
+
   it('signs nobody out when the Member changes their own email', async () => {
     const member = await signedIn();
     await trustDevice(member.staff.id);

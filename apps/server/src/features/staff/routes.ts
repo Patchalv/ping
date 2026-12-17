@@ -366,8 +366,15 @@ export function staffRoutes(options: {
             .catch((error: unknown) => options.reportError(error, c));
 
           // A second transaction, after the send (conventions.md › Server routes): the
-          // request is recorded only once the link went.
-          await withActorTx(c, (ctx) => recordAdminEmailChangeRequested(ctx, staffId));
+          // request is recorded only once the link went. In the Admin's name without
+          // checking them again: the link is out whatever happened to their session since,
+          // so it's recorded, and a failure is reported rather than answered (an error
+          // here would only invite sending a second link).
+          await database
+            .withStaffTx(admin.id, (tx) =>
+              recordAdminEmailChangeRequested(tx, { adminId: admin.id, staffId }),
+            )
+            .catch((error: unknown) => options.reportError(error, c));
           return c.body(null, 202);
         },
       )

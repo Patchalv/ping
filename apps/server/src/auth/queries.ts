@@ -125,6 +125,18 @@ export async function recordEmailChangeToken(
   });
 }
 
+/** The Staff member a waiting email-change link is for, without using it up. */
+export async function findEmailChangeToken(
+  authDb: Database['authDb'],
+  tokenHash: string,
+): Promise<{ staffId: string } | undefined> {
+  const rows = await authDb
+    .select({ staffId: verification.value })
+    .from(verification)
+    .where(eq(verification.identifier, emailChangeIdentifier(tokenHash)));
+  return rows[0];
+}
+
 /**
  * Uses up an email-change link: deletes its row and returns whose it was and when it
  * expires. Undefined for a link that's unknown, already used, or replaced by a newer one.

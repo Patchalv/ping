@@ -258,15 +258,19 @@ describe('changing your email', () => {
     expect((await userRow(staff.id))?.email).toBe(staff.email);
   });
 
-  it('refuses the link while someone else is signed in on this browser', async () => {
+  it('refuses the link while someone else is signed in on this browser, and keeps it working', async () => {
     const { staff, cookie } = await signedIn();
     const other = await signedIn();
     const newEmail = freshEmail();
     await requestEmailChange(staff, cookie, newEmail);
+    const token = emailChangeTokenFor(testApp.mailbox, newEmail);
 
-    const res = await confirm(emailChangeTokenFor(testApp.mailbox, newEmail), other.cookie);
-    expect(res.status).toBe(404);
+    const res = await confirm(token, other.cookie);
+    expect(res.status).toBe(409);
     expect((await userRow(staff.id))?.email).toBe(staff.email);
+
+    expect((await confirm(token, cookie)).status).toBe(200);
+    expect((await userRow(staff.id))?.email).toBe(newEmail);
   });
 
   it('says so when the email can’t be sent, and leaves no live link', async () => {

@@ -1,9 +1,22 @@
 import { randomUUID } from 'node:crypto';
-import { type Browser, expect, type Page, type TestInfo, test } from '@playwright/test';
+import {
+  type Browser,
+  type BrowserContext,
+  expect,
+  type Page,
+  type TestInfo,
+  test,
+} from '@playwright/test';
 import { linkFor } from './outbox';
 import { PASSWORD, signIn, signInHere, useOwnClientIp } from './support';
 
 useOwnClientIp();
+
+/** The browser contexts a test opened for other people, closed once it ends. */
+const contexts: BrowserContext[] = [];
+test.afterEach(async () => {
+  await Promise.all(contexts.splice(0).map((context) => context.close()));
+});
 
 /** A browser of its own, with its own client IP, for a second person. */
 async function ownBrowser(browser: Browser, testInfo: TestInfo): Promise<Page> {
@@ -13,6 +26,7 @@ async function ownBrowser(browser: Browser, testInfo: TestInfo): Promise<Page> {
       'fly-client-ip': `10.2.${testInfo.workerIndex % 250}.${Math.floor(Math.random() * 250) + 1}`,
     },
   });
+  contexts.push(context);
   return context.newPage();
 }
 

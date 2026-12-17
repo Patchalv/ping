@@ -4,7 +4,7 @@
 import type { CurrentStaffMember, StaffMemberView, StaffRole, StaffState } from '@ping/shared';
 import { and, asc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import type { ActorTx } from '../../auth/actor';
-import { schema } from '../../db';
+import { schema, type Tx } from '../../db';
 
 const { auditEvent, session, staffInvite, staffMember, user } = schema;
 
@@ -188,14 +188,22 @@ export async function recordEmailChangeRequested({ tx, actor }: ActorTx): Promis
 
 /** Records that an Admin asked for a link to a Member's new address (#147). Never the addresses. */
 export async function recordAdminEmailChangeRequested(
-  { tx, actor }: ActorTx,
-  staffId: string,
+  tx: Tx,
+  input: { adminId: string; staffId: string },
 ): Promise<void> {
   await tx.insert(auditEvent).values({
-    actorId: actor.staffId,
+    actorId: input.adminId,
     kind: 'admin_email_change_requested',
-    targetStaffId: staffId,
+    targetStaffId: input.staffId,
   });
+}
+
+/**
+ * Takes the staff-management lock for the rest of the transaction: role changes,
+ * Deactivating, reactivating and opening an Admin's email-change link wait for each other.
+ */
+export async function lockStaffManagement(tx: Tx): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('ping.staff_management'))`);
 }
 
 /**
@@ -205,7 +213,7 @@ export async function recordAdminEmailChangeRequested(
  * none, and two Deactivations never race on one Channel's Channel admins.
  */
 export async function lockAndReadActiveAdmins({ tx }: ActorTx): Promise<string[]> {
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('ping.staff_management'))`);
+  await lockStaffManagement(tx);
   const rows = await tx
     .select({ id: staffMember.id })
     .from(staffMember)

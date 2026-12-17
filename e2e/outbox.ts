@@ -13,6 +13,18 @@ export const ONE_TIME_PASSWORD_PORT = 3101;
 type Mail = { to: string; subject: string; text: string };
 
 /**
+ * One email from the outbox, or undefined while the server is still writing it: the file
+ * appears before its JSON is complete, and the next poll reads it whole.
+ */
+async function readMail(name: string): Promise<Mail | undefined> {
+  try {
+    return JSON.parse(await readFile(join(OUTBOX_DIR, name), 'utf8')) as Mail;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Waits for a One-time password email to `email` written after `since` (ms), and returns the
  * One-time password: its first line. File names start with the time they were written.
  */
@@ -25,8 +37,8 @@ export async function oneTimePasswordFor(email: string, since: number): Promise<
       .sort()
       .reverse();
     for (const name of recent) {
-      const mail = JSON.parse(await readFile(join(OUTBOX_DIR, name), 'utf8')) as Mail;
-      if (mail.to === email && mail.subject === 'Ping one-time password') {
+      const mail = await readMail(name);
+      if (mail?.to === email && mail.subject === 'Ping one-time password') {
         const otp = mail.text.split('\n')[0];
         if (otp) return otp;
       }
@@ -46,8 +58,8 @@ export async function linkFor(email: string, path: string): Promise<string> {
   while (Date.now() < deadline) {
     const names = (await readdir(OUTBOX_DIR).catch(() => [] as string[])).sort().reverse();
     for (const name of names) {
-      const mail = JSON.parse(await readFile(join(OUTBOX_DIR, name), 'utf8')) as Mail;
-      const link = mail.to === email ? mail.text.match(/https?:\/\/\S+/g) : null;
+      const mail = await readMail(name);
+      const link = mail?.to === email ? mail.text.match(/https?:\/\/\S+/g) : null;
       const found = link?.find((url) => new URL(url).pathname === path);
       if (found) return found;
     }
