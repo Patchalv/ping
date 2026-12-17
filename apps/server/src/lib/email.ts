@@ -139,7 +139,8 @@ function logTransport(log: (line: string) => void = console.log): MailTransport 
 
 /**
  * Local only (EMAIL_OUTBOX_DIR): prints like logTransport, and also writes each email to the
- * folder as JSON, so the end-to-end tests can read a One-time password. Config refuses it
+ * folder as JSON, so the end-to-end tests can read a One-time password or follow a link.
+ * Config refuses it
  * anywhere but local.
  */
 function outboxTransport(dir: string): MailTransport {

@@ -13,12 +13,14 @@ export const PUBLISH_EXEMPT: readonly string[] = [
   // Reads an invite token; changes nothing.
   'POST /api/invites/lookup',
   // Outside the matrix (route-coverage.ts says why). Their own tests assert they publish:
-  // features/staff/accept-routes.int.test.ts and profile-routes.int.test.ts.
+  // features/staff/accept-routes.int.test.ts, profile-routes.int.test.ts and
+  // admin-email-routes.int.test.ts.
   'POST /api/invites/accept',
   'POST /api/email-change/confirm',
-  // Only emails a link: the email changes, and publishes, when the link is opened
-  // (POST /api/email-change/confirm).
+  // Only email a link: the email changes, and publishes, when the link is opened
+  // (POST /api/email-change/confirm). The second is an Admin changing a Member's email.
   'POST /api/staff/:staffId/email',
+  'POST /api/staff/:staffId/admin-email',
   // Adds a pending Attachment, which only its uploader can see, so no other screen has
   // anything to hear. Saving the post attaches it, and that route publishes.
   'POST /api/channels/:channelId/attachments',

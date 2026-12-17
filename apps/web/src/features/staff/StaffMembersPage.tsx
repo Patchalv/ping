@@ -1,4 +1,4 @@
-import type { StaffMemberView } from '@ping/shared';
+import { STAFF_EMAIL_MESSAGES, type StaffMemberView } from '@ping/shared';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronDownIcon, ChevronLeftIcon, UserPlusIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -22,6 +22,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '#/components/ui/tooltip';
 import { cn } from '#/lib/utils';
 import { FormError } from '../../components/FormError';
 import { StaffAvatar } from '../../components/StaffAvatar';
@@ -35,12 +36,14 @@ import {
   useResendInvite,
   useStaffMembers,
 } from './api';
+import { ChangeStaffEmailDialog } from './ChangeStaffEmailDialog';
 import { InviteDialog } from './InviteDialog';
 
 /**
  * The Admins' Staff members screen (screens.md › Admin screens): everyone with their role
  * and state. Invited people show Resend and Cancel; active people can have their role
- * changed or be Deactivated; Deactivated people show greyed, with Reactivate.
+ * changed or be Deactivated, and a Member's email changed; Deactivated people show greyed,
+ * with Reactivate in their menu.
  */
 export function StaffMembersPage() {
   const staff = useStaffMembers();
@@ -134,7 +137,7 @@ function StaffRow({
       ) : person.invite ? (
         <InviteActions person={person} />
       ) : deactivated ? (
-        <ReactivateAction person={person} />
+        <DeactivatedMenu person={person} />
       ) : (
         <ManageMenu person={person} />
       )}
@@ -142,10 +145,32 @@ function StaffRow({
   );
 }
 
-/** Change the role of, or Deactivate, an active Staff member. */
+/**
+ * A menu item that can't be used, with the reason in a tooltip. Base UI keeps a disabled
+ * menu item focusable, so the reason shows from the keyboard too.
+ */
+function DisabledItemWithReason({ children, reason }: { children: string; reason: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <DropdownMenuItem disabled className="data-disabled:pointer-events-auto">
+            {children}
+          </DropdownMenuItem>
+        }
+      />
+      <TooltipContent side="left">{reason}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/**
+ * Change the role, the email (a Member's only) of, or Deactivate, an active Staff member.
+ */
 function ManageMenu({ person }: { person: StaffMemberView }) {
   const changeRole = useChangeRole();
   const [deactivating, setDeactivating] = useState(false);
+  const [changingEmail, setChangingEmail] = useState(false);
   const nextRole = person.role === 'admin' ? 'member' : 'admin';
 
   return (
@@ -166,6 +191,15 @@ function ManageMenu({ person }: { person: StaffMemberView }) {
             >
               {nextRole === 'admin' ? 'Make Admin' : 'Make Member'}
             </DropdownMenuItem>
+            {person.role === 'admin' ? (
+              <DisabledItemWithReason reason={STAFF_EMAIL_MESSAGES.adminTarget}>
+                Change email
+              </DisabledItemWithReason>
+            ) : (
+              <DropdownMenuItem onClick={() => setChangingEmail(true)}>
+                Change email…
+              </DropdownMenuItem>
+            )}
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onClick={() => setDeactivating(true)}>
@@ -178,6 +212,9 @@ function ManageMenu({ person }: { person: StaffMemberView }) {
       ) : null}
       {deactivating ? (
         <DeactivateDialog person={person} onClose={() => setDeactivating(false)} />
+      ) : null}
+      {changingEmail ? (
+        <ChangeStaffEmailDialog person={person} onClose={() => setChangingEmail(false)} />
       ) : null}
     </div>
   );
@@ -264,19 +301,34 @@ function DeactivateDialog({ person, onClose }: { person: StaffMemberView; onClos
   );
 }
 
-/** Reactivate a Deactivated Staff member: they can sign in again. */
-function ReactivateAction({ person }: { person: StaffMemberView }) {
+/**
+ * A Deactivated Staff member's menu: Reactivate, which lets them sign in again, and a
+ * disabled Change email that says to reactivate first.
+ */
+function DeactivatedMenu({ person }: { person: StaffMemberView }) {
   const reactivate = useReactivateStaffMember();
   return (
     <div className="flex flex-wrap items-center gap-2 max-md:w-full">
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={reactivate.isPending}
-        onClick={() => reactivate.mutate(person.id)}
-      >
-        {reactivate.isPending ? 'Reactivating…' : 'Reactivate'}
-      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={<Button variant="outline" size="sm" />}
+          disabled={reactivate.isPending}
+        >
+          {reactivate.isPending ? 'Reactivating…' : 'Manage'}
+          <ChevronDownIcon aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-52">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel className="truncate">{person.name}</DropdownMenuLabel>
+            <DropdownMenuItem onClick={() => reactivate.mutate(person.id)}>
+              Reactivate
+            </DropdownMenuItem>
+            <DisabledItemWithReason reason={STAFF_EMAIL_MESSAGES.deactivatedTarget}>
+              Change email
+            </DisabledItemWithReason>
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
       {reactivate.isError ? (
         <FormError className="w-full">{reactivate.error.message}</FormError>
       ) : null}

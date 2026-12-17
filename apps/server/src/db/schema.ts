@@ -644,7 +644,11 @@ export type AuditEventKind =
   | 'admin_edited_thread_response'
   | 'admin_deleted_thread_response'
   // A company Admin removed someone else's Attachment. target_staff_id is its uploader.
-  | 'admin_removed_attachment';
+  | 'admin_removed_attachment'
+  // A company Admin asked for a link to a Member's new address, and the Member's email
+  // changed when it was opened (#147). target_staff_id is the Member.
+  | 'admin_email_change_requested'
+  | 'admin_changed_email';
 
 /**
  * Security-relevant actions, kept for one year. Never holds message bodies or email

@@ -18,8 +18,13 @@ What Ping does, rule by rule. The screens are in [screens.md](screens.md), and w
 
 - Every Staff member can change their own display name.
 - Every Staff member can change their own email. Ping sends a link to the new address, and the change takes effect when they open it.
-- Admins can't change anyone's email. An Admin who could would be able to reset that person's password and sign in as them, which breaks "Private means private, even to Admins".
-- A wrong email on an invite is fixed by cancelling the invite and sending a new one. A Staff member locked out of their inbox asks Patrick, who moves them to a new address with `pnpm staff:change-email` (see [One-time passwords](#one-time-passwords)).
+- An Admin can change an active Member's email from the Staff members screen, for someone who has lost their inbox ([#147](https://github.com/Patchalv/ping/issues/147)):
+  - Ping sends a link to the new address, and the email changes only when it's opened. At the same time it emails the old address: "[Admin] asked to change your Ping email to [new address]. If you didn't ask for this, tell a Ping Admin."
+  - When the link is opened, the Member is signed out everywhere and every device they trusted is forgotten, and every other active Admin gets an email naming who changed whose email.
+  - The link works only while the Admin is still an active Admin and the Member is still an active Member.
+  - Admins can't change another Admin's email, their own (that's in their profile), a Deactivated Staff member's (reactivate them first) or an Invited person's.
+- An Admin could use this to take over a Member's account and read their Private channels. [ADR 0004](../adr/0004-rls-roles-and-staff-member-table.md#amendment-2026-12-16-admins-can-change-a-members-email) accepts that risk and says what makes it noisy.
+- A wrong email on an invite is fixed by cancelling the invite and sending a new one. A Member locked out of their inbox asks an Admin, as above. An Admin locked out of theirs asks Patrick, who moves them to a new address with `pnpm staff:change-email` (see [One-time passwords](#one-time-passwords)).
 - There are no profile photos in the MVP. Ping shows coloured initials.
 
 Source: decided while writing this spec, then changed in the [plan review](README.md#changes-from-the-plan-review).

@@ -46,10 +46,17 @@ export type MatrixRow = {
   channel: ChannelKind | null;
   /**
    * A Staff member the action targets, created before the request: an Invited person with
-   * a live invite, another active Staff member, or a Deactivated one; someone in the row's
+   * a live invite, another active Staff member (a Member, or an Admin), or a Deactivated one; someone in the row's
    * Channel as a plain member or as a second Channel admin; or the actor themself.
    */
-  target?: 'invited' | 'active' | 'deactivated' | 'member' | 'channelAdmin' | 'self';
+  target?:
+    | 'invited'
+    | 'active'
+    | 'activeAdmin'
+    | 'deactivated'
+    | 'member'
+    | 'channelAdmin'
+    | 'self';
   /**
    * A Thread in the row's Channel, started by the author actor (or, for any other actor, by
    * a member): open, or Resolved by its author.
@@ -110,6 +117,14 @@ const adminsOnly =
 
 /** Nobody: every active actor is refused with 403. */
 const refused = (): MatrixRow['expect'] => ({ allow: false, status: 403 });
+
+/** Whose email an Admin can't change, as the rows name them. */
+const ADMIN_EMAIL_TARGET_NAME = {
+  activeAdmin: 'another Admin',
+  self: 'themself',
+  deactivated: 'a Deactivated Staff member',
+  invited: 'an Invited person',
+} as const;
 
 const CHANNEL_KIND_NAME: Record<ChannelKind, string> = {
   public: 'Public',
@@ -907,8 +922,8 @@ export const MATRIX: MatrixRow[] = [
     allowed(202),
   ),
 
-  // Change someone else's display name or email: nobody, Admins included. An Admin who
-  // could change someone's email could reset their password and sign in as them.
+  // Change someone else's display name or email through the profile routes: nobody, Admins
+  // included. An Admin changes a Member's email through its own route (below).
   ...rowsFor(
     {
       route: 'PATCH /api/staff/:staffId/name',
@@ -936,6 +951,40 @@ export const MATRIX: MatrixRow[] = [
       }),
     },
     refused,
+  ),
+
+  // An Admin changes a Member's email, for someone who has lost their inbox (#147): Admins
+  // only, on an active Member only. Another Admin, themself, a Deactivated Staff member and
+  // an Invited person are refused, Admins included.
+  ...rowsFor(
+    {
+      route: 'POST /api/staff/:staffId/admin-email',
+      action: 'change a Member’s email (a link goes to the new address)',
+      channel: null,
+      target: 'active',
+      request: (ctx) => ({
+        path: `/api/staff/${ctx.target?.id}/admin-email`,
+        method: 'POST',
+        body: { email: `new-${randomUUID()}@example.test` },
+      }),
+    },
+    adminsOnly(202),
+  ),
+  ...(['activeAdmin', 'self', 'deactivated', 'invited'] as const).flatMap((target) =>
+    rowsFor(
+      {
+        route: 'POST /api/staff/:staffId/admin-email',
+        action: `change the email of ${ADMIN_EMAIL_TARGET_NAME[target]}`,
+        channel: null,
+        target,
+        request: (ctx) => ({
+          path: `/api/staff/${ctx.target?.id}/admin-email`,
+          method: 'POST',
+          body: { email: `new-${randomUUID()}@example.test` },
+        }),
+      },
+      refused,
+    ),
   ),
 
   // Change someone's role, Deactivate and reactivate them: Admins only. From "Staff

@@ -93,7 +93,10 @@ These use the same Thread rows as the Channel feed, with the Channel name on eac
 
 Reached from the avatar menu, for Admins only:
 
-- **Staff members:** everyone with their role and state. Invited people show Resend and Cancel (and "Expired, Resend" or "Email not sent, Resend" when those apply). Actions: invite, change role, Deactivate, reactivate.
+- **Staff members:** everyone with their role and state. Invited people show Resend and Cancel (and "Expired, Resend" or "Email not sent, Resend" when those apply). Actions: invite, change role, Deactivate, reactivate, and change a Member's email.
+  - An active Staff member's **Manage** menu holds Make Admin or Make Member, Change email… and Deactivate…. On an Admin's row, Change email is disabled, with the tooltip "Admins change their own email from their profile."
+  - A Deactivated Staff member's **Manage** menu holds Reactivate and a disabled Change email, with the tooltip "You can't change a Deactivated Staff member's email. Reactivate them first."
+  - **Change email…** opens a dialog with the Member's current email, a field for the new one and the line "Only do this after you've talked to [name]." Sending shows the toast "Link sent to [new address]. Their email changes when they open it." The row shows no pending state.
 
 ## Phone
 
@@ -140,7 +143,7 @@ Source: the [plan review](README.md#changes-from-the-plan-review).
 - **One-time password step** ([#129](https://github.com/Patchalv/ping/issues/129)), after a correct password when `SIGN_IN_CODES` is on, and after setting a password from an invite: "Check your email", one input (`autocomplete="one-time-code"`, numeric keyboard, pasted spaces stripped) that submits itself once 6 digits are in, **Trust this device for 30 days** (ticked), **Send a new one-time password** with its countdown, and **Use a different account** back to the password. It never shows the email address. A wrong, expired or used-up One-time password and a locked account each say what to do; an expired sign-in goes back to the password.
 - **Accepting an invite** lands the new Staff member on **Browse channels**.
 - **Create channel:** name, description and visibility.
-- **Changing your email** sends a link to the new address, and the change takes effect when you open it.
+- **Changing your email** sends a link to the new address, and the change takes effect when you open it. A link an Admin asked for opens the same page.
 - **Leaving as the last active Channel admin** is stopped with an explanation (see [product.md](product.md#members-and-channel-admins)).
 - **Deleting a Thread that has other people's Thread Responses** asks for confirmation and says how many Thread Responses will be deleted.
 

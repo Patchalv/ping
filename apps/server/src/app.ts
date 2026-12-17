@@ -150,7 +150,13 @@ export function createApp(options: AppOptions) {
     .route('/api/invites', acceptInviteRoutes({ auth: options.auth, ...options.invites }))
     .route(
       '/api/email-change',
-      emailChangeRoutes({ auth: options.auth, database: options.database }),
+      emailChangeRoutes({
+        auth: options.auth,
+        database: options.database,
+        mailer: options.invites.mailer,
+        reportError: (error, c) =>
+          options.captureError?.(error, { method: c.req.method, path: c.req.routePath }),
+      }),
     );
 
   // Typed errors and Hono's own (a malformed JSON body, the Origin check) become their

@@ -7,6 +7,7 @@ import {
   changeEmailBody,
   changeNameBody,
   changeRoleBody,
+  changeStaffEmailBody,
   inviteStaffBody,
   type NameChanged,
   type StaffMemberView,
@@ -16,9 +17,14 @@ import {
 import { type Context, Hono } from 'hono';
 import type { Auth } from '../../auth';
 import { type ActorTx, createWithActorTx, signedIn } from '../../auth/actor';
-import { requestEmailChange } from '../../auth/email-change';
+import {
+  mintAdminEmailChangeToken,
+  recordEmailChangeLink,
+  requestEmailChange,
+} from '../../auth/email-change';
 import type { Database } from '../../db';
 import type { Mailer, SendResult } from '../../lib/email';
+import { adminEmailChangeEmail, emailChangeNoticeEmail } from '../../lib/email-change';
 import {
   ConflictError,
   NotFoundError,
@@ -32,6 +38,7 @@ import { isUniqueViolation } from '../../lib/unique-violation';
 import { validate } from '../../lib/validate';
 import {
   requireCanChangeProfile,
+  requireCanChangeStaffEmail,
   requireCanListStaffMembers,
   requireCanManageInvites,
   requireCanManageStaffMember,
@@ -53,9 +60,13 @@ import {
   lockAndReadActiveAdmins,
   markInviteEmailFailed,
   reactivate,
+  recordAdminEmailChangeRequested,
   recordEmailChangeRequested,
   replaceInvite,
 } from './queries';
+
+/** When the link to a new address can't be sent: trying another address may help. */
+const EMAIL_NOT_SENT = 'We couldn’t send an email to that address. Check it, then try again.';
 
 /** One message for any address in use: a Member mustn't learn whether someone is Invited. */
 const EMAIL_TAKEN = 'Someone in Ping already uses that email.';
@@ -244,7 +255,7 @@ export function staffRoutes(options: {
 
       // Change your own email: Better Auth's change-email flow sends a link to the new
       // address, and the email changes only when it's opened (/api/email-change/confirm).
-      // Nobody can change someone else's, Admins included.
+      // Your own only: an Admin changes a Member's through /:staffId/admin-email.
       .post(
         '/:staffId/email',
         signedIn(auth),
@@ -274,13 +285,96 @@ export function staffRoutes(options: {
           });
           if (sent === 'taken') throw new ConflictError(EMAIL_TAKEN);
           if (sent !== 'sent') {
-            throw new ServiceUnavailableError(
-              'We couldn’t send an email to that address. Check it, then try again.',
-            );
+            throw new ServiceUnavailableError(EMAIL_NOT_SENT);
           }
-          // The second transaction is the one deliberate exception to "one withActorTx
-          // per route", as with invites: the request is recorded only once the link went.
+          // A second transaction, after the send (conventions.md › Server routes): the
+          // request is recorded only once the link went.
           await withActorTx(c, (ctx) => recordEmailChangeRequested(ctx));
+          return c.body(null, 202);
+        },
+      )
+
+      // An Admin changes a Member's email, for someone who has lost their inbox (#147). A
+      // link goes to the new address, which changes the email when it's opened (the same
+      // confirm route as above), and a notice goes to the old one. Every rule that makes an
+      // abuse noisy is listed in ADR 0004's amendment of 2026-12-16.
+      .post(
+        '/:staffId/admin-email',
+        signedIn(auth),
+        emailChangeLimit,
+        validate('param', staffParams),
+        validate('json', changeStaffEmailBody),
+        async (c) => {
+          const { staffId } = c.req.valid('param');
+          // Parsed: the email is already lowercased.
+          const { email } = c.req.valid('json');
+          const { member, admin } = await withActorTx(c, async (ctx) => {
+            const activeAdminIds = await lockAndReadActiveAdmins(ctx);
+            const found = await findStaffMember(ctx, staffId);
+            requireCanChangeStaffEmail(ctx.actor, { activeAdminIds, target: found });
+            if (!found) throw new NotFoundError();
+            const owner = await findEmailOwner(ctx, email, staffId);
+            if (owner === 'self') {
+              const message = 'That’s already their email.';
+              throw new ValidationError(message, [{ path: 'email', message }]);
+            }
+            if (owner === 'taken') throw new ConflictError(EMAIL_TAKEN);
+            const self = await findStaffMember(ctx, ctx.actor.staffId);
+            return {
+              member: found,
+              admin: { id: ctx.actor.staffId, name: self?.name ?? 'A Ping Admin' },
+            };
+          });
+
+          // After the check's transaction, so SMTP never holds a pooled connection open.
+          const token = await mintAdminEmailChangeToken(auth, {
+            staffId,
+            currentEmail: member.email,
+            newEmail: email,
+            requestedBy: admin.id,
+          });
+          let sent: SendResult | 'failed';
+          try {
+            sent = await mailer.send(
+              adminEmailChangeEmail({
+                to: email,
+                name: member.name,
+                adminName: admin.name,
+                appUrl,
+                token,
+              }),
+            );
+          } catch (error) {
+            options.reportError(error, c);
+            sent = 'failed';
+          }
+          // `held` is staging working as configured: refused, but not reported.
+          if (sent !== 'sent') throw new ServiceUnavailableError(EMAIL_NOT_SENT);
+          await recordEmailChangeLink(database.authDb, { staffId, token });
+
+          // The old inbox is often dead in the case this is for, so a failed notice is
+          // reported and never blocks the change.
+          await mailer
+            .send(
+              emailChangeNoticeEmail({
+                to: member.email,
+                name: member.name,
+                adminName: admin.name,
+                newEmail: email,
+              }),
+            )
+            .catch((error: unknown) => options.reportError(error, c));
+
+          // A second transaction, after the send (conventions.md › Server routes): the
+          // request is recorded only once the link went. In the Admin's name without
+          // checking them again: the link is out whatever happened to their session since,
+          // so it's recorded, and a failure is reported rather than answered (an error
+          // here would only invite sending a second link).
+          await database
+            .withStaffTx(admin.id, (tx) =>
+              recordAdminEmailChangeRequested(tx, { adminId: admin.id, staffId }),
+            )
+            .catch((error: unknown) => options.reportError(error, c));
           return c.body(null, 202);
         },
       )

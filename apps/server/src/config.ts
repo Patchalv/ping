@@ -54,7 +54,7 @@ export type EmailSettings = {
   allowlist: string[];
   /**
    * Local only (EMAIL_OUTBOX_DIR): each email is also written to this folder as JSON, so the
-   * end-to-end tests can read a One-time password.
+   * end-to-end tests can read a One-time password or follow a link.
    */
   outboxDir?: string;
 };

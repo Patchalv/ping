@@ -4,7 +4,7 @@
 import type { CurrentStaffMember, StaffMemberView, StaffRole, StaffState } from '@ping/shared';
 import { and, asc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import type { ActorTx } from '../../auth/actor';
-import { schema } from '../../db';
+import { schema, type Tx } from '../../db';
 
 const { auditEvent, session, staffInvite, staffMember, user } = schema;
 
@@ -159,12 +159,14 @@ export async function changeOwnName({ tx, actor }: ActorTx, name: string): Promi
 }
 
 /**
- * Who an email address belongs to, matched case-insensitively: `self`, `taken` (by anyone
- * else, Invited and Deactivated people included), or undefined when it's free.
+ * Who an email address belongs to, matched case-insensitively: `self` (`changingStaffId`,
+ * whose email is changing: the actor by default), `taken` (by anyone else, Invited and
+ * Deactivated people included), or undefined when it's free.
  */
 export async function findEmailOwner(
   { tx, actor }: ActorTx,
   email: string,
+  changingStaffId: string = actor.staffId,
 ): Promise<'self' | 'taken' | undefined> {
   const rows = await tx
     .select({ id: user.id })
@@ -172,7 +174,7 @@ export async function findEmailOwner(
     .where(sql`lower(${user.email}) = lower(${email})`);
   const row = rows[0];
   if (!row) return undefined;
-  return row.id === actor.staffId ? 'self' : 'taken';
+  return row.id === changingStaffId ? 'self' : 'taken';
 }
 
 /** Records that the actor asked for an email-change link. Never the addresses. */
@@ -184,6 +186,26 @@ export async function recordEmailChangeRequested({ tx, actor }: ActorTx): Promis
   });
 }
 
+/** Records that an Admin asked for a link to a Member's new address (#147). Never the addresses. */
+export async function recordAdminEmailChangeRequested(
+  tx: Tx,
+  input: { adminId: string; staffId: string },
+): Promise<void> {
+  await tx.insert(auditEvent).values({
+    actorId: input.adminId,
+    kind: 'admin_email_change_requested',
+    targetStaffId: input.staffId,
+  });
+}
+
+/**
+ * Takes the staff-management lock for the rest of the transaction: role changes,
+ * Deactivating, reactivating and opening an Admin's email-change link wait for each other.
+ */
+export async function lockStaffManagement(tx: Tx): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('ping.staff_management'))`);
+}
+
 /**
  * Takes the staff-management lock for the rest of the transaction, then reads who is an
  * active Admin. Changing a role, Deactivating and reactivating all take it first, so they
@@ -191,7 +213,7 @@ export async function recordEmailChangeRequested({ tx, actor }: ActorTx): Promis
  * none, and two Deactivations never race on one Channel's Channel admins.
  */
 export async function lockAndReadActiveAdmins({ tx }: ActorTx): Promise<string[]> {
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('ping.staff_management'))`);
+  await lockStaffManagement(tx);
   const rows = await tx
     .select({ id: staffMember.id })
     .from(staffMember)

@@ -153,6 +153,7 @@ Ping, Saved and mute rows belong to one Staff member, and `ping_app` can only to
 - `id`, `created_at`, `actor_id` (null for system actions and failed sign-ins), `kind`, and target columns: `target_staff_id`, and `channel_id` for Channel membership changes (joining, leaving, adding and removing members, appointing and removing Channel admins) and for a Channel turning Private.
 - `reason` on `sign_in_failed`: `password` or `code` (the One-time password). `trusted_device` is true on a `sign_in_succeeded` that skipped the One-time password on a Trusted device. With One-time passwords on, `sign_in_succeeded` is recorded only after the One-time password. `pnpm staff:change-email` records `email_changed` with no actor.
 - Never holds message bodies or email addresses. A failed sign-in records the matched Staff member's ID when there is one, and the request IP.
+- An Admin changing a Member's email records `admin_email_change_requested` when the link is sent and `admin_changed_email` when it's opened, with the Admin as `actor_id` and the Member as `target_staff_id`.
 - Kept for one year; a sweeper deletes older rows.
 
 ## The clean-up routine

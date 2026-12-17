@@ -23,7 +23,7 @@ Terms used below:
 | Invite, Resend, Cancel an invite | Admin |
 | Change a Staff member's role | Admin (not the last active Admin demoting themself) |
 | Change own email | Anyone, for themself, confirmed through a link sent to the new address |
-| Change someone else's email | Nobody |
+| Change someone else's email | Admin, for an active Member only, confirmed through a link sent to the new address ([#147](https://github.com/Patchalv/ping/issues/147)). Never another Admin, a Deactivated Staff member or an Invited one |
 | Deactivate, reactivate | Admin (not the last active Admin Deactivating themself) |
 | Change own display name | Anyone, for themself |
 | See Invited Staff members | Admin |

@@ -1,6 +1,6 @@
 // The auth module's queries. Each takes a transaction from withStaffTx or
 // withAnonymousTx, except the user lookup, which reads Better Auth's own table.
-import { and, eq, like, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, like, ne, sql } from 'drizzle-orm';
 import { type Database, schema, type Tx } from '../db';
 import type { Actor } from '../permissions/actor';
 
@@ -46,6 +46,52 @@ export async function isActiveStaff(tx: Tx, staffId: string): Promise<boolean> {
   return Boolean(row?.joinedAt && !row.deactivatedAt);
 }
 
+/**
+ * An active Staff member's role and name, or undefined when they haven't joined, are
+ * Deactivated, or the policy hides them.
+ */
+export async function findActiveStaff(
+  tx: Tx,
+  staffId: string,
+): Promise<{ role: Actor['role']; name: string } | undefined> {
+  const rows = await tx
+    .select({ role: staffMember.role, name: user.name })
+    .from(staffMember)
+    .innerJoin(user, eq(user.id, staffMember.id))
+    .where(
+      and(
+        eq(staffMember.id, staffId),
+        isNotNull(staffMember.joinedAt),
+        isNull(staffMember.deactivatedAt),
+      ),
+    );
+  return rows[0];
+}
+
+/** Every active Admin but one, with the address to tell them at. */
+export async function listOtherActiveAdmins(
+  tx: Tx,
+  exceptStaffId: string,
+): Promise<{ email: string }[]> {
+  return tx
+    .select({ email: user.email })
+    .from(staffMember)
+    .innerJoin(user, eq(user.id, staffMember.id))
+    .where(
+      and(
+        eq(staffMember.role, 'admin'),
+        isNotNull(staffMember.joinedAt),
+        isNull(staffMember.deactivatedAt),
+        ne(staffMember.id, exceptStaffId),
+      ),
+    );
+}
+
+/** Signs a Staff member out everywhere. */
+export async function deleteSessions(tx: Tx, staffId: string): Promise<void> {
+  await tx.delete(session).where(eq(session.userId, staffId));
+}
+
 export async function insertAuditEvent(
   tx: Tx,
   event: typeof auditEvent.$inferInsert,
@@ -77,6 +123,18 @@ export async function recordEmailChangeToken(
       expiresAt: input.expiresAt,
     });
   });
+}
+
+/** The Staff member a waiting email-change link is for, without using it up. */
+export async function findEmailChangeToken(
+  authDb: Database['authDb'],
+  tokenHash: string,
+): Promise<{ staffId: string } | undefined> {
+  const rows = await authDb
+    .select({ staffId: verification.value })
+    .from(verification)
+    .where(eq(verification.identifier, emailChangeIdentifier(tokenHash)));
+  return rows[0];
 }
 
 /**
