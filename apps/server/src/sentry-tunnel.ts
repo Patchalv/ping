@@ -5,19 +5,27 @@
 // never from the request.
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { HTTPException } from 'hono/http-exception';
 import { clientIp } from './auth/client-ip';
 import type { SentrySettings } from './config';
-import { NotFoundError, ServiceUnavailableError, ValidationError } from './lib/errors';
+import {
+  NotFoundError,
+  PayloadTooLargeError,
+  ServiceUnavailableError,
+  ValidationError,
+} from './lib/errors';
 import { rateLimit } from './lib/rate-limit';
 
 /** How the tunnel reaches Sentry. Production uses fetch; tests pass a fake. */
 export type ForwardToSentry = (url: string, init: RequestInit) => Promise<Response>;
 
+/** A DSN's project ID: the last segment of its path (`https://<key>@<host>/<project ID>`). */
+function projectId(dsn: URL): string | undefined {
+  return dsn.pathname.split('/').filter(Boolean).pop();
+}
+
 /** Where a DSN's envelopes go: `https://<host>/api/<project ID>/envelope/`. */
 function envelopeUrl(dsn: URL): string {
-  const projectId = dsn.pathname.split('/').pop();
-  return `https://${dsn.host}/api/${projectId}/envelope/`;
+  return `https://${dsn.host}/api/${projectId(dsn)}/envelope/`;
 }
 
 const NEWLINE = 0x0a;
@@ -60,7 +68,8 @@ function envelopeDsn(body: Uint8Array): URL {
 
 /** Two DSNs name the same Sentry project: the same host and project ID. */
 function sameProject(a: URL, b: URL): boolean {
-  return a.host === b.host && a.pathname === b.pathname;
+  const id = projectId(a);
+  return id !== undefined && a.host === b.host && id === projectId(b);
 }
 
 export function sentryTunnelRoutes({
@@ -78,7 +87,7 @@ export function sentryTunnelRoutes({
     bodyLimit({
       maxSize: MAX_ENVELOPE_BYTES,
       onError: () => {
-        throw new HTTPException(413, { message: 'Keep the envelope to 1 MiB or less.' });
+        throw new PayloadTooLargeError('Keep the envelope to 1 MiB or less.');
       },
     }),
     async (c) => {

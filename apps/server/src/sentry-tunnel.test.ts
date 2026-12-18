@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createApp } from './app';
 import { createAuth } from './auth';
+import type { SentrySettings } from './config';
 import { createDatabase } from './db';
 import { offlineAuthEmailServices, offlineInviteServices } from './test/test-app';
 
@@ -25,7 +26,7 @@ type Forwarded = { url: string; init: RequestInit };
 
 /** The app with a fake in place of Sentry's ingest, recording every forward. */
 function tunnelApp(
-  options: { sentry?: typeof sentry; upstream?: () => Promise<Response> } = { sentry },
+  options: { sentry?: SentrySettings; upstream?: () => Promise<Response> } = { sentry },
 ) {
   const forwarded: Forwarded[] = [];
   const reported: unknown[] = [];
@@ -172,6 +173,9 @@ describe('POST /api/monitoring (the Sentry tunnel)', () => {
     const res = await app.request('/api/monitoring', post(body));
 
     expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({
+      error: { code: 'too_large', message: 'Keep the envelope to 1 MiB or less.' },
+    });
     expect(forwarded).toHaveLength(0);
   });
 
@@ -186,5 +190,14 @@ describe('POST /api/monitoring (the Sentry tunnel)', () => {
     for (let sent = 0; sent < 120; sent += 1) expect((await fromOneIp()).status).toBe(200);
     expect((await fromOneIp()).status).toBe(429);
     expect(forwarded).toHaveLength(120);
+  });
+
+  it('matches on the project ID, so a configured DSN with a trailing slash still forwards', async () => {
+    const { app, forwarded } = tunnelApp({ sentry: { ...sentry, dsn: `${sentry.dsn}/` } });
+
+    const res = await app.request('/api/monitoring', post(envelope({ dsn: sentry.dsn })));
+
+    expect(res.status).toBe(200);
+    expect(forwarded[0]?.url).toBe('https://o42.ingest.de.sentry.io/api/7/envelope/');
   });
 });
