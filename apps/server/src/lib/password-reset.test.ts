@@ -5,12 +5,12 @@ describe('resetEmail', () => {
   const mail = resetEmail({
     to: 'rosa@example.com',
     name: 'Rosa <b>Ferrer</b>',
-    appUrl: 'https://staging.ping.bypatrick.app/',
+    appUrl: 'https://staging.ping.sparklanguages.com/',
     token: 'tok_123',
   });
 
   it('links to the set-password page with the token in the fragment, never the path', () => {
-    const link = 'https://staging.ping.bypatrick.app/reset-password#token=tok_123';
+    const link = 'https://staging.ping.sparklanguages.com/reset-password#token=tok_123';
     expect(mail.text).toContain(link);
     expect(mail.html).toContain(`href="${link}"`);
   });

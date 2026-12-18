@@ -34,12 +34,12 @@ describe('inviteEmail', () => {
   const mail = inviteEmail({
     to: 'rosa@example.com',
     name: 'Rosa <b>Ferrer</b>',
-    appUrl: 'https://staging.ping.bypatrick.app',
+    appUrl: 'https://staging.ping.sparklanguages.com',
     token: 'tok_123',
   });
 
   it('links to the set-password page with the token in the fragment, never the path', () => {
-    const link = 'https://staging.ping.bypatrick.app/accept-invite#token=tok_123';
+    const link = 'https://staging.ping.sparklanguages.com/accept-invite#token=tok_123';
     expect(mail.text).toContain(link);
     expect(mail.html).toContain(`href="${link}"`);
   });

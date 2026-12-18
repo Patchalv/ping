@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 20
     environment:
       name: production
-      url: https://ping.bypatrick.app
+      url: https://ping.sparklanguages.com
     steps:
       - uses: actions/checkout@v7.0.1
         with:

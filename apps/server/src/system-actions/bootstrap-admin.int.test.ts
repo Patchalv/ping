@@ -29,7 +29,7 @@ afterEach(async () => {
 
 const run = (input: { name: string; email: string }) =>
   bootstrapAdmin(
-    { systemActions, mailer: fakeMailer(mailbox), appUrl: 'https://ping.bypatrick.app' },
+    { systemActions, mailer: fakeMailer(mailbox), appUrl: 'https://ping.sparklanguages.com' },
     input,
   );
 
@@ -61,7 +61,7 @@ describe('bootstrapAdmin', () => {
     expect(rows.audit).toEqual([
       { kind: 'staff_invited', actor_id: null, target_staff_id: result.staffId },
     ]);
-    expect(mailbox.sent[0]?.text).toContain('https://ping.bypatrick.app/accept-invite#token=');
+    expect(mailbox.sent[0]?.text).toContain('https://ping.sparklanguages.com/accept-invite#token=');
   });
 
   it('refuses while an Invited Admin exists', async () => {
@@ -104,7 +104,7 @@ describe('bootstrapAdmin', () => {
       {
         systemActions,
         mailer: fakeMailer(mailbox, { environment: 'staging', allowlist: [] }),
-        appUrl: 'https://staging.ping.bypatrick.app',
+        appUrl: 'https://staging.ping.sparklanguages.com',
       },
       { name: 'Patrick', email: 'patrick@example.com' },
     );
@@ -113,7 +113,9 @@ describe('bootstrapAdmin', () => {
       emailSent: false,
       reissued: false,
       error: undefined,
-      link: expect.stringMatching(/^https:\/\/staging\.ping\.bypatrick\.app\/accept-invite#token=/),
+      link: expect.stringMatching(
+        /^https:\/\/staging\.ping\.sparklanguages\.com\/accept-invite#token=/,
+      ),
     });
     expect(mailbox.sent).toEqual([]);
   });
@@ -144,7 +146,7 @@ describe('bootstrapAdmin', () => {
       reissued: false,
       error: expect.any(Error),
       link: expect.stringMatching(
-        /^https:\/\/ping\.bypatrick\.app\/accept-invite#token=[\w-]{43}$/,
+        /^https:\/\/ping\.sparklanguages\.com\/accept-invite#token=[\w-]{43}$/,
       ),
     });
     const failed = await owner((query) =>

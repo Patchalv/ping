@@ -12,14 +12,14 @@ const R = '0a0a0a0a-1111-4222-8333-444455556666';
 
 describe('parseThreadReference', () => {
   it.each([
-    ['a link', `https://ping.bypatrick.app/channels/${C}/threads/${T}`],
+    ['a link', `https://ping.sparklanguages.com/channels/${C}/threads/${T}`],
     [
       'a link with ?response',
-      `https://ping.bypatrick.app/channels/${C}/threads/${T}?response=${R}`,
+      `https://ping.sparklanguages.com/channels/${C}/threads/${T}?response=${R}`,
     ],
-    ['a link with a trailing slash', `https://ping.bypatrick.app/channels/${C}/threads/${T}/`],
-    ['a link with whitespace', `  https://ping.bypatrick.app/channels/${C}/threads/${T}  `],
-    ['a staging link', `https://staging.ping.bypatrick.app/channels/${C}/threads/${T}`],
+    ['a link with a trailing slash', `https://ping.sparklanguages.com/channels/${C}/threads/${T}/`],
+    ['a link with whitespace', `  https://ping.sparklanguages.com/channels/${C}/threads/${T}  `],
+    ['a staging link', `https://staging.ping.sparklanguages.com/channels/${C}/threads/${T}`],
     ['a bare uuid', T],
   ])('returns the Thread id from %s', (_name, input) => {
     expect(parseThreadReference(input)).toBe(T);
@@ -27,8 +27,8 @@ describe('parseThreadReference', () => {
 
   it.each([
     'hello',
-    `https://ping.bypatrick.app/channels/${C}`,
-    `https://ping.bypatrick.app/channels/${C}/threads/abc`,
+    `https://ping.sparklanguages.com/channels/${C}`,
+    `https://ping.sparklanguages.com/channels/${C}/threads/abc`,
   ])('rejects %s', (input) => {
     expect(() => parseThreadReference(input)).toThrow(`Not a Thread link or id: ${input}`);
   });

@@ -1,4 +1,4 @@
-# Prod (platform.md › Environments and domains): https://ping.bypatrick.app
+# Prod (platform.md › Environments and domains): https://ping.sparklanguages.com
 # One shared-cpu-1x Machine in fra with 256 MB, always on. Deploy with --ha=false, so Fly
 # never adds a second Machine: live updates and the auth rate limiter live in memory, so
 # Ping must run exactly one instance.
@@ -20,7 +20,7 @@ swap_size_mb = 512
 [env]
   NODE_ENV = "production"
   PORT = "8080"
-  BETTER_AUTH_URL = "https://ping.bypatrick.app"
+  BETTER_AUTH_URL = "https://ping.sparklanguages.com"
   SENTRY_ENVIRONMENT = "production"
   PING_ENVIRONMENT = "production"
   # One-time passwords at sign-in (ADR 0010). Set to "off" here for the kill switch. Set here,

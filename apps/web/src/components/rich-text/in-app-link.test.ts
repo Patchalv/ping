@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { inAppPath } from './in-app-link';
 
-const origin = 'https://ping.bypatrick.app';
+const origin = 'https://ping.sparklanguages.com';
 const thread =
   '/channels/8e62f32f-d3b7-4f4d-86bd-b26c496b26b5/threads/3e07f4c5-0c72-4a1a-89e3-e2478c0cd34c';
 /** Every path is a known route, so these tests check the origin rule alone. */
@@ -15,13 +15,15 @@ describe('inAppPath', () => {
   });
 
   it('leaves a link to another host alone', () => {
-    expect(inAppPath(`https://staging.ping.bypatrick.app${thread}`, origin, anyPath)).toBeNull();
+    expect(
+      inAppPath(`https://staging.ping.sparklanguages.com${thread}`, origin, anyPath),
+    ).toBeNull();
     expect(inAppPath('https://example.com/channels', origin, anyPath)).toBeNull();
   });
 
   it('leaves the same host on another scheme or port alone', () => {
-    expect(inAppPath(`http://ping.bypatrick.app${thread}`, origin, anyPath)).toBeNull();
-    expect(inAppPath(`https://ping.bypatrick.app:8443${thread}`, origin, anyPath)).toBeNull();
+    expect(inAppPath(`http://ping.sparklanguages.com${thread}`, origin, anyPath)).toBeNull();
+    expect(inAppPath(`https://ping.sparklanguages.com:8443${thread}`, origin, anyPath)).toBeNull();
   });
 
   it('leaves a mailto link alone', () => {
