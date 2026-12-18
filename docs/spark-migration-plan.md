@@ -21,7 +21,7 @@ The spec lists "handing accounts and infrastructure over to Spark" as out of sco
 
 | What | Where it is now | Tied to Patrick by |
 | --- | --- | --- |
-| Code, issues, PRs, CI | GitHub, **public**, on Patrick's user account (`Patchalv`) until Phase 4 moved it to `sparklanguages/ping`. Environments `staging` and `production`, `master` ruleset. | Repo owner. Its URL appeared in CLAUDE.md, `.github/rulesets/README.md`, the docs' issue links, code comments (`#118`) and Claude's memory. |
+| Code, issues, PRs, CI | GitHub `sparklanguages/ping`, moved from Patrick's user account (`Patchalv`) in Phase 4, still **public**. Environments `staging` and `production`, `master` ruleset. | Repo owner until the transfer. Its URL was in CLAUDE.md, `.github/rulesets/README.md`, the docs' issue links, two code comments and migration 0020 (which keeps the old name, as migrations on `master` don't change), and Claude's memory. |
 | Planning board | GitHub Project 5 "Ping Kanban", including the "Client requests" view | A user-owned project. It does not move when the repo moves. |
 | GitHub apps | Renovate (dependency PRs), the Claude GitHub app (Auto-fix and reviews) | Installed on Patrick's account |
 | Database | Neon project `ping` (`icy-brook-62019204`), Frankfurt, Postgres 18, free plan. `production` is the root branch, `staging` its child. | Patrick's personal Neon org, next to 5 unrelated projects |
