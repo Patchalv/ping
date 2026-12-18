@@ -158,11 +158,11 @@ For each vendor:
 ### Better Stack
 - [x] Create the account now under Spark, so that #53 builds on it directly (2026-12-18). No monitors or integrations yet.
 
-## Phase 3: code and docs (Claude sessions, one issue each)
+## Phase 3: code and docs (Claude sessions, one issue each) — closed 2026-12-18
 
 Filed as issues on 2026-12-18, each to get its own worktree and PR, as CLAUDE.md asks. None of them changes behaviour on the current hosts until it's deployed with the new values.
 
-**Status (2026-12-18):** items 1–4 are done. Item 5's PR 3a is merged and PR 3b waits as a draft for the cutover. Item 6 is done except the repo name, which waits for Phase 4.
+**Closed (2026-12-18).** Items 1–4 are done, PR 3a is merged and the docs are updated. Two pieces are carried forward, and their issues stay open until then: PR 3b ([#170](https://github.com/Patchalv/ping/pull/170), issue #167) is merged in Phase 6, and the repo name in the docs (#168) changes after Phase 4.
 
 1. **Sign-in codes by email ([#129](https://github.com/Patchalv/ping/issues/129)).** Doug chose email codes, because Staff use `@sparklanguages.com` or free Gmail addresses (2026-12-14). Ship the code before the move. The plan said to **switch it on 3–5 days after cutover**, once real invite and reset emails from the new sender had arrived (review #1). It was switched on in prod before the move instead (2026-12-17), so Phase 6 step 6 checks that One-time password emails from the new sender arrive. Add to its acceptance criteria:
    - the command-line reset in its proposal works, and is tested on the new prod before cutover;
@@ -194,6 +194,7 @@ Filed as issues on 2026-12-18, each to get its own worktree and PR, as CLAUDE.md
 - [ ] Install Renovate and the Claude GitHub app on the organisation, for this repo only.
 - [ ] Copy Project 5 to the organisation (`gh project copy 5 --source-owner Patchalv --target-owner sparklanguages` copies the fields and views, not the items), add the open issues to it, and recreate the "Client requests" view. Then close the old project.
 - [ ] Locally: `git remote set-url origin https://github.com/sparklanguages/ping.git`, in every worktree.
+- [ ] Finish [#168](https://github.com/Patchalv/ping/issues/168): the repo name `sparklanguages/ping` in CLAUDE.md, `docs/agents/issue-tracker.md` and `.github/rulesets/README.md` (carried over from Phase 3). That closes #168.
 
 ## Phase 5: move staging onto Spark's services, then prepare prod (Patrick, with Claude, about half a day)
 
