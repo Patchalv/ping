@@ -303,7 +303,11 @@ Every deploy uploads the SPA's and the server's source maps to Sentry from the i
   ```
 
 - Open both events in Sentry. Each shows the commit as its release, and its stack shows file names from `apps/web/src` or `apps/server/src`, not `assets/index-….js` or `dist/db/cli/bootstrap-admin.js`.
-- `curl -s -o /dev/null -w '%{http_code}\n' https://staging.ping.sparklanguages.com/assets/index.js.map` prints `404`.
+- The map of the SPA's real bundle answers 404. This prints `404`:
+
+  ```bash
+  site=https://staging.ping.sparklanguages.com; curl -s -o /dev/null -w '%{http_code}\n' "$site$(curl -s "$site/" | grep -o '/assets/index-[^"]*\.js' | head -1).map"
+  ```
 
 If an upload fails, the deploy fails at the image build, before anything changes on Fly. A `401` means the token is wrong or revoked: rotate it.
 

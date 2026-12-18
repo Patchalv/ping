@@ -1,5 +1,6 @@
 // The SPA's Sentry. The server puts the DSN, environment and release in index.html as meta
-// tags at runtime, so one build serves staging and prod, and both report the same release. No meta tags (local dev, tests): no Sentry.
+// tags at runtime, so one build serves staging and prod, and the SPA reports the server's
+// release. No meta tags (local dev, tests): no Sentry.
 // Envelopes go to Ping's own origin, which tracking protection and ad blockers leave alone,
 // and the server forwards them to Sentry (apps/server/src/sentry-tunnel.ts).
 import { SENTRY_DATA_COLLECTION, scrubSentryBreadcrumb, scrubSentryEvent } from '@ping/shared';

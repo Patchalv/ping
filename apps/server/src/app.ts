@@ -80,9 +80,9 @@ function escapeAttribute(value: string): string {
 
 /**
  * index.html with what it learns at runtime, so one image serves staging and prod: the
- * Sentry settings (with the deployed release) as meta tags (an inline script would break the CSP), and on staging a
- * "(Staging)" title and a ping-environment meta tag the SPA reads for its label, and the
- * former origins whose links open in place.
+ * Sentry settings and the deployed release as meta tags (an inline script would break the
+ * CSP), and on staging a "(Staging)" title and a ping-environment meta tag the SPA reads
+ * for its label, and the former origins whose links open in place.
  */
 function withRuntimeHead(
   indexHtml: string,
