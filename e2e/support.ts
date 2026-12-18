@@ -43,10 +43,10 @@ export async function signInHere(page: Page, email: string): Promise<void> {
  * runs across every project, repeat and spec file in the worker, and a retry gets a new
  * worker index, so no two contexts share Better Auth's sign-in rate-limit bucket.
  */
-let nextSecondIp = 0;
+let nextOtherStaffIp = 0;
 export async function signedInAs(browser: Browser, email: string): Promise<Page> {
   const block = test.info().workerIndex % 250;
-  const octet = (nextSecondIp++ % 250) + 1;
+  const octet = (nextOtherStaffIp++ % 250) + 1;
   const context = await browser.newContext({
     extraHTTPHeaders: { 'fly-client-ip': `10.3.${block}.${octet}` },
   });
