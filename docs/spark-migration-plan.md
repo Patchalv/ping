@@ -193,7 +193,7 @@ Filed as issues on 2026-12-18, each to get its own worktree and PR, as CLAUDE.md
 - [ ] Check that the `staging` and `production` environments, their **Selected branches: `master`** rule and the `master` ruleset all came across. Reapply the ruleset with the command in `.github/rulesets/README.md` if not.
 - [ ] Install Renovate and the Claude GitHub app on the organisation, for this repo only.
 - [ ] Copy Project 5 to the organisation (`gh project copy 5 --source-owner Patchalv --target-owner sparklanguages` copies the fields and views, not the items), add the open issues to it, and recreate the "Client requests" view. Then close the old project.
-- [ ] Locally: `git remote set-url origin https://github.com/sparklanguages/ping.git`, in every worktree.
+- [x] Locally: `git remote set-url origin https://github.com/sparklanguages/ping.git`, in every worktree. Done 2026-12-18; worktrees share the main checkout's config, so one command covered them all.
 - [ ] Finish [#168](https://github.com/Patchalv/ping/issues/168): the repo name `sparklanguages/ping` in CLAUDE.md, `docs/agents/issue-tracker.md` and `.github/rulesets/README.md` (carried over from Phase 3). That closes #168.
 
 ## Phase 5: move staging onto Spark's services, then prepare prod (Patrick, with Claude, about half a day)
