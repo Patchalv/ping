@@ -27,6 +27,7 @@ import { setLiveErrorReporter } from './lib/sse/publish';
 import { liveRoutes } from './lib/sse/routes';
 import type { Storage } from './lib/storage/storage';
 import { noStoreOnApi, securityHeaders } from './security-headers';
+import { type ForwardToSentry, sentryTunnelRoutes } from './sentry-tunnel';
 import type { SystemActions } from './system-actions';
 
 /** The request an unhandled error came from: its route, never its data. */
@@ -56,8 +57,10 @@ type AppOptions = {
   formerOrigins?: string[];
   /** Which deployment this is. On staging the SPA's title and top bar say so. */
   environment?: PingEnvironment;
-  /** When set, the SPA reports to Sentry, and the CSP allows Sentry's ingest origin. */
+  /** When set, the SPA reports to Sentry, through the tunnel at POST /api/monitoring. */
   sentry?: SentrySettings;
+  /** How the tunnel reaches Sentry's ingest. Defaults to fetch; tests pass a fake. */
+  forwardToSentry?: ForwardToSentry;
   /** Called with every unhandled error (Sentry, in production). */
   captureError?: (error: unknown, route: ErrorRoute) => void;
   /**
@@ -123,7 +126,7 @@ export function createApp(options: AppOptions) {
   const app = new Hono()
     .use(
       '/*',
-      securityHeaders({ sentryDsn: options.sentry?.dsn, storageOrigin: options.storage?.origin }),
+      securityHeaders({ storageOrigin: options.storage?.origin }),
       csrf({ origin: options.trustedOrigins }),
       noStoreOnApi,
     )
@@ -146,6 +149,7 @@ export function createApp(options: AppOptions) {
     .route('/api/channels/:channelId/attachments', addAttachmentRoutes(options))
     .route('/api/attachments', attachmentRoutes(options))
     .route('/api/live', liveRoutes(options))
+    .route('/api/monitoring', sentryTunnelRoutes(options))
     .route(
       '/api/staff',
       staffRoutes({

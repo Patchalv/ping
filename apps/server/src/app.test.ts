@@ -136,11 +136,11 @@ describe('security headers', () => {
     expect(res.headers.get('strict-transport-security')).toContain('max-age=');
   });
 
-  it('allows Sentry as the only third-party origin', async () => {
+  it('keeps connections same-origin with Sentry on: the SPA reports through the tunnel', async () => {
     const res = await createApp({ auth, database, trustedOrigins, invites, sentry }).request(
       '/healthz',
     );
-    expect(csp(res).get('connect-src')).toBe("'self' https://o42.ingest.de.sentry.io");
+    expect(csp(res).get('connect-src')).toBe("'self'");
     expect(csp(res).get('script-src')).toBe("'self'");
   });
 
@@ -178,7 +178,7 @@ describe('security headers', () => {
       webDistDir: builtSpa(),
     }).request('/channels/123');
     expect(csp(res).get('default-src')).toBe("'self'");
-    expect(csp(res).get('connect-src')).toBe("'self' https://o42.ingest.de.sentry.io");
+    expect(csp(res).get('connect-src')).toBe("'self'");
   });
 });
 

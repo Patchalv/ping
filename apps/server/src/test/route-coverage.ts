@@ -27,6 +27,11 @@ const ROUTE_ALLOWLIST: readonly string[] = [
   // features/staff/profile-routes.int.test.ts, with expired, used, replaced and unknown
   // tokens, a Deactivated person's link, and someone else signed in.
   'POST /api/email-change/confirm',
+  // The Sentry tunnel (#175): the SPA's error envelopes, forwarded to Sentry. It must work
+  // signed out, so errors on the sign-in page arrive, and it reads no Ping data, so there's
+  // no actor to put in the matrix. sentry-tunnel.test.ts tests it directly: another
+  // project's DSN, Sentry off, the body cap and the rate limit.
+  'POST /api/monitoring',
 ];
 
 type RegisteredRoute = { method: string; path: string };

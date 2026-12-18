@@ -1,5 +1,7 @@
 // The SPA's Sentry. The server puts the DSN and environment in index.html as meta tags at
 // runtime, so one build serves staging and prod. No meta tags (local dev, tests): no Sentry.
+// Envelopes go to Ping's own origin, which tracking protection and ad blockers leave alone,
+// and the server forwards them to Sentry (apps/server/src/sentry-tunnel.ts).
 import { SENTRY_DATA_COLLECTION, scrubSentryBreadcrumb, scrubSentryEvent } from '@ping/shared';
 import * as Sentry from '@sentry/browser';
 import { meta } from './meta';
@@ -11,6 +13,7 @@ export function initSentry(): void {
   Sentry.init({
     dsn,
     environment,
+    tunnel: '/api/monitoring',
     dataCollection: SENTRY_DATA_COLLECTION,
     beforeSend: (event) => scrubSentryEvent(event),
     beforeBreadcrumb: scrubSentryBreadcrumb,
