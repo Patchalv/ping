@@ -47,7 +47,7 @@ export function MembersTab({ channel }: { channel: ChannelView }) {
   return (
     <section className="px-4 pt-3 pb-20 md:px-5" aria-label="Members">
       {members.isPending ? (
-        <LoadingRegion label="Loading members">
+        <LoadingRegion label="Loading Channel members">
           <MembersSkeleton />
         </LoadingRegion>
       ) : members.isError ? (

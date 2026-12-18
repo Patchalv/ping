@@ -42,7 +42,7 @@ export function BrowseChannelsPage() {
       </section>
       <section className="px-4 pt-3 pb-20 md:px-5">
         {channels.isPending ? (
-          <LoadingRegion label="Loading channels">
+          <LoadingRegion label="Loading Channels">
             <TableSkeleton>
               {BROWSE_ROW_WIDTHS.map(([name, detail]) => (
                 <TableRowSkeleton key={name}>
