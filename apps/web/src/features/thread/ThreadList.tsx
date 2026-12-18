@@ -8,6 +8,7 @@ import { CheckIcon, CircleCheckIcon, HashIcon } from 'lucide-react';
 import { AttachmentSummary } from '#/components/attachments/AttachmentList';
 import { Badge } from '#/components/ui/badge';
 import { Button } from '#/components/ui/button';
+import { ThreadCardsSkeleton } from '#/components/ViewSkeletons';
 import { cn } from '#/lib/utils';
 import { useMarkRead, useThreads } from './api';
 import { Byline } from './Byline';
@@ -30,7 +31,7 @@ export function ThreadList({
 }) {
   const threads = useThreads(channelId, view);
   if (threads.isPending) {
-    return <p className="px-6 py-10 text-center text-muted-foreground">Loading…</p>;
+    return <ThreadCardsSkeleton label="Loading Threads" />;
   }
   if (threads.isError) {
     return (

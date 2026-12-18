@@ -2,6 +2,13 @@ import type { BrowseChannel } from '@ping/shared';
 import { Link } from '@tanstack/react-router';
 import { CheckIcon, ChevronLeftIcon, HashIcon } from 'lucide-react';
 import { Button } from '#/components/ui/button';
+import {
+  ButtonSkeleton,
+  LoadingRegion,
+  SkeletonLine,
+  TableRowSkeleton,
+  TableSkeleton,
+} from '#/components/ViewSkeletons';
 import { FormError } from '../../components/FormError';
 import { useBrowseChannels, useJoinChannel } from './api';
 
@@ -35,7 +42,19 @@ export function BrowseChannelsPage() {
       </section>
       <section className="px-4 pt-3 pb-20 md:px-5">
         {channels.isPending ? (
-          <p className="py-10 text-center text-muted-foreground">Loading…</p>
+          <LoadingRegion label="Loading channels">
+            <TableSkeleton>
+              {BROWSE_ROW_WIDTHS.map(([name, detail]) => (
+                <TableRowSkeleton key={name}>
+                  <div className="grid min-w-0 flex-1">
+                    <SkeletonLine className="text-base" width={name} />
+                    <SkeletonLine className="text-small" width={detail} />
+                  </div>
+                  <ButtonSkeleton width="w-20" />
+                </TableRowSkeleton>
+              ))}
+            </TableSkeleton>
+          </LoadingRegion>
         ) : channels.isError ? (
           <p className="py-10 text-center text-destructive" role="alert">
             {channels.error.message}
@@ -55,6 +74,15 @@ export function BrowseChannelsPage() {
     </>
   );
 }
+
+/** The name and member-count widths of the rows shown while the Channels load. */
+const BROWSE_ROW_WIDTHS = [
+  ['w-32', 'w-56'],
+  ['w-24', 'w-40'],
+  ['w-40', 'w-64'],
+  ['w-28', 'w-20'],
+  ['w-36', 'w-48'],
+] as const;
 
 function BrowseRow({ channel }: { channel: BrowseChannel }) {
   const join = useJoinChannel();

@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { RichTextView } from '#/components/rich-text/RichTextView';
 import { SidePanel } from '#/components/SidePanel';
 import { Button, buttonVariants } from '#/components/ui/button';
+import { ButtonSkeleton, ThreadPanelSkeleton } from '#/components/ViewSkeletons';
 import { formatPostedAt } from '#/lib/format-time';
 import { cn } from '#/lib/utils';
 import { FormError } from '../../components/FormError';
@@ -70,7 +71,15 @@ export function ThreadPanel({
         </Link>
         <span className="text-small font-semibold text-muted-foreground max-md:hidden">Thread</span>
         <div className="ml-auto flex items-center gap-2">
-          {thread.data ? <ThreadAttention thread={thread.data} /> : null}
+          {thread.data ? (
+            <ThreadAttention thread={thread.data} />
+          ) : thread.isPending ? (
+            // Save and Mute, so the header keeps its height when they arrive.
+            <div aria-hidden="true" className="flex items-center gap-2">
+              <ButtonSkeleton size="sm" width="w-20 max-md:w-8" />
+              <ButtonSkeleton size="sm" width="w-20 max-md:w-8" />
+            </div>
+          ) : null}
           {/* Acknowledge: opening the Thread never clears its Ping, so this does. */}
           {thread.data?.ping ? (
             <Button
@@ -117,7 +126,7 @@ export function ThreadPanel({
         <FormError className="mx-4 mt-2 md:mx-5">{setResolved.error.message}</FormError>
       ) : null}
       {thread.isPending ? (
-        <p className="py-10 text-center text-muted-foreground">Loading…</p>
+        <ThreadPanelSkeleton />
       ) : thread.isError ? (
         thread.error instanceof ApiError && thread.error.status === 404 ? (
           <NotFound

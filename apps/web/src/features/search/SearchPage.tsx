@@ -4,6 +4,7 @@ import type { SearchRouteSearch, SearchTab } from '@ping/shared';
 import { Link, useCanGoBack, useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import { XIcon } from 'lucide-react';
 import { Button } from '#/components/ui/button';
+import { LoadingRegion, SkeletonLine } from '#/components/ViewSkeletons';
 import { useChannelSearch, useThreadSearch } from './api';
 import { SearchChips } from './SearchChips';
 import { SearchField } from './SearchField';
@@ -11,6 +12,22 @@ import { ChannelResult, ThreadResult } from './SearchResults';
 
 /** How many Channels the All tab shows above the Threads. */
 const ALL_TAB_CHANNELS = 3;
+
+/** The name and description widths of the Channel results shown while they load. */
+const CHANNEL_RESULT_WIDTHS = [
+  ['w-32', 'w-3/4'],
+  ['w-24', 'w-1/2'],
+  ['w-40', 'w-2/3'],
+  ['w-28', 'w-3/5'],
+] as const;
+
+/** The title and snippet widths of the Thread results shown while they load. */
+const THREAD_RESULT_WIDTHS = [
+  ['w-2/3', 'w-11/12'],
+  ['w-1/2', 'w-3/4'],
+  ['w-3/5', 'w-5/6'],
+  ['w-2/5', 'w-2/3'],
+] as const;
 
 const TAB_LABEL: Record<SearchTab, string> = {
   all: 'All',
@@ -94,7 +111,24 @@ function Results({ search }: { search: SearchRouteSearch }) {
 function ChannelResults({ search }: { search: SearchRouteSearch }) {
   const onAllTab = search.tab === 'all';
   const channels = useChannelSearch(search.q);
-  if (channels.isPending) return <Loading />;
+  if (channels.isPending) {
+    return (
+      <LoadingRegion label="Loading Channels">
+        {onAllTab ? <SkeletonLine className="mb-2 text-small" width="w-16" /> : null}
+        <div className="grid gap-2">
+          {(onAllTab
+            ? CHANNEL_RESULT_WIDTHS.slice(0, ALL_TAB_CHANNELS)
+            : CHANNEL_RESULT_WIDTHS
+          ).map(([name, description]) => (
+            <div key={name} className="rounded-lg bg-card px-4 py-3">
+              <SkeletonLine className="text-base" width={name} />
+              <SkeletonLine className="mt-0.5 text-sm" width={description} />
+            </div>
+          ))}
+        </div>
+      </LoadingRegion>
+    );
+  }
   if (channels.isError) return <Failure message={channels.error.message} />;
   const all = channels.data.channels;
   // The All tab skips an empty Channels list: the Threads below say if nothing matched.
@@ -136,7 +170,23 @@ function ThreadResults({ search }: { search: SearchRouteSearch }) {
     from: search.from,
     status: search.status,
   });
-  if (threads.isPending) return <Loading />;
+  if (threads.isPending) {
+    return (
+      <LoadingRegion label="Loading Threads">
+        {search.tab === 'all' ? <SkeletonLine className="mb-2 text-small" width="w-16" /> : null}
+        <div className="grid gap-2">
+          {THREAD_RESULT_WIDTHS.map(([title, snippet]) => (
+            <div key={title} className="rounded-lg bg-card px-4 py-3">
+              <SkeletonLine className="mb-1 text-xs" width="w-20" />
+              <SkeletonLine className="text-base" width={title} />
+              <SkeletonLine className="mt-0.5 text-sm" width={snippet} />
+              <SkeletonLine className="mt-1.5 text-xs" width="w-40" />
+            </div>
+          ))}
+        </div>
+      </LoadingRegion>
+    );
+  }
   if (threads.isError) return <Failure message={threads.error.message} />;
   const rows = threads.data.pages.flatMap((page) => page.threads);
   if (rows.length === 0) {
@@ -181,10 +231,6 @@ function ThreadResults({ search }: { search: SearchRouteSearch }) {
 /** Whether a chip narrows the Threads. */
 function isFiltered(search: SearchRouteSearch) {
   return search.in !== undefined || search.from !== undefined || search.status !== 'all';
-}
-
-function Loading() {
-  return <p className="py-6 text-center text-muted-foreground">Loading…</p>;
 }
 
 function Failure({ message }: { message: string }) {

@@ -22,7 +22,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu';
+import { Skeleton } from '#/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '#/components/ui/tooltip';
+import {
+  AvatarSkeleton,
+  ButtonSkeleton,
+  LoadingRegion,
+  SkeletonLine,
+  TableRowSkeleton,
+  TableSkeleton,
+} from '#/components/ViewSkeletons';
 import { cn } from '#/lib/utils';
 import { FormError } from '../../components/FormError';
 import { StaffAvatar } from '../../components/StaffAvatar';
@@ -70,7 +79,11 @@ export function StaffMembersPage() {
             Channels
           </Link>
           <h1 className="min-w-0 truncate text-lg font-bold">Staff members</h1>
-          {staff.isSuccess ? (
+          {staff.isPending ? (
+            <div className="ml-auto" aria-hidden="true">
+              <ButtonSkeleton width="w-24" />
+            </div>
+          ) : staff.isSuccess ? (
             <Button className="ml-auto" onClick={() => setInviting(true)}>
               <UserPlusIcon aria-hidden="true" />
               Invite
@@ -80,7 +93,25 @@ export function StaffMembersPage() {
       </section>
       <section className="px-4 pt-3 pb-20 md:px-5">
         {staff.isPending ? (
-          <p className="py-10 text-center text-muted-foreground">Loading…</p>
+          <LoadingRegion label="Loading Staff members">
+            <TableSkeleton>
+              {STAFF_ROW_WIDTHS.map(([name, email]) => (
+                <TableRowSkeleton key={name}>
+                  <AvatarSkeleton />
+                  <div className="grid min-w-0 flex-1 basis-48">
+                    <SkeletonLine className="text-base" width={name} />
+                    <SkeletonLine className="text-small" width={email} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Skeleton className="h-5 w-16 rounded-full" />
+                  </div>
+                  <div className="max-md:w-full">
+                    <ButtonSkeleton size="sm" width="w-24" />
+                  </div>
+                </TableRowSkeleton>
+              ))}
+            </TableSkeleton>
+          </LoadingRegion>
         ) : staff.isError ? (
           <p className="py-10 text-center text-destructive" role="alert">
             {staff.error.message}
@@ -102,6 +133,15 @@ export function StaffMembersPage() {
     </>
   );
 }
+
+/** The name and email widths of the rows shown while the Staff members load. */
+const STAFF_ROW_WIDTHS = [
+  ['w-32', 'w-48'],
+  ['w-40', 'w-56'],
+  ['w-28', 'w-44'],
+  ['w-36', 'w-52'],
+  ['w-24', 'w-40'],
+] as const;
 
 function StaffRow({
   person,
