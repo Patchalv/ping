@@ -1,7 +1,8 @@
 name: CI
 
-# On master, deploy.yml calls this workflow before it deploys staging, so merges don't
-# run it twice.
+# Runs on every PR. A merge doesn't run it again: the master ruleset requires PRs to be up
+# to date with master, so the PR's run tested the tree that lands. deploy.yml calls it
+# only for a push to master that no passing PR run covers, such as an admin bypass.
 on:
   pull_request:
     branches: [master]

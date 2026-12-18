@@ -1,10 +1,12 @@
 # Rulesets
 
-`master.json` protects `master`: changes arrive through a pull request, the CI `check` job must pass, and force pushes and deletion are blocked. Repository admins can bypass it, for example for docs-only commits.
+`master.json` protects `master`: changes arrive through a pull request, the CI `check` job must pass on a branch that is up to date with `master`, and force pushes and deletion are blocked. Repository admins can bypass it, for example for docs-only commits.
+
+Up to date matters because a merge doesn't run the suites again. The PR's `check` run tested the exact tree that lands, and `deploy.yml` deploys staging without a second run. When `master` has moved on, GitHub asks for **Update branch** first, which reruns `check`. A push that no passing PR run covers, such as an admin bypass, makes `deploy.yml` run `ci.yml` before it deploys.
 
 The required check is the `check` job in `.github/workflows/ci.yml`. Rename one only together with the other.
 
-Apply it once the `check` job has run on `master`, so GitHub knows the check name:
+Apply it once the `check` job has run at least once, so GitHub knows the check name:
 
 ```bash
 gh api --method POST repos/Patchalv/ping/rulesets --input .github/rulesets/master.json
