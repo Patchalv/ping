@@ -11,12 +11,19 @@ import {
 import { type ReactNode, useState } from 'react';
 import { Badge } from '#/components/ui/badge';
 import { Button } from '#/components/ui/button';
+import {
+  ButtonSkeleton,
+  LoadingRegion,
+  SkeletonLine,
+  THREAD_CARD_WIDTHS,
+  ThreadCardSkeleton,
+} from '#/components/ViewSkeletons';
 import { FormError } from '../../components/FormError';
 import { NotFound } from '../../components/NotFound';
 import { ApiError } from '../../lib/api-client';
 import { useChannel, useJoinChannel, useMuteChannel } from './api';
 import { ChannelSettingsDialog } from './ChannelSettingsDialog';
-import { MembersTab } from './MembersTab';
+import { MembersSkeleton, MembersTab } from './MembersTab';
 
 type ChannelTab = 'threads' | 'members';
 
@@ -44,7 +51,14 @@ export function ChannelPage({
 }) {
   const channel = useChannel(channelId);
   if (channel.isPending) {
-    return <p className="px-6 py-10 text-center text-muted-foreground">Loading…</p>;
+    return (
+      <div className="flex h-full min-h-0">
+        <div className="min-w-0 flex-1 overflow-auto">
+          <ChannelSkeleton tab={tab} />
+        </div>
+        {panel}
+      </div>
+    );
   }
   if (channel.isError) {
     return channel.error instanceof ApiError && channel.error.status === 404 ? (
@@ -74,6 +88,58 @@ export function ChannelPage({
       </div>
       {panel}
     </div>
+  );
+}
+
+/**
+ * The Channel bar and the open tab's rows, drawn while the Channel loads. The feed's rows
+ * match ThreadList's own skeleton, so nothing moves when the Channel arrives and the feed
+ * starts loading.
+ */
+function ChannelSkeleton({ tab }: { tab: ChannelTab }) {
+  return (
+    <LoadingRegion label="Loading Channel">
+      <div className="border-b px-4 pt-2.5 md:px-5 md:pt-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
+          <div className="md:hidden">
+            <SkeletonLine className="text-sm" width="w-20" />
+          </div>
+          <SkeletonLine className="text-lg" width="w-40" />
+          <div className="ml-auto">
+            <SkeletonLine className="text-small" width="w-20" />
+          </div>
+          {/* + New Thread shows on the Threads tab only. */}
+          {tab === 'threads' ? <ButtonSkeleton width="w-32" /> : null}
+          <ButtonSkeleton width="w-20" />
+          <ButtonSkeleton width="w-24 max-md:w-10" />
+        </div>
+        <div className="mt-2 flex flex-wrap items-end justify-between gap-x-4">
+          <div className="flex gap-4 pb-2">
+            <SkeletonLine className="text-small" width="w-14" />
+            <SkeletonLine className="text-small" width="w-16" />
+          </div>
+          {tab === 'threads' ? (
+            // The Thread list controls: Status, Pings and Sort.
+            <div className="ml-auto flex flex-wrap gap-x-2 gap-y-1.5 py-2">
+              <ButtonSkeleton size="sm" width="w-32" />
+              <ButtonSkeleton size="sm" width="w-24" />
+              <ButtonSkeleton size="sm" width="w-64" />
+            </div>
+          ) : null}
+        </div>
+      </div>
+      <div className="px-4 pt-3 pb-20 md:px-5">
+        {tab === 'members' ? (
+          <MembersSkeleton />
+        ) : (
+          <div className="grid gap-2">
+            {THREAD_CARD_WIDTHS.map((widths) => (
+              <ThreadCardSkeleton key={widths.title} widths={widths} />
+            ))}
+          </div>
+        )}
+      </div>
+    </LoadingRegion>
   );
 }
 

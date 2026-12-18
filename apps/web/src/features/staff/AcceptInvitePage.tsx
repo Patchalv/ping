@@ -5,6 +5,8 @@ import { showServerIssues, useAppForm } from '#/components/form';
 import { buttonVariants } from '#/components/ui/button';
 import { Field, FieldLabel } from '#/components/ui/field';
 import { Input } from '#/components/ui/input';
+import { Skeleton } from '#/components/ui/skeleton';
+import { LoadingRegion, SkeletonLine } from '#/components/ViewSkeletons';
 import { AuthPage } from '../../components/AuthPage';
 import { FormError } from '../../components/FormError';
 import { OneTimePasswordStep, sendOneTimePassword } from '../../components/OneTimePasswordStep';
@@ -38,7 +40,7 @@ export function AcceptInvitePage({ token, onAccepted }: { token: string; onAccep
   return (
     <AuthPage>
       {invite.isPending ? (
-        <p className="text-muted-foreground">Checking your invite…</p>
+        <SetPasswordFormSkeleton />
       ) : invite.isError ? (
         <>
           <h1 className="text-xl font-bold">This invite can’t be used</h1>
@@ -130,5 +132,30 @@ function SetPasswordForm({
         </form.SubmitButton>
       </form.Form>
     </form.AppForm>
+  );
+}
+
+/** SetPasswordForm's shape, drawn while the invite is checked: Field's gaps and Input's height. */
+function SetPasswordFormSkeleton() {
+  return (
+    <LoadingRegion label="Checking your invite" className="grid gap-4">
+      <div className="grid gap-1">
+        <SkeletonLine className="text-xl" width="w-64" />
+        <SkeletonLine className="text-base" width="w-56" />
+      </div>
+      <div className="grid gap-3">
+        <SkeletonLine className="text-sm leading-snug" width="w-10" />
+        <Skeleton className="h-8 rounded-lg" />
+      </div>
+      <div className="grid gap-3">
+        <SkeletonLine className="text-sm leading-snug" width="w-16" />
+        <Skeleton className="h-8 rounded-lg" />
+        <div className="grid">
+          <SkeletonLine className="text-sm leading-normal" width="w-full" />
+          <SkeletonLine className="text-sm leading-normal" width="w-2/3" />
+        </div>
+      </div>
+      <Skeleton className="h-9 rounded-lg max-md:h-11" />
+    </LoadingRegion>
   );
 }

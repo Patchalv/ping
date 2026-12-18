@@ -21,6 +21,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu';
+import {
+  AvatarSkeleton,
+  ButtonSkeleton,
+  LoadingRegion,
+  SkeletonLine,
+  TableRowSkeleton,
+  TableSkeleton,
+} from '#/components/ViewSkeletons';
 import { cn } from '#/lib/utils';
 import { FormError } from '../../components/FormError';
 import { StaffAvatar } from '../../components/StaffAvatar';
@@ -39,7 +47,9 @@ export function MembersTab({ channel }: { channel: ChannelView }) {
   return (
     <section className="px-4 pt-3 pb-20 md:px-5" aria-label="Members">
       {members.isPending ? (
-        <p className="py-10 text-center text-muted-foreground">Loading…</p>
+        <LoadingRegion label="Loading Channel members">
+          <MembersSkeleton />
+        </LoadingRegion>
       ) : members.isError ? (
         <p className="py-10 text-center text-destructive" role="alert">
           {members.error.message}
@@ -71,6 +81,35 @@ export function MembersTab({ channel }: { channel: ChannelView }) {
       )}
       {adding ? <AddMembersDialog channel={channel} onClose={() => setAdding(false)} /> : null}
     </section>
+  );
+}
+
+const MEMBER_NAME_WIDTHS = ['w-32', 'w-40', 'w-28', 'w-36', 'w-24'];
+
+/**
+ * The Members tab's shape while the members load: here, and in ChannelPage's skeleton.
+ * Add members, then rows with a Manage button, as most who open the tab see them.
+ */
+export function MembersSkeleton() {
+  return (
+    <>
+      <div className="mb-3">
+        <ButtonSkeleton width="w-36" />
+      </div>
+      <TableSkeleton>
+        {MEMBER_NAME_WIDTHS.map((width) => (
+          <TableRowSkeleton key={width}>
+            <AvatarSkeleton />
+            <div className="min-w-0 flex-1 basis-40">
+              <SkeletonLine className="text-base" width={width} />
+            </div>
+            <div className="max-md:w-full">
+              <ButtonSkeleton size="sm" width="w-24" />
+            </div>
+          </TableRowSkeleton>
+        ))}
+      </TableSkeleton>
+    </>
   );
 }
 

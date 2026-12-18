@@ -1,4 +1,5 @@
 import { Button } from '#/components/ui/button';
+import { ThreadCardsSkeleton } from '#/components/ViewSkeletons';
 import { useSaved } from './api';
 import { ThreadRow } from './ThreadList';
 
@@ -13,7 +14,7 @@ export function SavedPage() {
     <div className="min-h-0 flex-1 overflow-auto px-4 py-4 md:px-6">
       <h1 className="mb-3 text-lg font-bold">Saved</h1>
       {saved.isPending ? (
-        <p className="py-10 text-center text-muted-foreground">Loading…</p>
+        <ThreadCardsSkeleton label="Loading Saved" variant="across-channels" />
       ) : saved.isError ? (
         <p className="py-10 text-center text-destructive" role="alert">
           {saved.error.message}
