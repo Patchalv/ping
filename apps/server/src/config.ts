@@ -49,6 +49,8 @@ export type ServerConfig = {
  */
 export type EmailSettings = {
   environment: PingEnvironment;
+  /** The sender on every email (EMAIL_FROM): one address, with an optional display name. */
+  from: string;
   smtp?: SmtpSettings;
   /** Staging only sends to these addresses, lowercased. */
   allowlist: string[];
@@ -75,7 +77,30 @@ function readEnvironment(env: NodeJS.ProcessEnv, isProduction: boolean): PingEnv
   return environment ?? 'local';
 }
 
-function readEmail(env: NodeJS.ProcessEnv, environment: PingEnvironment): EmailSettings {
+// One address, alone or as `Display Name <address>`. The name may not hold <, >, ", a
+// comma or a semicolon, so the header can never turn into two addresses, and no part may
+// hold a control character (a line break would add a header).
+const SENDER_ADDRESS = String.raw`[^\s\p{Cc}@<>",;]+@[^\s\p{Cc}@<>",;]+`;
+const SENDER = new RegExp(
+  String.raw`^(?:${SENDER_ADDRESS}|[^\s\p{Cc}<>",;][^\p{Cc}<>",;]* <${SENDER_ADDRESS}>)$`,
+  'u',
+);
+
+/** The sender when EMAIL_FROM is unset, outside production. */
+export const LOCAL_EMAIL_FROM = 'Ping <no-reply@localhost>';
+
+function readSender(from: string): string {
+  if (!SENDER.test(from)) {
+    throw new Error('EMAIL_FROM must be one address, such as Ping <no-reply@example.com>');
+  }
+  return from;
+}
+
+function readEmail(
+  env: NodeJS.ProcessEnv,
+  environment: PingEnvironment,
+  from: string,
+): EmailSettings {
   const { SMTP_HOST: host, SMTP_USER: user, SMTP_PASSWORD: password } = env;
   const given = [host, user, password].filter(Boolean).length;
   if (given > 0 && given < 3) {
@@ -97,6 +122,7 @@ function readEmail(env: NodeJS.ProcessEnv, environment: PingEnvironment): EmailS
 
   return {
     environment,
+    from: readSender(from),
     ...(host && user && password ? { smtp: { host, port, user, password } } : {}),
     allowlist,
     ...(outboxDir ? { outboxDir } : {}),
@@ -202,7 +228,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     },
     environment,
     sentry: readSentry(env),
-    email: readEmail(env, environment),
+    email: readEmail(env, environment, required('EMAIL_FROM', LOCAL_EMAIL_FROM)),
     storage: readStorage(env, isProduction),
   };
 }

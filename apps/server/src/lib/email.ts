@@ -2,7 +2,7 @@
 // Ping's rules to every message; the transport underneath is any SMTP provider (Brevo in
 // staging and prod), a local log, or a fake in tests. Nothing in tests sends real mail.
 //
-// - Every message goes from Ping's no-reply address, with no Reply-To.
+// - Every message goes from the deployment's sender (EMAIL_FROM), with no Reply-To.
 // - On staging, subjects start with [Staging], and only addresses on EMAIL_ALLOWLIST are
 //   sent to; any other is logged, without the address, and held back. The caller hears
 //   `held`, so an invite shows "Email not sent" rather than looking sent.
@@ -13,8 +13,6 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import nodemailer from 'nodemailer';
 import type { EmailSettings, PingEnvironment } from '../config';
-
-const FROM_ADDRESS = 'Ping <no-reply@ping.bypatrick.app>';
 
 /** Escapes text for an email's HTML body. */
 export function escapeHtml(value: string): string {
@@ -64,6 +62,8 @@ function isAllowlisted(allowlist: readonly string[], address: string): boolean {
 
 export function createMailer(options: {
   transport: MailTransport;
+  /** The sender on every message (EMAIL_FROM). */
+  from: string;
   environment: PingEnvironment;
   /** Staging only: who it may send to (see isAllowlisted). */
   allowlist: readonly string[];
@@ -80,7 +80,7 @@ export function createMailer(options: {
       }
       const subject = staging ? `[Staging] ${message.subject}` : message.subject;
       try {
-        await options.transport.send({ ...message, subject, from: FROM_ADDRESS });
+        await options.transport.send({ ...message, subject, from: options.from });
         return 'sent';
       } catch (error) {
         // SMTP errors often quote the address; the cause stays out of logs and Sentry.
@@ -174,6 +174,7 @@ export function createMailerFromConfig(settings: EmailSettings): Mailer {
       : unconfiguredTransport();
   return createMailer({
     transport,
+    from: settings.from,
     environment: settings.environment,
     allowlist: settings.allowlist,
   });

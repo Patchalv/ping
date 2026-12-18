@@ -16,6 +16,8 @@ const serverEnv = {
   BETTER_AUTH_SECRET: 'playwright-secret-for-the-local-e2e-database-only',
   // Emails are printed, never sent: empty SMTP settings win over any in .env.local.
   PING_ENVIRONMENT: 'local',
+  // `pnpm start` runs with NODE_ENV=production, which needs a sender.
+  EMAIL_FROM: 'Ping <no-reply@localhost>',
   SMTP_HOST: '',
   SMTP_USER: '',
   SMTP_PASSWORD: '',

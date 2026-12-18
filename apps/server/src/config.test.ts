@@ -8,6 +8,7 @@ const production = {
   BETTER_AUTH_URL: 'https://ping.bypatrick.app',
   BETTER_AUTH_SECRET: 'a-long-random-secret',
   PING_ENVIRONMENT: 'production',
+  EMAIL_FROM: 'Ping <no-reply@ping.bypatrick.app>',
 };
 
 describe('readConfig › environment', () => {
@@ -34,7 +35,11 @@ describe('readConfig › email', () => {
   });
 
   it('is local, with no SMTP, in development', () => {
-    expect(readConfig({}).email).toEqual({ environment: 'local', allowlist: [] });
+    expect(readConfig({}).email).toEqual({
+      environment: 'local',
+      from: 'Ping <no-reply@localhost>',
+      allowlist: [],
+    });
   });
 
   it('starts without SMTP settings, so a deploy before the secrets are set still boots', () => {
@@ -52,6 +57,7 @@ describe('readConfig › email', () => {
     });
     expect(config.email).toEqual({
       environment: 'staging',
+      from: 'Ping <no-reply@ping.bypatrick.app>',
       smtp: {
         host: 'smtp-relay.brevo.com',
         port: 587,
@@ -84,6 +90,39 @@ describe('readConfig › email', () => {
     expect(() => readConfig({ ...production, PING_ENVIRONMENT: 'prod' })).toThrow(
       'PING_ENVIRONMENT',
     );
+  });
+});
+
+describe('readConfig › EMAIL_FROM', () => {
+  it('reads the sender', () => {
+    expect(readConfig(production).email.from).toBe('Ping <no-reply@ping.bypatrick.app>');
+  });
+
+  it('is required in production, so a deploy without it fails at boot', () => {
+    const { EMAIL_FROM: _, ...withoutSender } = production;
+    expect(() => readConfig(withoutSender)).toThrow('EMAIL_FROM must be set');
+  });
+
+  it.each([
+    'no-reply@ping.sparklanguages.com',
+    'Ping <no-reply@ping.sparklanguages.com>',
+    'Ping Staging <no-reply@staging.ping.sparklanguages.com>',
+  ])('accepts %s', (from) => {
+    expect(readConfig({ ...production, EMAIL_FROM: from }).email.from).toBe(from);
+  });
+
+  it.each([
+    'Ping',
+    'Ping <no-reply>',
+    'Ping <no-reply@ping.bypatrick.app',
+    'no-reply@ping.bypatrick.app, other@example.com',
+    'Ping <a@example.com>, Other <b@example.com>',
+    'Ping, Inc <no-reply@ping.bypatrick.app>',
+    'Ping <no-reply@ping.bypatrick.app>\r\nBcc: x@example.com',
+    'Ping\tStaging <no-reply@ping.bypatrick.app>',
+    ' <no-reply@ping.bypatrick.app>',
+  ])('refuses %j, so a typo fails at boot rather than at the first send', (from) => {
+    expect(() => readConfig({ ...production, EMAIL_FROM: from })).toThrow('EMAIL_FROM');
   });
 });
 
