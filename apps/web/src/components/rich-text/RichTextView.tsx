@@ -13,7 +13,7 @@ import {
 import { useRouter } from '@tanstack/react-router';
 import type { MouseEvent, ReactNode } from 'react';
 import { cn } from '#/lib/utils';
-import { inAppPath, isAppPath } from './in-app-link';
+import { appOrigins, inAppPath, isAppPath } from './in-app-link';
 import { PROSE } from './prose';
 
 export function RichTextView({
@@ -134,7 +134,7 @@ function BodyLink({ href, children }: { href: string; children: ReactNode }) {
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.defaultPrevented || event.button !== 0) return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const path = inAppPath(href, window.location.origin, (pathname) => isAppPath(router, pathname));
+    const path = inAppPath(href, appOrigins(), (pathname) => isAppPath(router, pathname));
     if (path === null) return;
     event.preventDefault();
     void router.navigate({ href: path });
