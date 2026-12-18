@@ -1,8 +1,8 @@
 # Testing
 
-How agent-written code is tested, including both permission layers. This is the strategy. The foundation slice [Database, RLS backbone and sign-in](https://github.com/Patchalv/ping/issues/29) turns it into `docs/testing.md`, once real test commands exist, and adds the test commands and a one-line pointer to `docs/testing.md` in `CLAUDE.md`. Every `ready-for-agent` issue in the build plan links `docs/testing.md` from its acceptance criteria.
+How agent-written code is tested, including both permission layers. This is the strategy. The foundation slice [Database, RLS backbone and sign-in](https://github.com/sparklanguages/ping/issues/29) turns it into `docs/testing.md`, once real test commands exist, and adds the test commands and a one-line pointer to `docs/testing.md` in `CLAUDE.md`. Every `ready-for-agent` issue in the build plan links `docs/testing.md` from its acceptance criteria.
 
-Source: [How do we test agent-written code, including both permission layers?](https://github.com/Patchalv/ping/issues/16#issuecomment-6863779106) and its [addendum](https://github.com/Patchalv/ping/issues/16#issuecomment-6863848373).
+Source: [How do we test agent-written code, including both permission layers?](https://github.com/sparklanguages/ping/issues/16#issuecomment-6863779106) and its [addendum](https://github.com/sparklanguages/ping/issues/16#issuecomment-6863848373).
 
 ## Layers and tooling
 
@@ -80,7 +80,7 @@ The rules the matrix encodes are in [permissions.md](permissions.md#server-layer
 
 ## What the foundation slices owe
 
-The foundation slices of the [Ping MVP build plan](https://github.com/Patchalv/ping/issues/21) lay the foundations every later slice relies on. [Repo, tooling and Claude Code setup](https://github.com/Patchalv/ping/issues/28) brings the monorepo, Vitest, the Postgres container and the CI workflow. [Database, RLS backbone and sign-in](https://github.com/Patchalv/ping/issues/29) brings the roles, RLS, both guards and the PgBouncer test. [Staging and prod deploy pipeline](https://github.com/Patchalv/ping/issues/30) brings the staging pipeline and the real-Neon smoke test. Together they owe:
+The foundation slices of the [Ping MVP build plan](https://github.com/sparklanguages/ping/issues/21) lay the foundations every later slice relies on. [Repo, tooling and Claude Code setup](https://github.com/sparklanguages/ping/issues/28) brings the monorepo, Vitest, the Postgres container and the CI workflow. [Database, RLS backbone and sign-in](https://github.com/sparklanguages/ping/issues/29) brings the roles, RLS, both guards and the PgBouncer test. [Staging and prod deploy pipeline](https://github.com/sparklanguages/ping/issues/30) brings the staging pipeline and the real-Neon smoke test. Together they owe:
 
 - the monorepo, Vitest, the Postgres container setup with template-database cloning, and the CI workflow;
 - the `ping_app` and `ping_system` roles, `FORCE ROW LEVEL SECURITY` in raw SQL, and the per-request transaction wrapper with `set_config('app.staff_id', …, true)`;

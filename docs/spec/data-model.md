@@ -2,7 +2,7 @@
 
 A sketch of Ping's Postgres schema, not code. Drizzle defines it with SQL migrations. Row-level security and the database roles are in [permissions.md](permissions.md#database-layer-row-level-security).
 
-Source: [What is Ping's data model?](https://github.com/Patchalv/ping/issues/11#issuecomment-6861774289), plus the Sections table from [the screens ticket](https://github.com/Patchalv/ping/issues/8#issuecomment-6862576413), `audit_event` from [the deploy ticket](https://github.com/Patchalv/ping/issues/12#issuecomment-6862919205), and the invite flow from [the first-Admins ticket](https://github.com/Patchalv/ping/issues/15#issuecomment-6863586131). Some tables were named while writing this spec; see [Confirmed assumptions](README.md#confirmed-assumptions).
+Source: [What is Ping's data model?](https://github.com/sparklanguages/ping/issues/11#issuecomment-6861774289), plus the Sections table from [the screens ticket](https://github.com/sparklanguages/ping/issues/8#issuecomment-6862576413), `audit_event` from [the deploy ticket](https://github.com/sparklanguages/ping/issues/12#issuecomment-6862919205), and the invite flow from [the first-Admins ticket](https://github.com/sparklanguages/ping/issues/15#issuecomment-6863586131). Some tables were named while writing this spec; see [Confirmed assumptions](README.md#confirmed-assumptions).
 
 ## Conventions
 
@@ -19,7 +19,7 @@ Source: [What is Ping's data model?](https://github.com/Patchalv/ping/issues/11#
 **Better Auth tables** (`user`, `session`, `account`, `verification`, `rate_limit`, `two_factor`)
 
 - Owned by the auth module. `rate_limit` holds the rate limiter's count per IP address and path, so a restart doesn't reset it. The display name and email live only on `user`.
-- One-time passwords ([#129](https://github.com/Patchalv/ping/issues/129)): `user.two_factor_enabled` is true for everyone. `two_factor` has one row per Staff member, created when they accept their invite, holding the account lockout's `failed_verification_count` and `locked_until` (its `secret` and `backup_codes` stay empty: no authenticator app or backup codes). The One-time passwords themselves (hashed), the sign-in challenges, the send counts and the Trusted devices are `verification` rows.
+- One-time passwords ([#129](https://github.com/sparklanguages/ping/issues/129)): `user.two_factor_enabled` is true for everyone. `two_factor` has one row per Staff member, created when they accept their invite, holding the account lockout's `failed_verification_count` and `locked_until` (its `secret` and `backup_codes` stay empty: no authenticator app or backup codes). The One-time passwords themselves (hashed), the sign-in challenges, the send counts and the Trusted devices are `verification` rows.
 - Better Auth's admin plugin is **not** used: its impersonation and set-password features would let an Admin read someone else's Private channels ([ADR 0004](../adr/0004-rls-roles-and-staff-member-table.md)).
 - Public sign-up is disabled.
 

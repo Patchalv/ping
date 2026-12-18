@@ -26,7 +26,7 @@ Recorded in [ADR 0001](../adr/0001-portable-low-cost-eu-stack.md):
 - **Let Neon sleep.** No permanent `LISTEN` connection, a health check that never touches the database, and no timer that queries it more often than every few hours. Neon suspends a compute after 5 minutes with no queries, so the always-on prod Machine must leave gaps longer than that (#134). On Launch, a database that never sleeps costs about $19 a month instead of $6–7.
 - **Leaving any vendor is mechanical:** a `pg_dump` and restore, an object copy, and redeploying the same Docker image.
 
-Sources: [Which stack and EU hosting can run Ping for close to €0?](https://github.com/Patchalv/ping/issues/2), [Which EU host should run Ping's Node app?](https://github.com/Patchalv/ping/issues/10), [Choose Ping's stack and hosting](https://github.com/Patchalv/ping/issues/3)
+Sources: [Which stack and EU hosting can run Ping for close to €0?](https://github.com/sparklanguages/ping/issues/2), [Which EU host should run Ping's Node app?](https://github.com/sparklanguages/ping/issues/10), [Choose Ping's stack and hosting](https://github.com/sparklanguages/ping/issues/3)
 
 ## Environments and domains
 
@@ -46,7 +46,7 @@ The former hosts, `ping.bypatrick.app` and `staging.ping.bypatrick.app`, are on 
 - Both are Fly custom domains with plain `A` and `AAAA` records, so Fly handles TLS and the live-update stream isn't buffered by a proxy.
 - Both Fly apps live in Spark's Fly login, moved there as they were. Fly apps can't be renamed, so they keep their `bypatrick-*` names.
 - Both use Fly's shared IPv4 plus IPv6, never a dedicated IPv4.
-- Prod runs in 256 MB to stay inside the Fly Free plan's $5 allowance (see [Cost](#cost)). The slice [Staging and prod deploy pipeline](https://github.com/Patchalv/ping/issues/30) measures memory on staging. Moving prod to 512 MB is a cost Spark is asked to cover first.
+- Prod runs in 256 MB to stay inside the Fly Free plan's $5 allowance (see [Cost](#cost)). The slice [Staging and prod deploy pipeline](https://github.com/sparklanguages/ping/issues/30) measures memory on staging. Moving prod to 512 MB is a cost Spark is asked to cover first.
 
 ## Email
 
@@ -60,7 +60,7 @@ The former hosts, `ping.bypatrick.app` and `staging.ping.bypatrick.app`, are on 
 - **Locally**, `EMAIL_OUTBOX_DIR` also writes each email to a folder as JSON, for the end-to-end tests. It is refused outside `PING_ENVIRONMENT=local`.
 - **Deliverability check for the POC:** at least 9/10 on mail-tester.com, and a test invite that lands in a Gmail inbox.
 
-Source: [How do the first Admins get in, and how do invite and reset emails arrive?](https://github.com/Patchalv/ping/issues/15#issuecomment-6863586131)
+Source: [How do the first Admins get in, and how do invite and reset emails arrive?](https://github.com/sparklanguages/ping/issues/15#issuecomment-6863586131)
 
 ## Object storage
 
@@ -71,7 +71,7 @@ Source: [How do the first Admins get in, and how do invite and reset emails arri
 - Object keys are random UUIDs; original filenames live only in Postgres.
 - Downloads are signed GET links that expire in under 5 minutes, handed out only after the server's permission check.
 
-Source: [Set up and verify an EU Cloudflare R2 bucket for Attachments](https://github.com/Patchalv/ping/issues/14#issuecomment-6863228101)
+Source: [Set up and verify an EU Cloudflare R2 bucket for Attachments](https://github.com/sparklanguages/ping/issues/14#issuecomment-6863228101)
 
 ## Deploys
 
@@ -142,4 +142,4 @@ Spark pays for every account. Expected cost is about $11 (€10) a month, with a
 - Each vendor's DPA is accepted in Spark's name when Spark's account is set up: Neon, Fly, Cloudflare, Brevo, Sentry and Better Stack.
 - Real Spark data comes in only after the [go-live checklist](go-live.md) is complete.
 
-Source: [How is Ping deployed, backed up and monitored?](https://github.com/Patchalv/ping/issues/12#issuecomment-6862919205)
+Source: [How is Ping deployed, backed up and monitored?](https://github.com/sparklanguages/ping/issues/12#issuecomment-6862919205)

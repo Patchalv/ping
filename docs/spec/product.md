@@ -18,7 +18,7 @@ What Ping does, rule by rule. The screens are in [screens.md](screens.md), and w
 
 - Every Staff member can change their own display name.
 - Every Staff member can change their own email. Ping sends a link to the new address, and the change takes effect when they open it.
-- An Admin can change an active Member's email from the Staff members screen, for someone who has lost their inbox ([#147](https://github.com/Patchalv/ping/issues/147)):
+- An Admin can change an active Member's email from the Staff members screen, for someone who has lost their inbox ([#147](https://github.com/sparklanguages/ping/issues/147)):
   - Ping sends a link to the new address, and the email changes only when it's opened. At the same time it emails the old address: "[Admin] asked to change your Ping email to [new address]. If you didn't ask for this, tell a Ping Admin."
   - When the link is opened, the Member is signed out everywhere and every device they trusted is forgotten, and every other active Admin gets an email naming who changed whose email.
   - The link works only while the Admin is still an active Admin and the Member is still an active Member.
@@ -37,7 +37,7 @@ A password must be at least 12 characters, and Better Auth's breached-password c
 
 ### One-time passwords
 
-Added after the MVP ([#129](https://github.com/Patchalv/ping/issues/129), [ADR 0010](../adr/0010-email-one-time-passwords.md)), and switched on with `SIGN_IN_CODES=on`. With it off, sign-in is the password alone.
+Added after the MVP ([#129](https://github.com/sparklanguages/ping/issues/129), [ADR 0010](../adr/0010-email-one-time-passwords.md)), and switched on with `SIGN_IN_CODES=on`. With it off, sign-in is the password alone.
 
 - After a correct password, Ping emails every Staff member, Admins included, a 6-digit **One-time password** and asks for it. There is no authenticator app, no backup codes and no setup: every Staff member's email is already verified. Nobody is exempt, and nothing turns it off for one person.
 - A One-time password works once, for 10 minutes, and allows 5 wrong guesses. **Send a new one-time password** waits 60 seconds between sends, and allows 3 per sign-in. 10 wrong One-time passwords in a row lock the account for 15 minutes.
@@ -77,7 +77,7 @@ Added after the MVP ([#129](https://github.com/Patchalv/ping/issues/129), [ADR 0
 - If an invite email fails, the invite still exists, the Admin sees "Email not sent, Resend", and the failure is reported to Sentry.
 - If a reset email fails, the person still sees the generic reply, and the failure is reported to Sentry.
 
-Source: [How do the first Admins get in, and how do invite and reset emails arrive?](https://github.com/Patchalv/ping/issues/15#issuecomment-6863586131)
+Source: [How do the first Admins get in, and how do invite and reset emails arrive?](https://github.com/sparklanguages/ping/issues/15#issuecomment-6863586131)
 
 ## Channels
 
@@ -108,7 +108,7 @@ Source: [How do the first Admins get in, and how do invite and reset emails arri
 - Nothing else directly. To edit a Public channel or manage its members, an Admin makes themself Channel admin first, which shows in the member list.
 - Nothing at all on a Private channel they aren't a member of.
 
-Sources: [Who can do what in a Channel?](https://github.com/Patchalv/ping/issues/6), [What happens to a Deactivated Staff member's Channels and Threads?](https://github.com/Patchalv/ping/issues/5)
+Sources: [Who can do what in a Channel?](https://github.com/sparklanguages/ping/issues/6), [What happens to a Deactivated Staff member's Channels and Threads?](https://github.com/sparklanguages/ping/issues/5)
 
 ### Archive
 
@@ -179,7 +179,7 @@ Source: decided while writing this spec.
 - A System thread stores the Staff members involved by ID and renders their names when viewed, so names stay current.
 - Like any new Thread, it Pings every active Channel member, including people who have muted the Channel.
 
-Sources: [Who can do what in a Channel?](https://github.com/Patchalv/ping/issues/6), [Exactly when does a Ping appear, update and clear?](https://github.com/Patchalv/ping/issues/7), [What is Ping's data model?](https://github.com/Patchalv/ping/issues/11#issuecomment-6861774289)
+Sources: [Who can do what in a Channel?](https://github.com/sparklanguages/ping/issues/6), [Exactly when does a Ping appear, update and clear?](https://github.com/sparklanguages/ping/issues/7), [What is Ping's data model?](https://github.com/sparklanguages/ping/issues/11#issuecomment-6861774289)
 
 ## Pings
 
@@ -230,7 +230,7 @@ One clean-up routine handles all four cases:
 - **A Channel turning Private:** every non-member loses their Pings, Saved Threads, mutes and Section placement for it, in the same transaction as the change.
 - **Being Deactivated:** see [Deactivation](#deactivation).
 
-Sources: [Exactly when does a Ping appear, update and clear?](https://github.com/Patchalv/ping/issues/7), refined by [What is Ping's data model?](https://github.com/Patchalv/ping/issues/11#issuecomment-6861774289)
+Sources: [Exactly when does a Ping appear, update and clear?](https://github.com/sparklanguages/ping/issues/7), refined by [What is Ping's data model?](https://github.com/sparklanguages/ping/issues/11#issuecomment-6861774289)
 
 ## Saved
 
@@ -258,7 +258,7 @@ Sources: [Exactly when does a Ping appear, update and clear?](https://github.com
 - **Removal:** the uploader, company Admins (in Channels they can see) and the Channel's admins can remove an Attachment. Removal deletes the file from storage for real, and an "Attachment removed by <name>" placeholder stays. This is a deliberate exception to "keep everything", so wrongly shared personal data can come down.
 - Attachments by Deactivated Staff members are kept.
 
-Source: [Are attachments in the MVP?](https://github.com/Patchalv/ping/issues/4), with removal confirmed while writing this spec.
+Source: [Are attachments in the MVP?](https://github.com/sparklanguages/ping/issues/4), with removal confirmed while writing this spec.
 
 ## Deactivation
 
@@ -271,7 +271,7 @@ Source: [Are attachments in the MVP?](https://github.com/Patchalv/ping/issues/4)
 - **Empty Channels:** a Channel left with no active members is archived automatically. A 1:1 Private channel where one person is Deactivated stays open: the other person becomes Channel admin and can archive it themselves.
 - **Reactivation:** Admins can reactivate. Memberships and Channel admin roles come back as they were, and any promotions made meanwhile also stand. Saved and Pings start empty.
 
-Source: [What happens to a Deactivated Staff member's Channels and Threads?](https://github.com/Patchalv/ping/issues/5)
+Source: [What happens to a Deactivated Staff member's Channels and Threads?](https://github.com/sparklanguages/ping/issues/5)
 
 ## Search
 
@@ -310,7 +310,7 @@ Source: [What happens to a Deactivated Staff member's Channels and Threads?](htt
 - **Sort:** Latest activity (default) or Date started, newest or oldest first.
 - These choices are remembered per Channel in the browser only. A new device starts from the defaults.
 
-Source: [What can search find in the MVP?](https://github.com/Patchalv/ping/issues/9)
+Source: [What can search find in the MVP?](https://github.com/sparklanguages/ping/issues/9)
 
 ## Live updates
 
@@ -319,10 +319,10 @@ Source: [What can search find in the MVP?](https://github.com/Patchalv/ping/issu
 - Every user action is an ordinary request. The stream only pushes.
 - The server sends a heartbeat every 20–30 seconds. A client that reconnects resumes with `Last-Event-ID`; one that has fallen too far behind refetches.
 
-Source: [Choose Ping's stack and hosting](https://github.com/Patchalv/ping/issues/3) and [ADR 0001](../adr/0001-portable-low-cost-eu-stack.md).
+Source: [Choose Ping's stack and hosting](https://github.com/sparklanguages/ping/issues/3) and [ADR 0001](../adr/0001-portable-low-cost-eu-stack.md).
 
 ## Audit log
 
 Security-relevant actions are recorded and kept for one year: sign-ins (successful and failed; a failure says whether the password or the One-time password was wrong, and a success on a Trusted device says so), invites, role and email changes, Deactivations and reactivations, Channel visibility and membership changes, and company Admins editing or deleting other people's content. Reads are not logged. Nobody reads the log through the app; Patrick reads it in the database when needed.
 
-Source: [How is Ping deployed, backed up and monitored?](https://github.com/Patchalv/ping/issues/12#issuecomment-6862919205)
+Source: [How is Ping deployed, backed up and monitored?](https://github.com/sparklanguages/ping/issues/12#issuecomment-6862919205)
