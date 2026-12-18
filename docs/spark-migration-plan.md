@@ -223,7 +223,7 @@ The Fly apps stay `bypatrick-ping` and `bypatrick-ping-staging`, already in Spar
 
 ### Prod, prepared before the cutover
 - [x] A Fly deploy token for each app, in the GitHub `staging` and `production` environments as `FLY_API_TOKEN`. Done 2026-12-17, since the old tokens no longer showed after the move. Both expire 2027-12-17 (the calendar reminder is in Phase 8).
-- [ ] Brevo domain authenticated, and mail-tester.com scores at least 9/10. Authenticated; the first test (2026-12-18, a staging invite) scored 8.3: SPF, DKIM and DMARC pass and no blocklists. The points lost are Brevo's open-tracking pixels (images without alt text, and too little text next to them, -1.5) and Brevo's own bounce domain (-0.25). Turn off Brevo's open and click tracking and test again.
+- [x] Brevo domain authenticated, and mail-tester.com scores at least 9/10. Authenticated; the first test (2026-12-18, a staging invite) scored 8.3: SPF, DKIM and DMARC pass and no blocklists. The points lost are Brevo's open-tracking pixels (images without alt text, and too little text next to them, -1.5) and Brevo's own bounce domain (-0.25). Brevo only lets Enterprise customers turn tracking off, so 8.3 is accepted (2026-12-18): the email rehearsal landed in the inbox at Spark and Gmail. Brevo's anonymous tracking is the setting to use, so opens and clicks aren't tied to a person.
 - [x] Save prod's current `SENTRY_DSN`, SMTP and `STORAGE_*` values in the vault. Fly can't show a secret once it's set, and the rollback needs them. Done 2026-12-18, in Patrick's password manager.
 - [x] PR 3b open and green, but not merged. Draft [#170](https://github.com/sparklanguages/ping/pull/170), 2026-12-18.
 
