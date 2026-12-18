@@ -156,7 +156,7 @@ For each vendor:
 - [x] Add the sender `Ping <no-reply@ping.sparklanguages.com>` (2026-12-18). The default sender Brevo made from the sign-up address isn't used by Ping, so ignore its warnings.
 
 ### Better Stack
-- [ ] Create the account now under Spark, so that #53 builds on it directly.
+- [x] Create the account now under Spark, so that #53 builds on it directly (2026-12-18). No monitors or integrations yet.
 
 ## Phase 3: code and docs (Claude sessions, one issue each)
 
