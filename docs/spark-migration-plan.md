@@ -57,7 +57,7 @@ Two things follow from this:
 0. **Send Doug the costs doc and record his decisions.**
    - [x] Send Doug the costs doc as a PDF. Patrick sent it on 2026-12-12. The doc is [Ping's third-party services and costs](https://claude.ai/artifact/ADvmeKn4t9riz7i7wTkqUR), a Claude Doc with prices checked on 2026-12-12. For each outside service it says, in plain language, what the service does, what the price options are and which it recommends. It ends with a summary, the totals and the decisions Doug needs to make.
    - [x] Record Doug's decisions. They're in the status block at the top (2026-12-16).
-   - [ ] Tell Doug what to expect (review #16): about $11 a month (€10), and a worst case of about $25. That's Neon awake around the clock, about $19, plus Fly over its allowance, which bills the whole month. Billing alerts on Neon and Fly reach Patrick (Phase 2).
+   - [x] Tell Doug what to expect (review #16): about $11 a month (€10), and a worst case of about $25. That's Neon awake around the clock, about $19, plus Fly over its allowance, which bills the whole month. Billing alerts on Neon and Fly reach Patrick (Phase 2). Done 2026-12-18, with the Fly DPA email and his card for GitHub Team and Neon Launch.
 
    Research behind the doc, done on 2026-12-12, is in Patrick's local Claude notes, not in the repo: `database-alternatives.md`, `hosting-alternatives.md`, `combined-platforms.md` and `neon-awake-investigation.md`. The verdict is to keep Neon and Fly. No single vendor that does both beats the split.
 
@@ -104,7 +104,7 @@ Both are well under the €50 cap.
 - [ ] Save the mailbox login in the vault.
 - [ ] Payment: Doug enters Spark's card himself when a vendor asks for one (Neon, Fly, and GitHub in Phase 4). Patrick tells him beforehand (agreed 2026-12-16).
 - [x] Get Doug's written OK to accept vendor terms and DPAs for Spark (2026-12-14).
-- [ ] **Do the credentials step in the private note before anything in Phase 2 starts** (review #21). From then on, credentials are passed only through the vault, never in a Thread.
+- [x] **Do the credentials step in the private note before anything in Phase 2 starts** (review #21). From then on, credentials are passed only through the vault, never in a Thread.
 
 ## Phase 2: Spark accounts (Patrick, in any order, about half a day)
 
@@ -219,12 +219,12 @@ The Fly apps stay `bypatrick-ping` and `bypatrick-ping-staging`, already in Spar
 - [x] Merge PR 3a. The staging deploy it starts applies the staged secrets, and the pooler smoke test must print `POOLER SMOKE PASSED`. Merged 2026-12-18 as [#171](https://github.com/sparklanguages/ping/pull/171); the staging deploys since then succeeded, and the latest printed `POOLER SMOKE PASSED`.
 - [x] Check staging on `staging.ping.sparklanguages.com`: `/healthz`, sign in, add an Attachment and download it, a Sentry test error arrives, and an invite reaches **a real Spark inbox** (a go-live item; if it lands in spam, ask Spark's IT to allowlist the sender). Progress 2026-12-18: `/healthz` answers 200, and sign-in works with a One-time password emailed from the new sender (tested in a private window, since a trusted device skips the code). An Attachment uploads and downloads, and a browser test error reaches Spark's Sentry project (Firefox's tracking protection blocked the first try; [#175](https://github.com/sparklanguages/ping/issues/175) sends browser errors through Ping's server). An invite landed in a real Spark inbox, not spam. Done 2026-12-18.
 - [x] Run `fly machines list` and check the Machine count against the organisation's plan (review #9). One Machine on staging (2026-12-18), and one on prod.
-- [ ] **Email rehearsal, at least a week before the cutover** (review #1): from staging, send invites, password resets and sign-in codes to one `@sparklanguages.com` inbox and one Gmail inbox. All of them must land in the inbox, not spam or quarantine.
+- [x] **Email rehearsal, at least a week before the cutover** (review #1): from staging, send invites, password resets and sign-in codes to one `@sparklanguages.com` inbox and one Gmail inbox. All of them must land in the inbox, not spam or quarantine. Done 2026-12-18: everything landed in the inbox.
 
 ### Prod, prepared before the cutover
 - [x] A Fly deploy token for each app, in the GitHub `staging` and `production` environments as `FLY_API_TOKEN`. Done 2026-12-17, since the old tokens no longer showed after the move. Both expire 2027-12-17 (the calendar reminder is in Phase 8).
-- [ ] Brevo domain authenticated, and mail-tester.com scores at least 9/10.
-- [ ] Save prod's current `SENTRY_DSN`, SMTP and `STORAGE_*` values in the vault. Fly can't show a secret once it's set, and the rollback needs them.
+- [ ] Brevo domain authenticated, and mail-tester.com scores at least 9/10. Authenticated; the first test (2026-12-18, a staging invite) scored 8.3: SPF, DKIM and DMARC pass and no blocklists. The points lost are Brevo's open-tracking pixels (images without alt text, and too little text next to them, -1.5) and Brevo's own bounce domain (-0.25). Turn off Brevo's open and click tracking and test again.
+- [x] Save prod's current `SENTRY_DSN`, SMTP and `STORAGE_*` values in the vault. Fly can't show a secret once it's set, and the rollback needs them. Done 2026-12-18, in Patrick's password manager.
 - [x] PR 3b open and green, but not merged. Draft [#170](https://github.com/sparklanguages/ping/pull/170), 2026-12-18.
 
 ## Phase 6: prod cutover (Patrick, one quiet hour, Staff told beforehand)
