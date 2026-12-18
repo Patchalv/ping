@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { RolePasswords } from './db/migrate';
 import type { SmtpSettings } from './lib/email';
+import type { NeonSettings } from './lib/monitoring/neon';
 import type { StorageSettings } from './lib/storage/storage';
 
 const envLocal = fileURLToPath(new URL('../../../.env.local', import.meta.url));
@@ -45,6 +46,21 @@ export type ServerConfig = {
    * aren't set yet: it still boots, and adding an Attachment fails.
    */
   storage?: StorageSettings;
+  monitoring: MonitoringSettings;
+};
+
+/**
+ * Better Stack heartbeats and the quota check's Neon API access (platform.md › Monitoring).
+ * Prod only: staging and local send no heartbeats, so every field is empty there.
+ */
+type MonitoringSettings = {
+  heartbeats: {
+    pendingUploadSweep?: string;
+    fileSweep?: string;
+    auditRetentionSweep?: string;
+    quotaCheck?: string;
+  };
+  neon?: NeonSettings;
 };
 
 /**
@@ -200,6 +216,60 @@ function readStorage(env: NodeJS.ProcessEnv, isProduction: boolean): StorageSett
   return isProduction ? undefined : LOCAL_STORAGE;
 }
 
+/** Each heartbeat's environment variable. */
+const HEARTBEAT_VARIABLES = {
+  pendingUploadSweep: 'HEARTBEAT_PENDING_UPLOAD_SWEEP_URL',
+  fileSweep: 'HEARTBEAT_FILE_SWEEP_URL',
+  auditRetentionSweep: 'HEARTBEAT_AUDIT_RETENTION_SWEEP_URL',
+  quotaCheck: 'HEARTBEAT_QUOTA_CHECK_URL',
+} as const;
+
+const MONITORING_VARIABLES = [
+  ...Object.values(HEARTBEAT_VARIABLES),
+  'NEON_API_KEY',
+  'NEON_PROJECT_ID',
+] as const;
+
+/**
+ * The heartbeat URLs and Neon API access, read only for PING_ENVIRONMENT=production. Set
+ * anywhere else they're refused, so staging never reports into prod's monitors.
+ */
+function readMonitoring(env: NodeJS.ProcessEnv, environment: PingEnvironment): MonitoringSettings {
+  if (environment !== 'production') {
+    const set = MONITORING_VARIABLES.filter((name) => env[name]);
+    if (set.length) {
+      throw new Error(`${set.join(', ')}: prod only, because staging sends no heartbeats`);
+    }
+    return { heartbeats: {} };
+  }
+  const heartbeats: MonitoringSettings['heartbeats'] = {};
+  for (const [job, name] of Object.entries(HEARTBEAT_VARIABLES) as [
+    keyof typeof HEARTBEAT_VARIABLES,
+    string,
+  ][]) {
+    const url = env[name];
+    if (!url) continue;
+    if (!URL.canParse(url) || new URL(url).protocol !== 'https:') {
+      throw new Error(`${name} must be an https URL`);
+    }
+    heartbeats[job] = url;
+  }
+  const { NEON_API_KEY: apiKey, NEON_PROJECT_ID: projectId } = env;
+  if (Boolean(apiKey) !== Boolean(projectId)) {
+    throw new Error('Set both NEON_API_KEY and NEON_PROJECT_ID, or neither');
+  }
+  const backupSchedule = env.NEON_BACKUP_SCHEDULE ?? 'off';
+  if (backupSchedule !== 'on' && backupSchedule !== 'off') {
+    throw new Error('NEON_BACKUP_SCHEDULE must be on or off');
+  }
+  return {
+    heartbeats,
+    ...(apiKey && projectId
+      ? { neon: { apiKey, projectId, backupSchedule: backupSchedule === 'on' } }
+      : {}),
+  };
+}
+
 const SENTRY_ENVIRONMENTS = ['production', 'staging'] as const;
 
 /** Where Sentry reports, for the server and the SPA. */
@@ -257,6 +327,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     sentry: readSentry(env),
     email: readEmail(env, environment, required('EMAIL_FROM', LOCAL_EMAIL_FROM)),
     storage: readStorage(env, isProduction),
+    monitoring: readMonitoring(env, environment),
   };
 }
 

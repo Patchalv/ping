@@ -33,7 +33,21 @@ export type Storage = {
   signedDownloadUrl(objectKey: string, delivery: Delivery): Promise<string>;
   /** Deletes a file for real. A file that's already gone counts as deleted. */
   delete(objectKey: string): Promise<void>;
+  /**
+   * The bucket's total size in bytes, for the nightly quota check. Reads `pageSize`
+   * objects a request (S3's maximum, 1,000, by default).
+   */
+  totalBytes(options?: { pageSize?: number }): Promise<number>;
 };
+
+/** Undoes the five XML entities S3 escapes in a continuation token. */
+const unescapeXml = (text: string) =>
+  text
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&apos;', "'")
+    .replaceAll('&amp;', '&');
 
 /**
  * The Content-Disposition a download is served with: `attachment`, or `inline` for images,
@@ -99,6 +113,30 @@ export function createStorage(settings: StorageSettings): Storage {
           `Deleting an Attachment's file failed: ${response.status} ${await response.text()}`,
         );
       }
+    },
+
+    async totalBytes({ pageSize = 1000 } = {}) {
+      // ListObjectsV2, a page of up to 1,000 objects at a time. A few requests a night at
+      // Ping's size, well inside R2's free operations.
+      let total = 0;
+      let token: string | undefined;
+      do {
+        const url = new URL(`${base}/${encodeURIComponent(settings.bucket)}`);
+        url.searchParams.set('list-type', '2');
+        url.searchParams.set('max-keys', String(pageSize));
+        if (token) url.searchParams.set('continuation-token', token);
+        const response = await client.fetch(url, { method: 'GET' });
+        const body = await response.text();
+        if (!response.ok) {
+          throw new Error(`Listing the bucket failed: ${response.status} ${body}`);
+        }
+        for (const [, size] of body.matchAll(/<Size>(\d+)<\/Size>/g)) total += Number(size);
+        const next = /<IsTruncated>true<\/IsTruncated>/.test(body)
+          ? /<NextContinuationToken>([^<]+)<\/NextContinuationToken>/.exec(body)?.[1]
+          : undefined;
+        token = next && unescapeXml(next);
+      } while (token);
+      return total;
     },
   };
 }
