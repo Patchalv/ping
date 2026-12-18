@@ -110,6 +110,9 @@ export function sentryTunnelRoutes({
           'content-type': 'application/x-sentry-envelope',
           ...(ip ? { 'x-forwarded-for': ip } : {}),
         },
+        // A redirect would send the envelope somewhere other than the DSN-built URL: fetch
+        // rejects it instead, and the tunnel answers 503.
+        redirect: 'error',
         signal: AbortSignal.timeout(FORWARD_TIMEOUT_MS),
       }).catch(() => {
         throw new ServiceUnavailableError('Sentry can’t be reached. Try again later.');

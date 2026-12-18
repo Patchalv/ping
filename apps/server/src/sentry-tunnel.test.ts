@@ -200,4 +200,14 @@ describe('POST /api/monitoring (the Sentry tunnel)', () => {
     expect(res.status).toBe(200);
     expect(forwarded[0]?.url).toBe('https://o42.ingest.de.sentry.io/api/7/envelope/');
   });
+
+  it('refuses to follow a redirect, so envelopes only ever go to the DSN-built URL', async () => {
+    const { app, forwarded } = tunnelApp();
+
+    await app.request('/api/monitoring', post(envelope({ dsn: sentry.dsn })));
+
+    // With redirect: 'error', fetch rejects a 3xx instead of re-posting elsewhere, and the
+    // tunnel answers 503 (covered above).
+    expect(forwarded[0]?.init.redirect).toBe('error');
+  });
 });
