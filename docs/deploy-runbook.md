@@ -251,7 +251,7 @@ Prod only ([platform.md › Monitoring](spec/platform.md#monitoring)). Staging s
 
 **What each heartbeat means:**
 
-- A sweeper's heartbeat goes red when its run fails (the error is in Sentry, as `SWEEP <job>`) or when the Machine didn't run it.
+- A sweeper's heartbeat goes red when its run fails (the error is in Sentry, as `DAILY_JOB <job>`) or when the Machine didn't run it.
 - The quota check reports a failure straight away, with the reasons as the failure's output, when R2 storage, Neon storage or Neon compute passes 80% of its free tier, when more than 200 files wait for the file-deletion sweeper or more than 200 pending Attachments are overdue, when any queued file has failed to delete 5 times, or when it can't take a reading (a missing Neon key counts). With `NEON_BACKUP_SCHEDULE=on` it also fails when prod's latest scheduled snapshot is more than 26 hours old.
 - **At go-live,** once the Neon backup schedule is on, set `NEON_BACKUP_SCHEDULE = "on"` in `fly.prod.toml`.
 

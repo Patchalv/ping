@@ -2,7 +2,7 @@
 // the others. Neon's Free plan suspends a compute after 5 minutes with no queries, so a
 // sweep near that cadence keeps prod awake all day.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type DailyJob, SWEEP_EVERY_MS, startDailyJobs } from './sweepers';
+import { type DailyJob, RUN_EVERY_MS, startDailyJobs } from './daily-jobs';
 
 const MINUTE = 60 * 1000;
 
@@ -27,7 +27,7 @@ describe('startDailyJobs', () => {
     await vi.advanceTimersByTimeAsync(0);
     for (const { run } of jobs) expect(run).toHaveBeenCalledTimes(1);
 
-    await vi.advanceTimersByTimeAsync(SWEEP_EVERY_MS - MINUTE);
+    await vi.advanceTimersByTimeAsync(RUN_EVERY_MS - MINUTE);
     for (const { run } of jobs) expect(run).toHaveBeenCalledTimes(1);
 
     await vi.advanceTimersByTimeAsync(MINUTE);
@@ -36,7 +36,7 @@ describe('startDailyJobs', () => {
   });
 
   it('leaves the database alone for far longer than Neon takes to suspend', () => {
-    expect(SWEEP_EVERY_MS).toBeGreaterThanOrEqual(6 * 60 * MINUTE);
+    expect(RUN_EVERY_MS).toBeGreaterThanOrEqual(6 * 60 * MINUTE);
   });
 
   it('reports a failed job by name, still runs the rest, and tries again next time', async () => {
@@ -51,7 +51,7 @@ describe('startDailyJobs', () => {
     expect(reportError).toHaveBeenCalledWith(expect.any(Error), 'pending-upload-sweeper');
     expect(next.run).toHaveBeenCalledTimes(1);
 
-    await vi.advanceTimersByTimeAsync(SWEEP_EVERY_MS);
+    await vi.advanceTimersByTimeAsync(RUN_EVERY_MS);
     expect(failing.run).toHaveBeenCalledTimes(2);
     daily.stop();
   });

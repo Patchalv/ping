@@ -12,7 +12,7 @@ import { createNeonReader } from './lib/monitoring/neon';
 import { createStorage } from './lib/storage/storage';
 import { captureError, flushSentry, initSentry } from './sentry';
 import { createSystemActions } from './system-actions';
-import { housekeepingJobs, startDailyJobs } from './system-actions/sweepers';
+import { housekeepingJobs, startDailyJobs } from './system-actions/daily-jobs';
 
 loadEnvLocal();
 const config = readConfig();
@@ -78,7 +78,7 @@ const sweepers = startDailyJobs(
       },
     }),
   }),
-  (error, job) => captureError(error, { method: 'SWEEP', path: job }),
+  (error, job) => captureError(error, { method: 'DAILY_JOB', path: job }),
 );
 
 const server = serve({ fetch: app.fetch, port }, (info) => {

@@ -70,6 +70,8 @@ export function createNeonReader(
     },
     async latestScheduledSnapshot() {
       const { snapshots } = snapshotsResponse.parse(await get('/snapshots'));
+      // Backup schedules run on root branches only, so in Ping's project every scheduled
+      // snapshot is prod's: staging is a child branch.
       const times = snapshots
         .filter((snapshot) => !snapshot.manual)
         .map((snapshot) => new Date(snapshot.created_at).getTime());

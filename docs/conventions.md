@@ -56,7 +56,7 @@ apps/server/src/
   system-actions/  the only owner of the ping_system pool and the only caller of system functions (ADR 0004)
   features/<channel|thread|thread-response|mention|ping|saved|mute|search|attachment|staff|section>/
                    routes.ts, queries.ts, colocated tests
-  lib/             errors, validation, email, storage/ (the S3 client for Attachments), sse/ (live updates: the hub, publish() and GET /api/live)
+  lib/             errors, validation, email, storage/ (the S3 client for Attachments), sse/ (live updates: the hub, publish() and GET /api/live), monitoring/ (heartbeats, the Neon API reader and the quota thresholds)
   test/            permission-matrix/, rls/, the catalog guard, route coverage
 apps/web/src/
   router.tsx       the routes (TanStack Router)

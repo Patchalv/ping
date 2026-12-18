@@ -6,8 +6,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { asOwner, createStaffMember, insertAttachment, testUrls } from '../db/test-support';
 import type { Heartbeat } from '../lib/monitoring/heartbeat';
 import type { Storage } from '../lib/storage/storage';
+import { housekeepingJobs } from './daily-jobs';
 import { createSystemActions, type SystemActions } from './index';
-import { housekeepingJobs, sweepAuditEvents, sweepFiles, sweepPendingUploads } from './sweepers';
+import { sweepAuditEvents, sweepFiles, sweepPendingUploads } from './sweepers';
 
 let systemActions: SystemActions;
 beforeAll(() => {
