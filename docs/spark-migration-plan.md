@@ -99,7 +99,7 @@ Both are well under the €50 cap.
 
 ## Phase 1: Spark identity and vault (Patrick, about an hour)
 
-- [ ] Create the Spark vault, or a Bitwarden Free one, and share it with Doug.
+- [ ] Create the Spark vault, or a Bitwarden Free one, and share it with Doug. **Deferred (2026-12-18):** for now Patrick keeps the logins, keys and secrets in his own password manager, so Doug can't reach them without Patrick until the vault exists. Move them across when it does.
 - [x] Sign in to the Spark mailbox for the first time, with the code Doug passes on (2026-12-17).
 - [ ] Save the mailbox login in the vault.
 - [ ] Payment: Doug enters Spark's card himself when a vendor asks for one (Neon, Fly, and GitHub in Phase 4). Patrick tells him beforehand (agreed 2026-12-16).
