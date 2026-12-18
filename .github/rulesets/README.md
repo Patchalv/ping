@@ -4,7 +4,7 @@
 
 Up to date matters because a merge doesn't run the suites again. The PR's `check` run tested the exact tree that lands, and `deploy.yml` deploys staging without a second run. When `master` has moved on, GitHub asks for **Update branch** first, which reruns `check`. A push that no passing PR run covers, such as an admin bypass, makes `deploy.yml` run `ci.yml` before it deploys.
 
-The required check is the `check` job in `.github/workflows/ci.yml`. Rename one only together with the other.
+The required check is the `check` job in `.github/workflows/ci.yml`, and the `tested` job in `.github/workflows/deploy.yml` looks it up by name. Rename all three together.
 
 Apply it once the `check` job has run at least once, so GitHub knows the check name:
 

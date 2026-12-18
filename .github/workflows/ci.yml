@@ -18,8 +18,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # The master ruleset requires this job by name. Rename it only together with
-  # .github/rulesets/master.json.
+  # The master ruleset requires this job by name, and deploy.yml's `tested` job looks it
+  # up by name. Rename it only together with .github/rulesets/master.json and deploy.yml.
   check:
     name: check
     runs-on: ubuntu-latest
