@@ -127,7 +127,7 @@ For each vendor:
 - [x] Not needed, because the transfer worked. **Fallback, only if the transfer fails: a new project plus dump and restore** (review #3, #18).
   - Rehearse it first: restore into a scratch branch in the Spark organisation, then run the RLS suite and the catalog guard against it. `pg_dump` doesn't carry roles, so create `ping_app`, `ping_system` and `ping_reader` before restoring, and use `pg_dump` 18.
   - Keep any dump of prod data in an encrypted temporary folder, never in the repo or a synced folder, and delete it in the same cutover step.
-- [ ] The DPA is covered: Neon's FAQ (updated 2026-12-07, read 2026-12-12) says its standard terms include it on every plan, Launch included. All that's left is a one-line written confirmation from Neon that it covers Ping's account (a go-live item). Ask now; it can take time.
+- [ ] The DPA is covered: Neon's FAQ (updated 2026-12-07, read 2026-12-12) says its standard terms include it on every plan, Launch included. All that's left is a one-line written confirmation from Neon that it covers Ping's account (a go-live item). Ask now; it can take time. **Dropped (2026-12-18):** Patrick decided not to ask, and relies on the DPA in Neon's standard terms. Update the go-live item to match.
 
 ### Fly
 - [x] Create a new Fly login with the Spark mailbox (2026-12-17). It created the shared organisation `spark-968`, and Patrick's personal account is an Admin in it (decision 6).
@@ -153,7 +153,7 @@ For each vendor:
 - [x] Confirm the Brevo account is fully activated, not limited, before Phase 5. No review or limit banner on 2026-12-18. The first staging test email confirms it.
 - [x] Authenticate the new sending domain: the DKIM CNAMEs, the Brevo code TXT, SPF `v=spf1 include:spf.brevo.com ~all`, and DMARC at `p=none`. The records go in at WordPress.com, in the same sitting as the A and AAAA records (decision 3). DMARC reports (`rua`) go to a mailbox. Done 2026-12-18: individual DNS records, no branded subdomain, and DMARC reports to Brevo and the Spark mailbox. Brevo verified and authenticated the domain.
 - [x] Create an SMTP key. Two keys, `ping-prod` and `ping-staging`, created 2026-12-18 and saved in the vault. Leave Brevo's IP blocking for SMTP keys off, because Fly's outgoing IPs aren't fixed.
-- [ ] Add the sender `Ping <no-reply@ping.sparklanguages.com>`. The default sender Brevo made from the sign-up address isn't used by Ping, so ignore its warnings.
+- [x] Add the sender `Ping <no-reply@ping.sparklanguages.com>` (2026-12-18). The default sender Brevo made from the sign-up address isn't used by Ping, so ignore its warnings.
 
 ### Better Stack
 - [ ] Create the account now under Spark, so that #53 builds on it directly.
