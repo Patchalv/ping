@@ -186,7 +186,7 @@ The repo carries its own Claude Code setup, so every session and worktree gets t
 
 ## Deploys
 
-Every merge to `master` runs CI, migrates and deploys staging, and runs the pooler smoke test there (`.github/workflows/deploy.yml`). Prod gets a commit only when someone runs **Promote to prod** (`promote.yml`), and only if staging passed on that commit. Both run the same Docker image:
+Every merge to `master` migrates and deploys staging, and runs the pooler smoke test there (`.github/workflows/deploy.yml`). The suites don't run again: the PR's `check` already tested the merged tree, because the ruleset requires an up-to-date branch. A push to `master` that no passing PR run covers runs CI first. Prod gets a commit only when someone runs **Promote to prod** (`promote.yml`), and only if staging passed on that commit. Both run the same Docker image:
 
 ```bash
 docker build -t ping .

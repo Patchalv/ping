@@ -14,7 +14,7 @@ If a Fly app name is taken, pick another and change `app` in the toml file and t
 
 ## How a deploy works
 
-1. A merge to `master` starts **Deploy staging** (`.github/workflows/deploy.yml`). It runs CI, migrates the staging database as `neondb_owner`, deploys staging, then runs the pooler smoke test inside the staging Machine. Any failure fails the run.
+1. A merge to `master` starts **Deploy staging** (`.github/workflows/deploy.yml`). It migrates the staging database as `neondb_owner`, deploys staging, then runs the pooler smoke test inside the staging Machine. Any failure fails the run. It doesn't rerun CI when a merged PR's passing `check` ran on the same tree; otherwise, as after an admin bypass, it runs CI first.
 2. **Promote to prod** (`.github/workflows/promote.yml`) is run by hand from the Actions tab or with `gh workflow run promote.yml`. It takes a commit on `master`, or the newest one if you leave it empty. It refuses unless Deploy staging succeeded on that exact commit. Then it migrates the prod database and deploys prod.
 
 There's no Fly `release_command`. Migrations must work with the previous release, because the old code runs against the new schema until the deploy finishes.
