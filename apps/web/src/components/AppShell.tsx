@@ -35,6 +35,7 @@ import { usePingSummary } from '../features/thread/api';
 import { authClient } from '../lib/auth-client';
 import { AvatarMenu } from './AvatarMenu';
 import { ShellFrame, TopBarFrame, TopBarLogo, Wordmark } from './ShellFrame';
+import { ChannelListSkeleton } from './ShellSkeleton';
 
 export function AppShell() {
   const { data: session, refetch: refetchSession } = authClient.useSession();
@@ -168,7 +169,14 @@ function ChannelNav({ onCreate }: { onCreate(): void }) {
             sectionsError={sections.error}
             pingCountIn={countIn}
           />
-        ) : null}
+        ) : (
+          <>
+            <span role="status" className="sr-only">
+              Loading Channels
+            </span>
+            <ChannelListSkeleton />
+          </>
+        )}
         <SidebarSeparator />
         <SidebarGroup>
           <SidebarMenu>
