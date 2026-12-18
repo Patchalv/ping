@@ -1,4 +1,4 @@
-# Staging (platform.md › Environments and domains): https://staging.ping.bypatrick.app
+# Staging (platform.md › Environments and domains): https://staging.ping.sparklanguages.com
 # Its own app, 256 MB, stopped when idle and started by the next request. Deploy with
 # --ha=false: one Machine, like prod.
 #
@@ -19,7 +19,7 @@ swap_size_mb = 512
 [env]
   NODE_ENV = "production"
   PORT = "8080"
-  BETTER_AUTH_URL = "https://staging.ping.bypatrick.app"
+  BETTER_AUTH_URL = "https://staging.ping.sparklanguages.com"
   SENTRY_ENVIRONMENT = "staging"
   # Email subjects start with [Staging], and only EMAIL_ALLOWLIST is sent to.
   PING_ENVIRONMENT = "staging"
@@ -27,7 +27,7 @@ swap_size_mb = 512
   # same name would override it.
   SIGN_IN_CODES = "on"
   # Links in bodies to these origins open in place, like links to BETTER_AUTH_URL. The
-  # current host for now, which changes nothing; after the move it keeps old links working.
+  # host staging moved from, so links stored before the move keep working.
   PING_FORMER_ORIGINS = "https://staging.ping.bypatrick.app"
 
 [http_service]
