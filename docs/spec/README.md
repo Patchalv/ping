@@ -26,7 +26,7 @@ Every decision was weighed against these three, and new ones should be too:
 
 ## Standing constraints
 
-- Patrick builds and maintains Ping alone, through Claude Code sessions. He owns every account during the proof of concept.
+- Patrick builds and maintains Ping alone, through Claude Code sessions. Every account is moving to Spark, with Patrick as its administrator ([spark-migration-plan.md](../spark-migration-plan.md)).
 - Laptop first, but usable on a phone. English only.
 - Sign-in is by email and password. Admins invite Staff members; password reset is self-service.
 - Pings are in-app only. There is no email or push delivery of Pings.
@@ -51,7 +51,6 @@ Every decision was weighed against these three, and new ones should be too:
 - Search by date range, links, files or people; typo-tolerant search.
 - Virus scanning of Attachments.
 - An edit history for Threads and Thread Responses.
-- Handing accounts and infrastructure over to Spark.
 - Everything else TECS Obs does, and any data migration from or integration with it. [`OBS_REVERSE_ENGINEERING.md`](../../OBS_REVERSE_ENGINEERING.md) is background research only; Ping shares no data, terminology or design with Obs.
 
 ## Architecture decisions
@@ -110,8 +109,8 @@ A review of this spec on 2026-11-14, before any code was written, found gaps and
 
 **Cost**
 
-- **Fly prod runs in 256 MB,** not 512 MB, to stay under the $5 waiver. See [platform.md](platform.md#cost) and the amendment to [ADR 0001](../adr/0001-portable-low-cost-eu-stack.md).
-- **Neon moves to the Launch plan at go-live,** paid by Spark. The free plan covers the proof of concept.
+- **Fly prod runs in 256 MB,** not 512 MB, to stay inside the Fly Free plan's $5 allowance. See [platform.md](platform.md#cost) and the amendment to [ADR 0001](../adr/0001-portable-low-cost-eu-stack.md).
+- **Neon moves to the Launch plan** when the project is transferred to Spark's Neon organisation, paid by Spark. The free plan covered the proof of concept.
 
 **Process**
 
