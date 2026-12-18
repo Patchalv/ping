@@ -6,7 +6,7 @@ describe('scrubSentryEvent', () => {
     const scrubbed = scrubSentryEvent({
       message: 'boom',
       request: {
-        url: 'https://ping.bypatrick.app/api/auth/sign-in/email',
+        url: 'https://ping.sparklanguages.com/api/auth/sign-in/email',
         method: 'POST',
         data: '{"email":"jordi.puig@example.com","password":"hunter2hunter2"}',
         cookies: { 'better-auth.session_token': 'abc' },
@@ -20,7 +20,7 @@ describe('scrubSentryEvent', () => {
     });
 
     expect(scrubbed.request).toEqual({
-      url: 'https://ping.bypatrick.app/api/auth/sign-in/email',
+      url: 'https://ping.sparklanguages.com/api/auth/sign-in/email',
       method: 'POST',
       headers: { 'content-type': 'application/json' },
     });
@@ -79,13 +79,13 @@ describe('scrubSentryEvent', () => {
   it('drops the query string and fragment from the URL and the referer', () => {
     const scrubbed = scrubSentryEvent({
       request: {
-        url: 'https://ping.bypatrick.app/invite?email=anna%40example.org#token=abc',
-        headers: { Referer: 'https://ping.bypatrick.app/reset?email=anna%40example.org' },
+        url: 'https://ping.sparklanguages.com/invite?email=anna%40example.org#token=abc',
+        headers: { Referer: 'https://ping.sparklanguages.com/reset?email=anna%40example.org' },
       },
     });
     expect(scrubbed.request).toEqual({
-      url: 'https://ping.bypatrick.app/invite',
-      headers: { Referer: 'https://ping.bypatrick.app/reset' },
+      url: 'https://ping.sparklanguages.com/invite',
+      headers: { Referer: 'https://ping.sparklanguages.com/reset' },
     });
   });
 

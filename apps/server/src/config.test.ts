@@ -5,10 +5,10 @@ const production = {
   NODE_ENV: 'production',
   DATABASE_URL: 'postgres://ping_app:x@db/ping',
   SYSTEM_DATABASE_URL: 'postgres://ping_system:x@db/ping',
-  BETTER_AUTH_URL: 'https://ping.bypatrick.app',
+  BETTER_AUTH_URL: 'https://ping.sparklanguages.com',
   BETTER_AUTH_SECRET: 'a-long-random-secret',
   PING_ENVIRONMENT: 'production',
-  EMAIL_FROM: 'Ping <no-reply@ping.bypatrick.app>',
+  EMAIL_FROM: 'Ping <no-reply@ping.sparklanguages.com>',
 };
 
 describe('readConfig › environment', () => {
@@ -57,7 +57,7 @@ describe('readConfig › email', () => {
     });
     expect(config.email).toEqual({
       environment: 'staging',
-      from: 'Ping <no-reply@ping.bypatrick.app>',
+      from: 'Ping <no-reply@ping.sparklanguages.com>',
       smtp: {
         host: 'smtp-relay.brevo.com',
         port: 587,
@@ -95,7 +95,7 @@ describe('readConfig › email', () => {
 
 describe('readConfig › EMAIL_FROM', () => {
   it('reads the sender', () => {
-    expect(readConfig(production).email.from).toBe('Ping <no-reply@ping.bypatrick.app>');
+    expect(readConfig(production).email.from).toBe('Ping <no-reply@ping.sparklanguages.com>');
   });
 
   it('is required in production, so a deploy without it fails at boot', () => {
@@ -114,13 +114,13 @@ describe('readConfig › EMAIL_FROM', () => {
   it.each([
     'Ping',
     'Ping <no-reply>',
-    'Ping <no-reply@ping.bypatrick.app',
-    'no-reply@ping.bypatrick.app, other@example.com',
+    'Ping <no-reply@ping.sparklanguages.com',
+    'no-reply@ping.sparklanguages.com, other@example.com',
     'Ping <a@example.com>, Other <b@example.com>',
-    'Ping, Inc <no-reply@ping.bypatrick.app>',
-    'Ping <no-reply@ping.bypatrick.app>\r\nBcc: x@example.com',
-    'Ping\tStaging <no-reply@ping.bypatrick.app>',
-    ' <no-reply@ping.bypatrick.app>',
+    'Ping, Inc <no-reply@ping.sparklanguages.com>',
+    'Ping <no-reply@ping.sparklanguages.com>\r\nBcc: x@example.com',
+    'Ping\tStaging <no-reply@ping.sparklanguages.com>',
+    ' <no-reply@ping.sparklanguages.com>',
   ])('refuses %j, so a typo fails at boot rather than at the first send', (from) => {
     expect(() => readConfig({ ...production, EMAIL_FROM: from })).toThrow('EMAIL_FROM');
   });

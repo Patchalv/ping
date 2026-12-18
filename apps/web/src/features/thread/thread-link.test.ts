@@ -7,8 +7,8 @@ const responseId = '00000000-0000-4000-8000-000000000301';
 
 describe('threadLink', () => {
   it('builds an absolute Thread link', () => {
-    expect(threadLink('https://ping.bypatrick.app', { channelId, threadId })).toBe(
-      'https://ping.bypatrick.app/channels/8e62f32f-d3b7-4f4d-86bd-b26c496b26b5/threads/3e07f4c5-0c72-4a1a-89e3-e2478c0cd34c',
+    expect(threadLink('https://ping.sparklanguages.com', { channelId, threadId })).toBe(
+      'https://ping.sparklanguages.com/channels/8e62f32f-d3b7-4f4d-86bd-b26c496b26b5/threads/3e07f4c5-0c72-4a1a-89e3-e2478c0cd34c',
     );
   });
 

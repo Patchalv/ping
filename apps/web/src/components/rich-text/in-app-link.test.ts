@@ -24,7 +24,9 @@ describe('inAppPath', () => {
   });
 
   it("leaves a link to another deployment's origin alone", () => {
-    expect(inAppPath(`https://staging.ping.bypatrick.app${thread}`, origins, anyPath)).toBeNull();
+    expect(
+      inAppPath(`https://staging.ping.sparklanguages.com${thread}`, origins, anyPath),
+    ).toBeNull();
   });
 
   it('leaves an external site alone', () => {

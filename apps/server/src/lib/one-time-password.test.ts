@@ -4,7 +4,7 @@ import { oneTimePasswordEmail } from './one-time-password';
 const mail = oneTimePasswordEmail({
   to: 'rosa@example.com',
   otp: '012345',
-  appUrl: 'https://staging.ping.bypatrick.app/',
+  appUrl: 'https://staging.ping.sparklanguages.com/',
 });
 
 /** The HTML as a reader sees it: tags dropped, entities decoded, one line per paragraph. */
@@ -54,7 +54,7 @@ describe('oneTimePasswordEmail', () => {
 
   it('sends an OTP-Token header with the app’s origin', () => {
     expect(mail.headers).toEqual({
-      'OTP-Token': '"012345"; origin="https://staging.ping.bypatrick.app"',
+      'OTP-Token': '"012345"; origin="https://staging.ping.sparklanguages.com"',
     });
   });
 });
