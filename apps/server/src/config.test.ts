@@ -119,6 +119,8 @@ describe('readConfig › EMAIL_FROM', () => {
     'Ping <a@example.com>, Other <b@example.com>',
     'Ping, Inc <no-reply@ping.bypatrick.app>',
     'Ping <no-reply@ping.bypatrick.app>\r\nBcc: x@example.com',
+    'Ping\tStaging <no-reply@ping.bypatrick.app>',
+    ' <no-reply@ping.bypatrick.app>',
   ])('refuses %j, so a typo fails at boot rather than at the first send', (from) => {
     expect(() => readConfig({ ...production, EMAIL_FROM: from })).toThrow('EMAIL_FROM');
   });

@@ -78,9 +78,16 @@ function readEnvironment(env: NodeJS.ProcessEnv, isProduction: boolean): PingEnv
 }
 
 // One address, alone or as `Display Name <address>`. The name may not hold <, >, ", a
-// comma or a semicolon, so the header can never turn into two addresses; no part may hold
-// a line break, so the value can never add a header.
-const SENDER = /^(?:[^\s@<>",;]+@[^\s@<>",;]+|[^\r\n<>",;]+ <[^\s@<>",;]+@[^\s@<>",;]+>)$/;
+// comma or a semicolon, so the header can never turn into two addresses, and no part may
+// hold a control character (a line break would add a header).
+const SENDER_ADDRESS = String.raw`[^\s\p{Cc}@<>",;]+@[^\s\p{Cc}@<>",;]+`;
+const SENDER = new RegExp(
+  String.raw`^(?:${SENDER_ADDRESS}|[^\s\p{Cc}<>",;][^\p{Cc}<>",;]* <${SENDER_ADDRESS}>)$`,
+  'u',
+);
+
+/** The sender when EMAIL_FROM is unset, outside production. */
+export const LOCAL_EMAIL_FROM = 'Ping <no-reply@localhost>';
 
 function readSender(from: string): string {
   if (!SENDER.test(from)) {
@@ -221,7 +228,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     },
     environment,
     sentry: readSentry(env),
-    email: readEmail(env, environment, required('EMAIL_FROM', 'Ping <no-reply@localhost>')),
+    email: readEmail(env, environment, required('EMAIL_FROM', LOCAL_EMAIL_FROM)),
     storage: readStorage(env, isProduction),
   };
 }

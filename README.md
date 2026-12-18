@@ -60,7 +60,7 @@ pnpm dlx shadcn@4.23.0 add <component>
 
 `pnpm start` runs the bundled server, so it needs a `pnpm build` first. Rebuild after every change you want to see there.
 
-`pnpm start` runs with `NODE_ENV=production`, so it refuses to start without `DATABASE_URL`, `SYSTEM_DATABASE_URL`, `BETTER_AUTH_URL` and `BETTER_AUTH_SECRET`. Locally, copy the values from `.env.example` into `.env.local` and set `BETTER_AUTH_URL=http://localhost:3000`. `pnpm test:e2e` sets its own.
+`pnpm start` runs with `NODE_ENV=production`, so it refuses to start without `DATABASE_URL`, `SYSTEM_DATABASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `PING_ENVIRONMENT` and `EMAIL_FROM`. Locally, copy the values from `.env.example` into `.env.local` and set `BETTER_AUTH_URL=http://localhost:3000`. `pnpm test:e2e` sets its own.
 
 ### Local services
 
