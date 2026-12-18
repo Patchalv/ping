@@ -23,7 +23,7 @@ Terms used below:
 | Invite, Resend, Cancel an invite | Admin |
 | Change a Staff member's role | Admin (not the last active Admin demoting themself) |
 | Change own email | Anyone, for themself, confirmed through a link sent to the new address |
-| Change someone else's email | Admin, for an active Member only, confirmed through a link sent to the new address ([#147](https://github.com/Patchalv/ping/issues/147)). Never another Admin, a Deactivated Staff member or an Invited one |
+| Change someone else's email | Admin, for an active Member only, confirmed through a link sent to the new address ([#147](https://github.com/sparklanguages/ping/issues/147)). Never another Admin, a Deactivated Staff member or an Invited one |
 | Deactivate, reactivate | Admin (not the last active Admin Deactivating themself) |
 | Change own display name | Anyone, for themself |
 | See Invited Staff members | Admin |
@@ -78,7 +78,7 @@ Terms used below:
 - A Private channel the Staff member can't read, and everything in it, answers **404**, so its existence doesn't leak.
 - Other refusals answer 403 with a message the UI can show (for example, why the last Channel admin can't leave).
 
-Sources: [Who can do what in a Channel?](https://github.com/Patchalv/ping/issues/6), [What happens to a Deactivated Staff member's Channels and Threads?](https://github.com/Patchalv/ping/issues/5), [Are attachments in the MVP?](https://github.com/Patchalv/ping/issues/4), [How do the first Admins get in, and how do invite and reset emails arrive?](https://github.com/Patchalv/ping/issues/15#issuecomment-6863586131), and the decisions made while writing this spec.
+Sources: [Who can do what in a Channel?](https://github.com/sparklanguages/ping/issues/6), [What happens to a Deactivated Staff member's Channels and Threads?](https://github.com/sparklanguages/ping/issues/5), [Are attachments in the MVP?](https://github.com/sparklanguages/ping/issues/4), [How do the first Admins get in, and how do invite and reset emails arrive?](https://github.com/sparklanguages/ping/issues/15#issuecomment-6863586131), and the decisions made while writing this spec.
 
 ## Database layer: row-level security
 
@@ -155,6 +155,6 @@ Policies never ask "is the current Staff member a member of this row's Channel?"
 - CI fails if `ping_app`, `ping_system` or `ping_reader` can bypass RLS, owns a table, or if any table outside the Better Auth allowlist lacks forced RLS or a policy (see [testing.md](testing.md#rls-as-its-own-layer)).
 - CI also fails if any `SECURITY DEFINER` function is missing from an explicit allowlist or has no pinned `search_path`.
 - CI also fails if `ping_reader` gains a privilege or policy beyond the five tables above, a PUBLIC policy covers them, a copied reader policy drifts from its `ping_app` original, it can execute another `SECURITY DEFINER` function, or it can create in `public`.
-- Neon doesn't document that `set_config(..., true)` works through its pooler. The foundation slice [Staging and prod deploy pipeline](https://github.com/Patchalv/ping/issues/30) proves it (see [testing.md](testing.md#what-the-foundation-slices-owe)).
+- Neon doesn't document that `set_config(..., true)` works through its pooler. The foundation slice [Staging and prod deploy pipeline](https://github.com/sparklanguages/ping/issues/30) proves it (see [testing.md](testing.md#what-the-foundation-slices-owe)).
 
-Sources: [What is Ping's data model?](https://github.com/Patchalv/ping/issues/11#issuecomment-6861774289), and the [addendum on tables outside the visibility rule](https://github.com/Patchalv/ping/issues/16#issuecomment-6863848373).
+Sources: [What is Ping's data model?](https://github.com/sparklanguages/ping/issues/11#issuecomment-6861774289), and the [addendum on tables outside the visibility rule](https://github.com/sparklanguages/ping/issues/16#issuecomment-6863848373).

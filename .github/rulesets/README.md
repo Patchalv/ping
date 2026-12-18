@@ -9,15 +9,15 @@ The required check is the `check` job in `.github/workflows/ci.yml`, and the `te
 Apply it once the `check` job has run at least once, so GitHub knows the check name:
 
 ```bash
-gh api --method POST repos/Patchalv/ping/rulesets --input .github/rulesets/master.json
+gh api --method POST repos/sparklanguages/ping/rulesets --input .github/rulesets/master.json
 ```
 
 To update it later, find its id and send the file again:
 
 ```bash
-gh api repos/Patchalv/ping/rulesets --jq '.[] | select(.name == "master") | .id'
+gh api repos/sparklanguages/ping/rulesets --jq '.[] | select(.name == "master") | .id'
 ```
 
 ```bash
-gh api --method PUT repos/Patchalv/ping/rulesets/<id> --input .github/rulesets/master.json
+gh api --method PUT repos/sparklanguages/ping/rulesets/<id> --input .github/rulesets/master.json
 ```

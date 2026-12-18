@@ -21,7 +21,7 @@ The spec lists "handing accounts and infrastructure over to Spark" as out of sco
 
 | What | Where it is now | Tied to Patrick by |
 | --- | --- | --- |
-| Code, issues, PRs, CI | GitHub `Patchalv/ping`, **public**, on Patrick's user account. Environments `staging` and `production`, `master` ruleset. | Repo owner. Its URL appears in CLAUDE.md, `.github/rulesets/README.md`, two code comments (`Patchalv/ping#118`) and Claude's memory. |
+| Code, issues, PRs, CI | GitHub, **public**, on Patrick's user account (`Patchalv`) until Phase 4 moved it to `sparklanguages/ping`. Environments `staging` and `production`, `master` ruleset. | Repo owner. Its URL appeared in CLAUDE.md, `.github/rulesets/README.md`, the docs' issue links, code comments (`#118`) and Claude's memory. |
 | Planning board | GitHub Project 5 "Ping Kanban", including the "Client requests" view | A user-owned project. It does not move when the repo moves. |
 | GitHub apps | Renovate (dependency PRs), the Claude GitHub app (Auto-fix and reviews) | Installed on Patrick's account |
 | Database | Neon project `ping` (`icy-brook-62019204`), Frankfurt, Postgres 18, free plan. `production` is the root branch, `staging` its child. | Patrick's personal Neon org, next to 5 unrelated projects |
@@ -152,14 +152,14 @@ For each vendor:
 
 File these as issues, each with its own worktree and PR, as CLAUDE.md asks. None of them changes behaviour on the current hosts until it's deployed with the new values.
 
-1. **Sign-in codes by email ([#129](https://github.com/Patchalv/ping/issues/129)).** Doug chose email codes, because Staff use `@sparklanguages.com` or free Gmail addresses (2026-12-14). Ship the code before the move. The plan said to **switch it on 3–5 days after cutover**, once real invite and reset emails from the new sender had arrived (review #1). It was switched on in prod before the move instead (2026-12-17), so Phase 6 step 6 checks that One-time password emails from the new sender arrive. Add to its acceptance criteria:
+1. **Sign-in codes by email ([#129](https://github.com/sparklanguages/ping/issues/129)).** Doug chose email codes, because Staff use `@sparklanguages.com` or free Gmail addresses (2026-12-14). Ship the code before the move. The plan said to **switch it on 3–5 days after cutover**, once real invite and reset emails from the new sender had arrived (review #1). It was switched on in prod before the move instead (2026-12-17), so Phase 6 step 6 checks that One-time password emails from the new sender arrive. Add to its acceptance criteria:
    - the command-line reset in its proposal works, and is tested on the new prod before cutover;
    - any later change of `BETTER_AUTH_SECRET` keeps the old secret alongside the new one (Better Auth's versioned secrets), so backup codes and trusted devices survive (review #24). Switching it on after cutover means the new prod's fresh secret breaks nothing.
 
    Brevo's free 300 emails a day is plenty for about 20 Staff, at one code per device every 30 days.
 2. **The sender address comes from config.** Replace the hardcoded `FROM_ADDRESS` in `apps/server/src/lib/email.ts` with an `EMAIL_FROM` variable. Keep a local default, require it in production, and list it in `.env.example` and the README.
 3. **Links that point at the old host still open in place.** Rich text already holds links to `ping.bypatrick.app`. After the move, `inAppPath` (`apps/web/src/components/rich-text/in-app-link.ts`) would see them as external and open them in a new tab. Two parts:
-   - in the app, treat a configured list of former origins as the app's own: `PING_FORMER_ORIGINS`, done in [#165](https://github.com/Patchalv/ping/issues/165);
+   - in the app, treat a configured list of former origins as the app's own: `PING_FORMER_ORIGINS`, done in [#165](https://github.com/sparklanguages/ping/issues/165);
    - outside the app, a redirect from the old hosts to the new ones keeps a link opened anywhere else working (Phase 6).
 4. **Run the test suite once per merge, not twice** (review #7). Deploy staging currently reruns the full CI that the PR already passed. On a private repo every minute counts against the 3,000 a month.
 5. **New hosts and app names (PR 3).** This one merges inside the 24-hour window (Timeline), not before. Update:
@@ -178,7 +178,7 @@ File these as issues, each with its own worktree and PR, as CLAUDE.md asks. None
 ## Phase 4: move the repo (Patrick, about 30 minutes)
 
 - [ ] **Measure the Actions minutes first** (review #7). The 1,900 minutes a month measured on 2026-12-12 is wall-clock time on a public repo. Private billing rounds each job up to the minute and bills parallel jobs separately. Sum the billable time of about 10 recent runs (`gh api repos/<owner>/ping/actions/runs/<id>/timing`), with #4 from Phase 3 in place, and check it fits in 3,000 a month.
-- [ ] Transfer `Patchalv/ping` to the Spark organisation (Settings › Transfer). Issues, PRs, labels and history move with it. GitHub redirects the old URL as long as nobody creates a new `Patchalv/ping`.
+- [x] Transfer the repo from Patrick's account (`Patchalv`) to the Spark organisation, as `sparklanguages/ping` (Settings › Transfer). Issues, PRs, labels and history move with it. GitHub redirects the old URL as long as nobody creates a new `ping` repo on `Patchalv`.
 - [ ] Move the organisation to **GitHub Team**, with Patrick's seat only. Doug enters the card. Do this before going private: going private on Free removes the environment secrets, the `master`-only deploy rule and the ruleset.
 - [ ] Set an Actions spending cap of about $10, with an alert at 75%, not a $0 cap (review #7). Running out of minutes would stop CI, staging deploys and Promote, so prod couldn't be patched.
 - [ ] Then make the repo private.

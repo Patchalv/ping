@@ -1,6 +1,6 @@
 # Ping MVP spec
 
-This folder is the MVP spec for **Ping**, Spark's staff-only tool for Channels, Threads, Thread Responses, Pings and Saved. It gathers every decision made on the wayfinder map [Ping MVP: from idea to build plan](https://github.com/Patchalv/ping/issues/1), so the build can be planned from these files without reading the tickets. Each section links the ticket it came from, for anyone who wants the reasoning.
+This folder is the MVP spec for **Ping**, Spark's staff-only tool for Channels, Threads, Thread Responses, Pings and Saved. It gathers every decision made on the wayfinder map [Ping MVP: from idea to build plan](https://github.com/sparklanguages/ping/issues/1), so the build can be planned from these files without reading the tickets. Each section links the ticket it came from, for anyone who wants the reasoning.
 
 Use the terms in [`GLOSSARY.md`](../../GLOSSARY.md) everywhere: in code, issues, tests, UI copy and docs.
 
@@ -62,7 +62,7 @@ Every decision was weighed against these three, and new ones should be too:
 
 ## Decisions settled while writing the spec
 
-These were raised with Patrick while this spec was being written ([Write Ping's MVP spec in docs/spec/](https://github.com/Patchalv/ping/issues/17)):
+These were raised with Patrick while this spec was being written ([Write Ping's MVP spec in docs/spec/](https://github.com/sparklanguages/ping/issues/17)):
 
 - **Attachment removal.** The uploader, company Admins and Channel admins can remove an Attachment. This is the one moderation power Channel admins have, so that wrongly shared personal data can come down fast.
 - **Archived channels** are read-only for content, but personal actions still work. See [Archive](product.md#archive).
@@ -70,11 +70,11 @@ These were raised with Patrick while this spec was being written ([Write Ping's 
 - **Non-members of a Public channel** can read and Acknowledge, but must join before they start a Thread, send a Thread Response or react.
 - **Profiles.** Every Staff member can change their own display name. (Profile photos and Admin email changes were dropped in the plan review, below.)
 - **Ping fan-out needs more than `ping_app`.** `ping_app` can only touch a Staff member's own Ping, Saved and mute rows, so creating and bumping other people's Pings runs through the system-actions module after the server has authorised the post. First recorded as running under `ping_system`; the plan review moved it to a system function (below).
-- **`docs/testing.md`** is written by the foundation slice [Database, RLS backbone and sign-in](https://github.com/Patchalv/ping/issues/29), once test commands exist. The strategy it will hold is in [testing.md](testing.md).
+- **`docs/testing.md`** is written by the foundation slice [Database, RLS backbone and sign-in](https://github.com/sparklanguages/ping/issues/29), once test commands exist. The strategy it will hold is in [testing.md](testing.md).
 
 ## Confirmed assumptions
 
-These are implementation-level choices the tickets didn't make. The spec proposed an answer for each, and Patrick confirmed them all before the build plan was sliced ([Slice the MVP spec into a vertical-slice build plan](https://github.com/Patchalv/ping/issues/18)).
+These are implementation-level choices the tickets didn't make. The spec proposed an answer for each, and Patrick confirmed them all before the build plan was sliced ([Slice the MVP spec into a vertical-slice build plan](https://github.com/sparklanguages/ping/issues/18)).
 
 - **Table names** for Sections (`section`, `section_channel`) and invites (`staff_invite`), and the columns marking the Invited state on `staff_member`.
 - **Invite acceptance and `bootstrap-admin`** run as `ping_system` through the system-actions module, because no Staff member is signed in when they run.
@@ -94,10 +94,10 @@ A review of this spec on 2026-11-14, before any code was written, found gaps and
 **Security and privacy**
 
 - **System functions.** Ping fan-out, the losing-access clean-up, the Deactivation clean-up and Channel creation are `SECURITY DEFINER` functions called inside the request's transaction. Before, they ran as `ping_system` on a second connection, which can't share a transaction with the post, so a failed fan-out would have lost Pings. `ping_system` now does only work with no signed-in Staff member. See [permissions.md](permissions.md#system-functions) and the second amendment to [ADR 0004](../adr/0004-rls-roles-and-staff-member-table.md).
-- **Admins can't change anyone's email.** An Admin could have changed an email, reset the password and signed in as that person. Each Staff member changes their own email, confirmed through the new address. (Changed after the MVP by [#147](https://github.com/Patchalv/ping/issues/147): an Admin can change an active Member's email, an accepted risk recorded in [ADR 0004](../adr/0004-rls-roles-and-staff-member-table.md).)
+- **Admins can't change anyone's email.** An Admin could have changed an email, reset the password and signed in as that person. Each Staff member changes their own email, confirmed through the new address. (Changed after the MVP by [#147](https://github.com/sparklanguages/ping/issues/147): an Admin can change an active Member's email, an accepted risk recorded in [ADR 0004](../adr/0004-rls-roles-and-staff-member-table.md).)
 - **A Private channel can never be made Public.** Public to Private stays.
 - **The server strips image metadata.** The browser still resizes, but the server no longer trusts it. HEIC is no longer accepted.
-- **Passwords** are at least 12 characters and checked against known breaches. No multi-factor sign-in in the MVP. Added after it: an emailed One-time password at every sign-in, behind `SIGN_IN_CODES` ([#129](https://github.com/Patchalv/ping/issues/129), [ADR 0010](../adr/0010-email-one-time-passwords.md)).
+- **Passwords** are at least 12 characters and checked against known breaches. No multi-factor sign-in in the MVP. Added after it: an emailed One-time password at every sign-in, behind `SIGN_IN_CODES` ([#129](https://github.com/sparklanguages/ping/issues/129), [ADR 0010](../adr/0010-email-one-time-passwords.md)).
 - **Live-update events carry IDs only.** The browser refetches through the permission-checked API.
 - **The restore test keeps a decrypt key in Fly secrets.** The spec used to say the private key was offline only. Superseded on 2026-12-12: backups now use Neon's own snapshots, with no keys of Ping's ([ADR 0009](../adr/0009-backups-use-neon-snapshots.md)).
 

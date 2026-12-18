@@ -2,7 +2,7 @@
 
 **Status:** accepted
 
-Doug asked for more security at sign-in, "like a code received by email". Staff sign in with `@sparklanguages.com` or free Gmail addresses, so Spark can't enforce anything at the mail provider. Patrick refined the design on 16 Dec 2026 ([#129](https://github.com/Patchalv/ping/issues/129)).
+Doug asked for more security at sign-in, "like a code received by email". Staff sign in with `@sparklanguages.com` or free Gmail addresses, so Spark can't enforce anything at the mail provider. Patrick refined the design on 16 Dec 2026 ([#129](https://github.com/sparklanguages/ping/issues/129)).
 
 ## Decision
 

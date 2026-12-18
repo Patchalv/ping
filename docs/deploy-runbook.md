@@ -37,7 +37,7 @@ The pooler smoke test (`apps/server/src/db/cli/pooler-smoke.ts`) connects as `pi
 | `EMAIL_FROM` | `fly secrets`, both apps: the sender, such as `Ping <no-reply@ping.sparklanguages.com>`. The app won't start without it | every email |
 | `EMAIL_ALLOWLIST` | `fly secrets`, staging only: who staging may email, comma-separated: exact addresses, `@domain`, or `*` for everyone | invite emails on staging |
 
-`NODE_ENV`, `PORT`, `BETTER_AUTH_URL`, `SENTRY_ENVIRONMENT`, `PING_ENVIRONMENT`, `SIGN_IN_CODES` and `PING_FORMER_ORIGINS` aren't secret and are in the toml files. R2 credentials arrive with their own slice ([#50](https://github.com/Patchalv/ping/issues/50)).
+`NODE_ENV`, `PORT`, `BETTER_AUTH_URL`, `SENTRY_ENVIRONMENT`, `PING_ENVIRONMENT`, `SIGN_IN_CODES` and `PING_FORMER_ORIGINS` aren't secret and are in the toml files. R2 credentials arrive with their own slice ([#50](https://github.com/sparklanguages/ping/issues/50)).
 
 On staging, an invite to an address `EMAIL_ALLOWLIST` doesn't allow is logged, not sent, and shown as "Email not sent, Resend" (bootstrap-admin prints the link instead).
 
@@ -187,7 +187,7 @@ The app also scrubs before sending: no request bodies, cookies, headers, query s
 
 ## First Admin (`bootstrap-admin`)
 
-After the first prod deploy that includes [Invites, bootstrap-admin and email](https://github.com/Patchalv/ping/issues/32), Patrick creates the first Admin from a temporary Machine that `fly console` starts from the app's image, so the command uses the app's own secrets and `[env]`:
+After the first prod deploy that includes [Invites, bootstrap-admin and email](https://github.com/sparklanguages/ping/issues/32), Patrick creates the first Admin from a temporary Machine that `fly console` starts from the app's image, so the command uses the app's own secrets and `[env]`:
 
 ```bash
 fly console --app bypatrick-ping --vm-size shared-cpu-1x --vm-memory 512 --command "sh -c 'cd /app/apps/server && node dist/db/cli/bootstrap-admin.js --email <your email> --name \"<your name>\"'"

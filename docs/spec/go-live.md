@@ -6,7 +6,7 @@ The move to Spark-owned accounts ([spark-migration-plan.md](../spark-migration-p
 
 ## Before the pilot
 
-The pilot runs after [Phase 4](https://github.com/Patchalv/ping/issues/25) with Doug, Inge and two or three other Staff members. Their names and emails are personal data, so these come first:
+The pilot runs after [Phase 4](https://github.com/sparklanguages/ping/issues/25) with Doug, Inge and two or three other Staff members. Their names and emails are personal data, so these come first:
 
 - [ ] The vendor DPAs are accepted in Spark's name for every vendor in use by then: Neon, Fly, Cloudflare, Brevo and Sentry.
 - [ ] The pilot group has been told the rule: no child data and no real staff issues in Ping until go-live.
@@ -51,6 +51,6 @@ The pilot runs after [Phase 4](https://github.com/Patchalv/ping/issues/25) with 
 
 ## Sources
 
-- [How is Ping deployed, backed up and monitored?](https://github.com/Patchalv/ping/issues/12#issuecomment-6862919205)
-- [Set up and verify an EU Cloudflare R2 bucket for Attachments](https://github.com/Patchalv/ping/issues/14#issuecomment-6863228101)
-- [How do the first Admins get in, and how do invite and reset emails arrive?](https://github.com/Patchalv/ping/issues/15#issuecomment-6863586131)
+- [How is Ping deployed, backed up and monitored?](https://github.com/sparklanguages/ping/issues/12#issuecomment-6862919205)
+- [Set up and verify an EU Cloudflare R2 bucket for Attachments](https://github.com/sparklanguages/ping/issues/14#issuecomment-6863228101)
+- [How do the first Admins get in, and how do invite and reset emails arrive?](https://github.com/sparklanguages/ping/issues/15#issuecomment-6863586131)

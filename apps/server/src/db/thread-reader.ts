@@ -1,5 +1,5 @@
 // Reads one Thread and its Thread Responses as Patrick would see them, for the
-// `pnpm thread:read` CLI (Patchalv/ping#118).
+// `pnpm thread:read` CLI (sparklanguages/ping#118).
 // It connects as ping_reader, which has SELECT only, and sets app.staff_id in a READ ONLY
 // transaction, so row-level security shows exactly what that Staff member can see.
 import { randomBytes } from 'node:crypto';
