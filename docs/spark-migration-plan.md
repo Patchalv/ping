@@ -118,7 +118,7 @@ For each vendor:
 ### GitHub organisation
 - [x] Create the organisation from Patrick's personal account, the only owner (decision 4): `sparklanguages` (2026-12-17). The billing email is the Spark mailbox (not checked yet).
 - [x] Leave it on Free for now. It moves to Team in Phase 4.
-- [ ] Don't transfer the repo yet. That happens in Phase 4, once the code changes are ready.
+- [x] Don't transfer the repo yet. That happens in Phase 4, once the code changes are ready.
 
 ### Neon
 - [x] Create a Neon organisation for Spark, in the EU: "Spark" (`org-broad-water-42618027`), Frankfurt (2026-12-17).
@@ -260,7 +260,7 @@ Tell Staff the time. Everyone is signed out afterwards, because sessions belong 
 - [ ] Cloudflare (Patrick's): delete the old Ping buckets, revoke the `ping-r2-eu-check` test token and every Ping R2 token, and remove the Ping DNS records, except the redirect until its removal date.
 - [ ] Brevo and Sentry (Patrick's): remove the `ping.bypatrick.app` sender and the old project.
 - [ ] Password manager: move anything Ping-related that's still in Patrick's personal vault into the Spark vault, and delete the stale entries.
-- [ ] Claude: update the `client-requests` memory to the new project and repo.
+- [x] Claude: update the `client-requests` memory to the new project and repo. Done 2026-12-18.
 
 ## Phase 8: after the move
 
