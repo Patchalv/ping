@@ -219,6 +219,35 @@ describe('readConfig › storage', () => {
   });
 });
 
+describe('readConfig › PING_FORMER_ORIGINS', () => {
+  it('is empty when unset', () => {
+    expect(readConfig(production).formerOrigins).toEqual([]);
+    expect(readConfig({}).formerOrigins).toEqual([]);
+  });
+
+  it('reads a comma-separated list of origins', () => {
+    expect(
+      readConfig({
+        ...production,
+        PING_FORMER_ORIGINS: ' https://ping.bypatrick.app , https://old.example.com,',
+      }).formerOrigins,
+    ).toEqual(['https://ping.bypatrick.app', 'https://old.example.com']);
+  });
+
+  it.each([
+    'http://ping.bypatrick.app',
+    'https://ping.bypatrick.app/',
+    'https://ping.bypatrick.app/channels',
+    'https://user@ping.bypatrick.app',
+    'ping.bypatrick.app',
+    'not an origin',
+  ])('refuses %s, which is not a bare https origin', (entry) => {
+    expect(() => readConfig({ ...production, PING_FORMER_ORIGINS: entry })).toThrow(
+      'PING_FORMER_ORIGINS',
+    );
+  });
+});
+
 describe('readConfig › SIGN_IN_CODES', () => {
   it('is off when unset, so sign-in works as before', () => {
     expect(readConfig(production).auth.signInCodes).toBe(false);

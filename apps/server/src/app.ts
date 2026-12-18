@@ -52,6 +52,8 @@ type AppOptions = {
   trustedOrigins: string[];
   /** The built SPA (apps/web/dist). When set, the server serves it, with index.html as the fallback for client-side routes. */
   webDistDir?: string;
+  /** Origins this deployment used to have. The SPA opens body links to them in place. */
+  formerOrigins?: string[];
   /** Which deployment this is. On staging the SPA's title and top bar say so. */
   environment?: PingEnvironment;
   /** When set, the SPA reports to Sentry, and the CSP allows Sentry's ingest origin. */
@@ -76,11 +78,16 @@ function escapeAttribute(value: string): string {
 /**
  * index.html with what it learns at runtime, so one image serves staging and prod: the
  * Sentry settings as meta tags (an inline script would break the CSP), and on staging a
- * "(Staging)" title and a ping-environment meta tag the SPA reads for its label.
+ * "(Staging)" title and a ping-environment meta tag the SPA reads for its label, and the
+ * former origins whose links open in place.
  */
 function withRuntimeHead(
   indexHtml: string,
-  { sentry, environment }: Pick<AppOptions, 'sentry' | 'environment'>,
+  {
+    sentry,
+    environment,
+    formerOrigins,
+  }: Pick<AppOptions, 'sentry' | 'environment' | 'formerOrigins'>,
 ): string {
   let html = indexHtml;
   let meta = '';
@@ -88,6 +95,9 @@ function withRuntimeHead(
     meta +=
       `<meta name="sentry-dsn" content="${escapeAttribute(sentry.dsn)}">` +
       `<meta name="sentry-environment" content="${escapeAttribute(sentry.environment)}">`;
+  }
+  if (formerOrigins?.length) {
+    meta += `<meta name="ping-former-origins" content="${escapeAttribute(formerOrigins.join(','))}">`;
   }
   if (environment === 'staging') {
     html = html.replace(/<title>([^<]*)<\/title>/, '<title>$1 (Staging)</title>');

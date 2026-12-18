@@ -159,7 +159,7 @@ File these as issues, each with its own worktree and PR, as CLAUDE.md asks. None
    Brevo's free 300 emails a day is plenty for about 20 Staff, at one code per device every 30 days.
 2. **The sender address comes from config.** Replace the hardcoded `FROM_ADDRESS` in `apps/server/src/lib/email.ts` with an `EMAIL_FROM` variable. Keep a local default, require it in production, and list it in `.env.example` and the README.
 3. **Links that point at the old host still open in place.** Rich text already holds links to `ping.bypatrick.app`. After the move, `inAppPath` (`apps/web/src/components/rich-text/in-app-link.ts`) would see them as external and open them in a new tab. Two parts:
-   - in the app, treat a configured list of former origins as the app's own (for example `PING_FORMER_ORIGINS`);
+   - in the app, treat a configured list of former origins as the app's own: `PING_FORMER_ORIGINS`, done in [#165](https://github.com/Patchalv/ping/issues/165);
    - outside the app, a redirect from the old hosts to the new ones keeps a link opened anywhere else working (Phase 6).
 4. **Run the test suite once per merge, not twice** (review #7). Deploy staging currently reruns the full CI that the PR already passed. On a private repo every minute counts against the 3,000 a month.
 5. **New hosts and app names (PR 3).** This one merges inside the 24-hour window (Timeline), not before. Update:

@@ -30,6 +30,11 @@ export type ServerConfig = {
      */
     signInCodes: boolean;
   };
+  /**
+   * Origins this deployment used to have (PING_FORMER_ORIGINS). A link in a body to one of
+   * them opens in place, like a link to the current origin.
+   */
+  formerOrigins: string[];
   /** Which deployment this is (PING_ENVIRONMENT). Staging marks its email and its UI. */
   environment: PingEnvironment;
   /** Error reporting for the server and the SPA. Off when SENTRY_DSN is unset. */
@@ -129,6 +134,27 @@ function readEmail(
   };
 }
 
+/** PING_FORMER_ORIGINS: comma-separated, each a bare https origin. Empty by default. */
+function readFormerOrigins(env: NodeJS.ProcessEnv): string[] {
+  const entries = (env.PING_FORMER_ORIGINS ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  for (const entry of entries) {
+    if (!URL.canParse(entry)) {
+      throw new Error('PING_FORMER_ORIGINS must list origins, such as https://ping.example.com');
+    }
+    const url = new URL(entry);
+    // A path, a trailing slash or credentials make the origin differ from the entry.
+    if (url.protocol !== 'https:' || url.origin !== entry) {
+      throw new Error(
+        'PING_FORMER_ORIGINS entries must be bare https origins, such as https://ping.example.com',
+      );
+    }
+  }
+  return entries;
+}
+
 function readSignInCodes(env: NodeJS.ProcessEnv): boolean {
   const value = env.SIGN_IN_CODES ?? 'off';
   if (value !== 'on' && value !== 'off') throw new Error('SIGN_IN_CODES must be on or off');
@@ -226,6 +252,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
       trustedOrigins,
       signInCodes: readSignInCodes(env),
     },
+    formerOrigins: readFormerOrigins(env),
     environment,
     sentry: readSentry(env),
     email: readEmail(env, environment, required('EMAIL_FROM', LOCAL_EMAIL_FROM)),

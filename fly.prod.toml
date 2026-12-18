@@ -26,6 +26,9 @@ swap_size_mb = 512
   # One-time passwords at sign-in (ADR 0010). Set to "off" here for the kill switch. Set here,
   # not in fly secrets: a secret of the same name would override it.
   SIGN_IN_CODES = "on"
+  # Links in bodies to these origins open in place, like links to BETTER_AUTH_URL. The
+  # host Ping moved from, so links stored before the move keep working.
+  PING_FORMER_ORIGINS = "https://ping.bypatrick.app"
 
 [http_service]
   internal_port = 8080
