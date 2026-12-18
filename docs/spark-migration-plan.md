@@ -2,7 +2,7 @@
 
 **Status:** Doug approved the plan on 2026-12-14, and setting up has started (2026-12-16). A red-team review on 2026-12-16 added the safeguards marked "(review #n)". Patrick agreed them the same day. Cutover is planned for the second half of January 2027.
 
-**Progress (2026-12-17):** the Spark mailbox works, the GitHub organisation `sparklanguages` exists, and the Neon project and both Fly apps now sit in Spark's organisations. Fly went differently from decision 6: the existing apps were moved, not rebuilt, and they keep their `bypatrick-*` names (decided 2026-12-17). Phases 5–7 now describe moving them in place.
+**Progress (2026-12-17):** the Spark mailbox works, the GitHub organisation `sparklanguages` exists, and the Neon project and both Fly apps now sit in Spark's organisations. Fly went differently from decision 6: the existing apps were moved, not rebuilt, and they keep their `bypatrick-*` names (decided 2026-12-17). Phases 5–7 now describe moving them in place. By 2026-12-18 every Phase 2 account existed under Spark, and Phase 3 was done apart from PR 3b (merged at cutover) and the repo name in the docs (after Phase 4).
 
 Phase 0 decisions:
 - **Go-ahead and authority to sign:** Doug approved the plan, including Patrick accepting each provider's terms and data protection agreement (DPA) for Spark (2026-12-14, Thread "Moving Ping to Spark's accounts: three costs to confirm"). This settles decision 7.
@@ -162,20 +162,22 @@ For each vendor:
 
 Filed as issues on 2026-12-18, each to get its own worktree and PR, as CLAUDE.md asks. None of them changes behaviour on the current hosts until it's deployed with the new values.
 
+**Status (2026-12-18):** items 1–4 are done. Item 5's PR 3a is merged and PR 3b waits as a draft for the cutover. Item 6 is done except the repo name, which waits for Phase 4.
+
 1. **Sign-in codes by email ([#129](https://github.com/Patchalv/ping/issues/129)).** Doug chose email codes, because Staff use `@sparklanguages.com` or free Gmail addresses (2026-12-14). Ship the code before the move. The plan said to **switch it on 3–5 days after cutover**, once real invite and reset emails from the new sender had arrived (review #1). It was switched on in prod before the move instead (2026-12-17), so Phase 6 step 6 checks that One-time password emails from the new sender arrive. Add to its acceptance criteria:
    - the command-line reset in its proposal works, and is tested on the new prod before cutover;
    - any later change of `BETTER_AUTH_SECRET` keeps the old secret alongside the new one (Better Auth's versioned secrets), so backup codes and trusted devices survive (review #24). Switching it on after cutover means the new prod's fresh secret breaks nothing.
 
    Brevo's free 300 emails a day is plenty for about 20 Staff, at one code per device every 30 days.
-2. **The sender address comes from config ([#164](https://github.com/Patchalv/ping/issues/164)).** Replace the hardcoded `FROM_ADDRESS` in `apps/server/src/lib/email.ts` with an `EMAIL_FROM` variable. Keep a local default, require it in production, and list it in `.env.example` and the README.
+2. **The sender address comes from config ([#164](https://github.com/Patchalv/ping/issues/164)).** Replace the hardcoded `FROM_ADDRESS` in `apps/server/src/lib/email.ts` with an `EMAIL_FROM` variable. Keep a local default, require it in production, and list it in `.env.example` and the README. **Done (2026-12-18)** in [#169](https://github.com/Patchalv/ping/pull/169).
 3. **Links that point at the old host still open in place ([#165](https://github.com/Patchalv/ping/issues/165)).** Rich text already holds links to `ping.bypatrick.app`. After the move, `inAppPath` (`apps/web/src/components/rich-text/in-app-link.ts`) would see them as external and open them in a new tab. Two parts:
-   - in the app, treat a configured list of former origins as the app's own: `PING_FORMER_ORIGINS`, done in [#165](https://github.com/Patchalv/ping/issues/165);
+   - in the app, treat a configured list of former origins as the app's own: `PING_FORMER_ORIGINS`, done in [#173](https://github.com/Patchalv/ping/pull/173) (2026-12-18) and set in both `fly.*.toml` files;
    - outside the app, a redirect from the old hosts to the new ones keeps a link opened anywhere else working (Phase 6).
-4. **Run the test suite once per merge, not twice ([#166](https://github.com/Patchalv/ping/issues/166))** (review #7). Deploy staging currently reruns the full CI that the PR already passed. On a private repo every minute counts against the 3,000 a month.
+4. **Run the test suite once per merge, not twice ([#166](https://github.com/Patchalv/ping/issues/166))** (review #7). Deploy staging currently reruns the full CI that the PR already passed. On a private repo every minute counts against the 3,000 a month. **Done (2026-12-18)** in [#172](https://github.com/Patchalv/ping/pull/172): the deploy no longer reruns the suite, and the live `master` ruleset now requires branches to be up to date before merging.
 5. **New hosts, PR 3a and PR 3b ([#167](https://github.com/Patchalv/ping/issues/167)).** The Fly app names stay (decision 6), so only the hosts change, and the `*.fly.dev` health checks stay as they are. It's two PRs, because staging moves weeks before prod:
-   - **PR 3a, staging,** merged in Phase 5: `BETTER_AUTH_URL` and the comments in `fly.staging.toml`, and the environment URL in `deploy.yml`.
-   - **PR 3b, prod,** merged during the cutover (Phase 6): the same in `fly.prod.toml` and `promote.yml`. Test fixtures that use `ping.bypatrick.app` as sample data can change here too.
-6. **Docs ([#168](https://github.com/Patchalv/ping/issues/168)).**
+   - **PR 3a, staging,** merged in Phase 5: `BETTER_AUTH_URL` and the comments in `fly.staging.toml`, and the environment URL in `deploy.yml`. **Merged (2026-12-18)** as [#171](https://github.com/Patchalv/ping/pull/171); staging answers on `https://staging.ping.sparklanguages.com`.
+   - **PR 3b, prod,** merged during the cutover (Phase 6): the same in `fly.prod.toml` and `promote.yml`. Test fixtures that use `ping.bypatrick.app` as sample data can change here too. **Open as draft [#170](https://github.com/Patchalv/ping/pull/170)** (2026-12-18), with CI green.
+6. **Docs ([#168](https://github.com/Patchalv/ping/issues/168)).** **Done (2026-12-18)** in [#174](https://github.com/Patchalv/ping/pull/174), except the repo name, which waits for Phase 4; #168 stays open until then.
    - Update `docs/deploy-runbook.md`, `docs/spec/platform.md` and `docs/spec/go-live.md` with the new accounts. Strike the go-live items this plan finishes.
    - Remove the "handing accounts over" line from `docs/spec/README.md`.
    - Add an ADR, or an amendment to ADR 0001, recording the move and the cost change.
@@ -211,7 +213,7 @@ The Fly apps stay `bypatrick-ping` and `bypatrick-ping-staging`, already in Spar
   - the `STORAGE_*` values for the new staging bucket.
 
   `DATABASE_URL`, `SYSTEM_DATABASE_URL`, `BETTER_AUTH_SECRET` and `EMAIL_ALLOWLIST` stay. Staging's existing Attachments stay in the old bucket; copy them across with `rclone copy` if they're wanted.
-- [ ] Merge PR 3a. The staging deploy it starts applies the staged secrets, and the pooler smoke test must print `POOLER SMOKE PASSED`.
+- [x] Merge PR 3a. The staging deploy it starts applies the staged secrets, and the pooler smoke test must print `POOLER SMOKE PASSED`. Merged 2026-12-18 as [#171](https://github.com/Patchalv/ping/pull/171); the staging deploys since then succeeded, and the latest printed `POOLER SMOKE PASSED`.
 - [ ] Check staging on `staging.ping.sparklanguages.com`: `/healthz`, sign in, add an Attachment and download it, a Sentry test error arrives, and an invite reaches **a real Spark inbox** (a go-live item; if it lands in spam, ask Spark's IT to allowlist the sender).
 - [ ] Run `fly machines list` and check the Machine count against the organisation's plan (review #9).
 - [ ] **Email rehearsal, at least a week before the cutover** (review #1): from staging, send invites, password resets and sign-in codes to one `@sparklanguages.com` inbox and one Gmail inbox. All of them must land in the inbox, not spam or quarantine.
@@ -220,7 +222,7 @@ The Fly apps stay `bypatrick-ping` and `bypatrick-ping-staging`, already in Spar
 - [x] A Fly deploy token for each app, in the GitHub `staging` and `production` environments as `FLY_API_TOKEN`. Done 2026-12-17, since the old tokens no longer showed after the move. Both expire 2027-12-17 (the calendar reminder is in Phase 8).
 - [ ] Brevo domain authenticated, and mail-tester.com scores at least 9/10.
 - [ ] Save prod's current `SENTRY_DSN`, SMTP and `STORAGE_*` values in the vault. Fly can't show a secret once it's set, and the rollback needs them.
-- [ ] PR 3b open and green, but not merged.
+- [x] PR 3b open and green, but not merged. Draft [#170](https://github.com/Patchalv/ping/pull/170), 2026-12-18.
 
 ## Phase 6: prod cutover (Patrick, one quiet hour, Staff told beforehand)
 
