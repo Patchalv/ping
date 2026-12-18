@@ -32,6 +32,7 @@ The pooler smoke test (`apps/server/src/db/cli/pooler-smoke.ts`) connects as `pi
 | `BETTER_AUTH_SECRET` | `fly secrets`, both apps, a different random value each | the app |
 | `SENTRY_DSN` | `fly secrets`, both apps, the same DSN | the app and the SPA |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | `fly secrets`, both apps, the same Brevo SMTP key | invite emails |
+| `EMAIL_FROM` | `fly secrets`, both apps: the sender, such as `Ping <no-reply@ping.bypatrick.app>`. The app won't start without it | every email |
 | `EMAIL_ALLOWLIST` | `fly secrets`, staging only: who staging may email, comma-separated: exact addresses, `@domain`, or `*` for everyone | invite emails on staging |
 
 `NODE_ENV`, `PORT`, `BETTER_AUTH_URL`, `SENTRY_ENVIRONMENT` and `PING_ENVIRONMENT` aren't secret and are in the toml files. R2 credentials arrive with their own slice ([#50](https://github.com/Patchalv/ping/issues/50)).
@@ -107,7 +108,7 @@ The app also scrubs before sending: no request bodies, cookies, headers, query s
 4. Set the runtime secrets on each app with its own branch's URLs. `--stage` stores them without starting a Machine:
 
    ```bash
-   fly secrets set --stage --app bypatrick-ping-staging DATABASE_URL='<staging ping_app pooled URL>' SYSTEM_DATABASE_URL='<staging ping_system pooled URL>' BETTER_AUTH_SECRET="$(openssl rand -base64 48)" SENTRY_DSN='<Sentry DSN>'
+   fly secrets set --stage --app bypatrick-ping-staging DATABASE_URL='<staging ping_app pooled URL>' SYSTEM_DATABASE_URL='<staging ping_system pooled URL>' BETTER_AUTH_SECRET="$(openssl rand -base64 48)" SENTRY_DSN='<Sentry DSN>' EMAIL_FROM='Ping <no-reply@ping.bypatrick.app>'
    ```
 
    Then the same for `bypatrick-ping` with the main branch's URLs and a new secret.
@@ -224,7 +225,7 @@ Two things the smoke step depends on can only be checked on the first staging ru
 If either fails, run the check from Actions instead, which platform.md allows because it uses an owner URL:
 
 1. Add a third secret to the `staging` environment, `SMOKE_DATABASE_URL`: `neondb_owner` on the staging branch's **pooled** host. `set_config(..., true)` staying inside a transaction is a pooler property, not a role property, and the check writes nothing.
-2. In `deploy.yml`, replace the `flyctl ssh console` line with `DATABASE_URL="$SMOKE_DATABASE_URL" pnpm --filter @ping/server exec tsx src/db/cli/pooler-smoke.ts | tee smoke.log`, with `SMOKE_DATABASE_URL: ${{ secrets.SMOKE_DATABASE_URL }}` and `NODE_ENV: production` plus placeholder `SYSTEM_DATABASE_URL`, `BETTER_AUTH_URL` and `BETTER_AUTH_SECRET` values in the step's `env`.
+2. In `deploy.yml`, replace the `flyctl ssh console` line with `DATABASE_URL="$SMOKE_DATABASE_URL" pnpm --filter @ping/server exec tsx src/db/cli/pooler-smoke.ts | tee smoke.log`, with `SMOKE_DATABASE_URL: ${{ secrets.SMOKE_DATABASE_URL }}` and `NODE_ENV: production` plus placeholder `SYSTEM_DATABASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` and `EMAIL_FROM` values in the step's `env`.
 
 ## Never run `pnpm db:seed` against Neon
 

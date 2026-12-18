@@ -46,6 +46,7 @@ export function fakeMailer(
 ): Mailer {
   return createMailer({
     ...settings,
+    from: 'Ping <no-reply@localhost>',
     log: () => undefined,
     transport: {
       async send(mail) {

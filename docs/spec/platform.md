@@ -47,7 +47,7 @@ Patrick owns `bypatrick.app`, with DNS on Cloudflare. (The `bypatrick.com` menti
 
 ## Email
 
-- Mail goes out as `Ping <no-reply@ping.bypatrick.app>`, with no Reply-To, through Brevo SMTP. The root domain's mail setup (Cloudflare Email Routing) is untouched.
+- Mail goes out from the deployment's `EMAIL_FROM` (today `Ping <no-reply@ping.bypatrick.app>`), with no Reply-To, through Brevo SMTP. The root domain's mail setup (Cloudflare Email Routing) is untouched.
 - DNS on `ping.bypatrick.app`:
   - Brevo domain authentication: the DKIM CNAMEs and the Brevo code TXT;
   - SPF: `v=spf1 include:spf.brevo.com ~all`;
