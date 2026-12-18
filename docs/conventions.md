@@ -1,6 +1,6 @@
 # Code conventions
 
-How code in Ping is written. This file is the single source: the path-scoped files in `.claude/rules/` only point here. Decided in [Which code conventions and lint rules does agent-written code follow?](https://github.com/Patchalv/ping/issues/19#issuecomment-6866693803) and first applied in [Exemplar: create a Channel and open it](https://github.com/Patchalv/ping/issues/31).
+How code in Ping is written. This file is the single source: the path-scoped files in `.claude/rules/` only point here. Decided in [Which code conventions and lint rules does agent-written code follow?](https://github.com/sparklanguages/ping/issues/19#issuecomment-6866693803) and first applied in [Exemplar: create a Channel and open it](https://github.com/sparklanguages/ping/issues/31).
 
 Where a tool can check a rule, the tool checks it. Each rule below names its tool. A rule marked **review only** has no tool behind it, so reviewers check it by hand.
 

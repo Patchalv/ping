@@ -34,7 +34,7 @@ ADR 0002 makes Postgres row-level security a backstop behind the server's permis
 
 - Two database credentials to store and rotate.
 - No transaction may stay open on a long-lived SSE stream.
-- Neon doesn't document that `set_config(..., true)` works through its pooler. The foundation slice [Staging and prod deploy pipeline](https://github.com/Patchalv/ping/issues/30) must prove it with a test.
+- Neon doesn't document that `set_config(..., true)` works through its pooler. The foundation slice [Staging and prod deploy pipeline](https://github.com/sparklanguages/ping/issues/30) must prove it with a test.
 - Tests must exercise both permission layers, as ADR 0002 already requires.
 
 ## Amendment (2026-11-13): what `ping_system` does
@@ -73,7 +73,7 @@ Also settled in the same review: company Admins can't change anyone's email. An 
 
 ## Amendment (2026-12-11): a read-only `ping_reader` role
 
-Patchalv/ping#118 lets a Claude session read a Thread Patrick links, through the CLI `pnpm thread:read`. That needs a database credential on Patrick's laptop, and it must not be one that can write or read the auth tables.
+[#118](https://github.com/sparklanguages/ping/issues/118) lets a Claude session read a Thread Patrick links, through the CLI `pnpm thread:read`. That needs a database credential on Patrick's laptop, and it must not be one that can write or read the auth tables.
 
 **Decision.** A third role, `ping_reader`, used only by that CLI and never by the app server.
 
@@ -91,7 +91,7 @@ Patchalv/ping#118 lets a Claude session read a Thread Patrick links, through the
 
 ## Amendment (2026-12-16): Admins can change a Member's email
 
-The amendment of 2026-11-14 said company Admins can't change anyone's email, because an Admin who could would reset that person's password and sign in as them. [#147](https://github.com/Patchalv/ping/issues/147) reverses that for one case: a Member who has lost their inbox. Without it, they can't reset a forgotten password, and once the sign-in codes of [#129](https://github.com/Patchalv/ping/issues/129) ship, they can't sign in on a new device either. Until now only Patrick could fix that.
+The amendment of 2026-11-14 said company Admins can't change anyone's email, because an Admin who could would reset that person's password and sign in as them. [#147](https://github.com/sparklanguages/ping/issues/147) reverses that for one case: a Member who has lost their inbox. Without it, they can't reset a forgotten password, and once the sign-in codes of [#129](https://github.com/sparklanguages/ping/issues/129) ship, they can't sign in on a new device either. Until now only Patrick could fix that.
 
 **Decision.** An active Admin can change an active Member's email from the Staff members screen. Never another Admin's, their own (that stays in the profile), a Deactivated Staff member's or an Invited person's.
 

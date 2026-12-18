@@ -49,7 +49,7 @@ Not covered: a copy outside Neon, and Attachments (in R2). Both are open questio
 neon snapshots list
 ```
 
-The newest scheduled snapshot should be less than 26 hours old. The nightly quota check fails if it isn't ([#53](https://github.com/Patchalv/ping/issues/53)). The Console's **Backup & restore** page shows the same list.
+The newest scheduled snapshot should be less than 26 hours old. The nightly quota check fails if it isn't ([#53](https://github.com/sparklanguages/ping/issues/53)). The Console's **Backup & restore** page shows the same list.
 
 ## Restore
 
@@ -116,7 +116,7 @@ The old branch becomes `production (old)`.
   ```
 
   ```bash
-  gh secret set MIGRATION_DATABASE_URL --env production --repo Patchalv/ping
+  gh secret set MIGRATION_DATABASE_URL --env production --repo sparklanguages/ping
   ```
 
   `gh` asks for the value: the `neondb_owner` direct URL. Then update `READER_DATABASE_URL` in your `.env.local`.
