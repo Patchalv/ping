@@ -138,7 +138,7 @@ For each vendor:
 - [x] Give each app a shared IPv4 and an IPv6, never a dedicated IPv4 (runbook § Fly, step 3). The moved apps kept theirs (checked 2026-12-17).
 
 ### Cloudflare
-- [ ] Create a Spark Cloudflare account, for R2 only. The DNS for `sparklanguages.com` stays at WordPress.com (decision 3).
+- [x] Create a Spark Cloudflare account, for R2 only (2026-12-18). The DNS for `sparklanguages.com` stays at WordPress.com (decision 3).
 - [ ] Create the R2 buckets with jurisdiction `eu`, which can't change later: prod and staging. R2 buckets can't move between accounts, so these are new buckets, and the Attachments are copied at cutover.
 - [ ] Create one token per bucket, each scoped to its own bucket.
 - [ ] Confirm on the billing page that EU-jurisdiction usage counts against the free allowance (a go-live item).
