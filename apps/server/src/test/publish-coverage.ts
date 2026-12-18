@@ -24,6 +24,9 @@ export const PUBLISH_EXEMPT: readonly string[] = [
   // Adds a pending Attachment, which only its uploader can see, so no other screen has
   // anything to hear. Saving the post attaches it, and that route publishes.
   'POST /api/channels/:channelId/attachments',
+  // The Sentry tunnel: forwards the SPA's error reports to Sentry and changes nothing in
+  // Ping (sentry-tunnel.ts).
+  'POST /api/monitoring',
 ];
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
