@@ -150,9 +150,10 @@ For each vendor:
 
 ### Brevo
 - [x] Create a Spark Brevo account **early**: a new account can be held for review for 1–3 days (review #1, #17). Created 2026-12-18.
-- [ ] Confirm the Brevo account is fully activated, not limited, before Phase 5.
+- [x] Confirm the Brevo account is fully activated, not limited, before Phase 5. No review or limit banner on 2026-12-18. The first staging test email confirms it.
 - [x] Authenticate the new sending domain: the DKIM CNAMEs, the Brevo code TXT, SPF `v=spf1 include:spf.brevo.com ~all`, and DMARC at `p=none`. The records go in at WordPress.com, in the same sitting as the A and AAAA records (decision 3). DMARC reports (`rua`) go to a mailbox. Done 2026-12-18: individual DNS records, no branded subdomain, and DMARC reports to Brevo and the Spark mailbox. Brevo verified and authenticated the domain.
-- [ ] Create an SMTP key.
+- [x] Create an SMTP key. Two keys, `ping-prod` and `ping-staging`, created 2026-12-18 and saved in the vault. Leave Brevo's IP blocking for SMTP keys off, because Fly's outgoing IPs aren't fixed.
+- [ ] Add the sender `Ping <no-reply@ping.sparklanguages.com>`. The default sender Brevo made from the sign-up address isn't used by Ping, so ignore its warnings.
 
 ### Better Stack
 - [ ] Create the account now under Spark, so that #53 builds on it directly.
