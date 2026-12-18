@@ -213,7 +213,7 @@ export function SidebarSections({ channels, sections, sectionsError, pingCountIn
               onDelete={() => setDeleting(section)}
             />
             {shown.length > 0 ? (
-              <SidebarMenu className="ml-4.5">
+              <SidebarMenu className="pl-4.5">
                 {channelRows(shown, section.id, section.id)}
               </SidebarMenu>
             ) : section.collapsed ? null : (
@@ -257,7 +257,7 @@ export function SidebarSections({ channels, sections, sectionsError, pingCountIn
             Every Channel is in a Section. Drag one here to take it out.
           </p>
         ) : (
-          <SidebarMenu className="ml-4.5">
+          <SidebarMenu className="pl-4.5">
             {channelRows(groups.unplaced, null, DEFAULT_GROUP)}
           </SidebarMenu>
         )}
