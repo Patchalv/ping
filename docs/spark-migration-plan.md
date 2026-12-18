@@ -139,14 +139,14 @@ For each vendor:
 
 ### Cloudflare
 - [x] Create a Spark Cloudflare account, for R2 only (2026-12-18). The DNS for `sparklanguages.com` stays at WordPress.com (decision 3).
-- [ ] Create the R2 buckets with jurisdiction `eu`, which can't change later: prod and staging. R2 buckets can't move between accounts, so these are new buckets, and the Attachments are copied at cutover.
-- [ ] Create one token per bucket, each scoped to its own bucket.
-- [ ] Confirm on the billing page that EU-jurisdiction usage counts against the free allowance (a go-live item).
+- [x] Create the R2 buckets with jurisdiction `eu`, which can't change later: prod and staging. R2 buckets can't move between accounts, so these are new buckets, and the Attachments are copied at cutover. Done 2026-12-18: `ping-prod` and `ping-staging`.
+- [x] Create one token per bucket, each scoped to its own bucket (2026-12-18). The keys and the EU endpoint are in the vault.
+- [x] Confirm on the billing page that EU-jurisdiction usage counts against the free allowance (a go-live item). Reported done 2026-12-18.
 
 ### Sentry
-- [ ] Create an organisation in the **EU (Frankfurt) region**. The server refuses any DSN outside `.ingest.de.sentry.io`.
-- [ ] Create project `ping` (Node.js). Keep Data Scrubber and the default scrubbers on, and turn on Prevent Storing of IP Addresses (runbook § Sentry).
-- [ ] Use a new project rather than moving the old one. Its history is only proof-of-concept errors.
+- [x] Create an organisation in the **EU (Frankfurt) region**. The server refuses any DSN outside `.ingest.de.sentry.io`. Done 2026-12-18, and the region was confirmed as EU.
+- [x] Create project `ping` (Node.js). Keep Data Scrubber and the default scrubbers on, and turn on Prevent Storing of IP Addresses (runbook § Sentry). Done 2026-12-18, and the DSN is in the vault.
+- [x] Use a new project rather than moving the old one. Its history is only proof-of-concept errors.
 
 ### Brevo
 - [x] Create a Spark Brevo account **early**: a new account can be held for review for 1–3 days (review #1, #17). Created 2026-12-18.
