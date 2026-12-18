@@ -113,6 +113,7 @@ Prod's database is backed up by Neon itself: scheduled snapshots and instant poi
   - the file-deletion sweeper, the pending-upload sweeper and the `audit_event` retention sweeper;
   - a nightly quota check, which fails when R2 storage, Neon storage or Neon compute hours (read through the Neon API) pass 80% of the free tier, when either sweeper's backlog passes a threshold, or, once the backup schedule is on, when prod's latest scheduled snapshot is more than 26 hours old.
 - **Errors:** Sentry free, EU region, with `sendDefaultPii: false` and request bodies scrubbed. Prod and staging are separate Sentry environments.
+- **Browser errors go through Ping's server** (#175). The SPA sends its envelopes to `POST /api/monitoring` on Ping's own origin (Sentry's `tunnel` option), because Firefox's tracking protection and ad blockers block requests to Sentry's ingest. The server forwards an envelope only when its DSN names Ping's own project (same host and project ID), to a URL built from the configured DSN, and answers 400 otherwise. It works signed out, caps the body at 1 MiB, allows 120 envelopes a minute per client IP, passes `Fly-Client-IP` on as `X-Forwarded-For`, and answers 404 when Sentry is off.
 - **Alerts** reach Patrick by email and through Better Stack's mobile push. Vendor accounts use the Spark mailbox, so Patrick's own address is added as a second recipient wherever the vendor allows it.
 
 ## Cost
@@ -130,7 +131,7 @@ Spark pays for every account. Expected cost is about $11 (€10) a month, with a
 ## Baseline security
 
 - **Transport:** Fly `force_https` and Fly-managed TLS.
-- **Headers:** Hono `secureHeaders` with a strict same-origin CSP. Sentry is the only third-party origin, since Attachments are served through the server.
+- **Headers:** Hono `secureHeaders` with a strict same-origin CSP. Scripts connect only to Ping: browser errors reach Sentry through Ping's tunnel (see [Monitoring](#monitoring)). The only third-party origin is object storage, for images, which an Attachment opens through a redirect to a signed link.
 - **Auth:** Better Auth's rate limiter on its own routes (sign-in, password reset, and per IP 60 One-time password sends and 150 guesses each 10 minutes, room for a whole office behind one IP), with its counts in the `rate_limit` table; Ping's in-memory IP limiter on invite accept and other routes of its own; and the per-email reset limit. Passwords are at least 12 characters and checked against known breaches. Cookies are `Secure` and `SameSite=Lax`.
 - **Dependencies:** Renovate weekly with grouped updates, and `pnpm audit` in CI.
 - **Logs** never contain message bodies or email addresses.

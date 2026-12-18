@@ -6,7 +6,7 @@ import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
 abstract class AppError extends Error {
-  abstract readonly status: 400 | 401 | 403 | 404 | 409 | 429 | 503;
+  abstract readonly status: 400 | 401 | 403 | 404 | 409 | 413 | 429 | 503;
   abstract readonly code: string;
 }
 
@@ -51,6 +51,16 @@ export class ConflictError extends AppError {
   constructor(message: string) {
     super(message);
     this.name = 'ConflictError';
+  }
+}
+
+/** The body is over a route's size cap. `message` says what the cap is. */
+export class PayloadTooLargeError extends AppError {
+  readonly status = 413;
+  readonly code = 'too_large';
+  constructor(message: string) {
+    super(message);
+    this.name = 'PayloadTooLargeError';
   }
 }
 
