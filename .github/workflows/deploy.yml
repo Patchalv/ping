@@ -32,7 +32,7 @@ jobs:
     timeout-minutes: 20
     environment:
       name: staging
-      url: https://staging.ping.bypatrick.app
+      url: https://staging.ping.sparklanguages.com
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/action-setup@v6.1.1
