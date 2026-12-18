@@ -42,7 +42,7 @@ jobs:
           --health-retries 30
       # Stands in for Neon's pooler; the Playwright app connects through it.
       pgbouncer:
-        image: edoburu/pgbouncer:v1.26.1-p0
+        image: edoburu/pgbouncer:v1.26.2-p0
         env:
           DB_HOST: postgres
           DB_USER: ping
@@ -55,7 +55,7 @@ jobs:
       # The pooler test: transaction mode with default_pool_size=1, so every request
       # shares one backend.
       pgbouncer-test:
-        image: edoburu/pgbouncer:v1.26.1-p0
+        image: edoburu/pgbouncer:v1.26.2-p0
         env:
           DB_HOST: postgres
           DB_USER: ping
