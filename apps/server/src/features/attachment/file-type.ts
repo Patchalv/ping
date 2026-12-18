@@ -4,7 +4,8 @@
 import { ALLOWED_ATTACHMENT_TYPES, ATTACHMENT_MESSAGES, fileExtension } from '@ping/shared';
 
 export type DetectedType =
-  { ok: true; contentType: string; isImage: boolean } | { ok: false; message: string };
+  | { ok: true; contentType: string; isImage: boolean }
+  | { ok: false; message: string };
 
 const startsWith = (content: Uint8Array, signature: readonly number[], at = 0) =>
   content.length >= at + signature.length &&
