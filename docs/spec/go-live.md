@@ -2,28 +2,30 @@
 
 The proof of concept runs on fake data only. Real Spark data goes into Ping only once every item below is done. Running this checklist is not part of the planning map; it happens after the build.
 
+The move to Spark-owned accounts ([spark-migration-plan.md](../spark-migration-plan.md)) finishes the items marked "the move does this" below. Each one is ticked when that step of the move is done.
+
 ## Before the pilot
 
 The pilot runs after [Phase 4](https://github.com/Patchalv/ping/issues/25) with Doug, Inge and two or three other Staff members. Their names and emails are personal data, so these come first:
 
-- [ ] The vendor DPAs are accepted for every vendor in use by then: Neon, Fly, Cloudflare, Brevo and Sentry.
+- [ ] The vendor DPAs are accepted in Spark's name for every vendor in use by then: Neon, Fly, Cloudflare, Brevo and Sentry.
 - [ ] The pilot group has been told the rule: no child data and no real staff issues in Ping until go-live.
 
 ## Agreements and records
 
-- [ ] A processing agreement with Spark is in place.
-- [ ] A record of processing activities for Ping is written.
-- [ ] Every vendor DPA is accepted: Neon, Fly (requested from Fly support), Cloudflare (done during the R2 check), Brevo, Sentry and Better Stack.
+- [ ] A processing agreement with Spark is in place, or Spark confirms it isn't needed now that Spark holds every vendor contract directly.
+- [ ] A record of processing activities for Ping is written. It lists Claude (Anthropic) as a processor, because `pnpm thread:read` passes "Development of Ping" Threads through it.
+- [ ] Every vendor DPA is accepted in Spark's name: Neon, Fly (signed at fly.io/compliance), Cloudflare, Brevo, Sentry and Better Stack. The move does this in Phase 2.
 - [ ] Neon confirms in writing that its DPA covers Ping's plan.
 - [ ] A DPIA screening is done, and a full DPIA if the screening calls for one. Ping holds children's data.
 - [ ] A written procedure covers access and erasure requests. Patrick carries them out by hand in the database.
 - [ ] A retention statement says how long Threads, Attachments, audit events and backups are kept.
 - [ ] A breach procedure says who Patrick tells at Spark, and how fast.
-- [ ] A second person at Spark can reach every account if Patrick is unavailable.
+- [ ] A second person at Spark can reach every account if Patrick is unavailable. The move does this: every login is in the vault shared with Doug. The one accepted exception is GitHub, where Patrick's account is the only owner ([migration plan, decision 4](../spark-migration-plan.md#phase-0-decisions-with-doug-where-noted)).
 
 ## Hosting
 
-- [ ] Neon is moved from the free plan to Launch, and Spark has agreed to cover it. Backup schedules need a paid plan. Neon's own production checklist also says the free plan is for prototyping, and running out of its allowance suspends the database until the next month.
+- [ ] Neon is moved from the free plan to Launch, and Spark has agreed to cover it. The move does this in Phase 2: Doug agreed on 2026-12-14. Backup schedules need it.
 
 ## Cutover from Obs
 
@@ -31,9 +33,9 @@ The pilot runs after [Phase 4](https://github.com/Patchalv/ping/issues/25) with 
 
 ## Storage
 
-- [ ] On the Cloudflare account's R2 usage or billing page, confirm that EU-jurisdiction bucket usage counts against the R2 free allowance. The docs list no exclusion, but nobody has checked billing. The allowance is shared with Patrick's other R2 use on the same account.
-- [ ] Revoke the test R2 token created for the `ping-r2-eu-check` bucket.
-- [ ] The prod and staging buckets exist with jurisdiction `eu`.
+- [ ] On Spark's Cloudflare account's R2 usage or billing page, confirm that EU-jurisdiction bucket usage counts against the R2 free allowance. The docs list no exclusion, but nobody has checked billing.
+- [ ] Revoke the test R2 token created for the `ping-r2-eu-check` bucket. The move does this in Phase 7.
+- [ ] The prod and staging buckets exist with jurisdiction `eu`. The move does this in Phase 2, in Spark's Cloudflare account.
 
 ## Backups and monitoring
 
@@ -44,8 +46,8 @@ The pilot runs after [Phase 4](https://github.com/Patchalv/ping/issues/25) with 
 
 ## Email
 
-- [ ] A test invite sent to a real Spark address reaches the inbox. If it doesn't, ask Spark's IT to allowlist the sender.
-- [ ] After 2–4 weeks of clean DMARC reports, move `ping.bypatrick.app` to `p=quarantine`.
+- [ ] A test invite sent to a real Spark address reaches the inbox. The move does this in Phase 5. If it doesn't, ask Spark's IT to allowlist the sender.
+- [ ] After 2–4 weeks of clean DMARC reports, move `ping.sparklanguages.com` to `p=quarantine` at WordPress.com (a code from Doug).
 
 ## Sources
 

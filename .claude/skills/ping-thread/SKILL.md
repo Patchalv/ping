@@ -1,11 +1,13 @@
 ---
 name: ping-thread
-description: Read a Ping Thread and turn it into questions for Doug. Use when Patrick pastes a Ping Thread link (https://ping.bypatrick.app/channels/…/threads/…, or the staging host) or types /ping-thread.
+description: Read a Ping Thread from the "Development of Ping" Channel and turn it into questions for Doug. Use when Patrick pastes a link to one of those Threads (https://ping.sparklanguages.com/channels/…/threads/…, the staging host, or the former ping.bypatrick.app host) or types /ping-thread.
 ---
 
 # Ping Thread
 
 Doug is a non-developer colleague who posts feature ideas and issues as Threads in the "Development of Ping" Channel. Patrick clarifies them in Thread Responses. Read the Thread, work out what Doug wants, and give Patrick questions he can paste back.
+
+Use it only on Threads in "Development of Ping". The read passes the Thread through Claude, and only that Channel is meant for it. If the output shows another Channel, stop and tell Patrick.
 
 ## Rule
 

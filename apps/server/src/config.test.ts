@@ -8,6 +8,7 @@ const production = {
   BETTER_AUTH_URL: 'https://ping.bypatrick.app',
   BETTER_AUTH_SECRET: 'a-long-random-secret',
   PING_ENVIRONMENT: 'production',
+  EMAIL_FROM: 'Ping <no-reply@ping.bypatrick.app>',
 };
 
 describe('readConfig › environment', () => {
@@ -34,7 +35,11 @@ describe('readConfig › email', () => {
   });
 
   it('is local, with no SMTP, in development', () => {
-    expect(readConfig({}).email).toEqual({ environment: 'local', allowlist: [] });
+    expect(readConfig({}).email).toEqual({
+      environment: 'local',
+      from: 'Ping <no-reply@localhost>',
+      allowlist: [],
+    });
   });
 
   it('starts without SMTP settings, so a deploy before the secrets are set still boots', () => {
@@ -52,6 +57,7 @@ describe('readConfig › email', () => {
     });
     expect(config.email).toEqual({
       environment: 'staging',
+      from: 'Ping <no-reply@ping.bypatrick.app>',
       smtp: {
         host: 'smtp-relay.brevo.com',
         port: 587,
@@ -84,6 +90,39 @@ describe('readConfig › email', () => {
     expect(() => readConfig({ ...production, PING_ENVIRONMENT: 'prod' })).toThrow(
       'PING_ENVIRONMENT',
     );
+  });
+});
+
+describe('readConfig › EMAIL_FROM', () => {
+  it('reads the sender', () => {
+    expect(readConfig(production).email.from).toBe('Ping <no-reply@ping.bypatrick.app>');
+  });
+
+  it('is required in production, so a deploy without it fails at boot', () => {
+    const { EMAIL_FROM: _, ...withoutSender } = production;
+    expect(() => readConfig(withoutSender)).toThrow('EMAIL_FROM must be set');
+  });
+
+  it.each([
+    'no-reply@ping.sparklanguages.com',
+    'Ping <no-reply@ping.sparklanguages.com>',
+    'Ping Staging <no-reply@staging.ping.sparklanguages.com>',
+  ])('accepts %s', (from) => {
+    expect(readConfig({ ...production, EMAIL_FROM: from }).email.from).toBe(from);
+  });
+
+  it.each([
+    'Ping',
+    'Ping <no-reply>',
+    'Ping <no-reply@ping.bypatrick.app',
+    'no-reply@ping.bypatrick.app, other@example.com',
+    'Ping <a@example.com>, Other <b@example.com>',
+    'Ping, Inc <no-reply@ping.bypatrick.app>',
+    'Ping <no-reply@ping.bypatrick.app>\r\nBcc: x@example.com',
+    'Ping\tStaging <no-reply@ping.bypatrick.app>',
+    ' <no-reply@ping.bypatrick.app>',
+  ])('refuses %j, so a typo fails at boot rather than at the first send', (from) => {
+    expect(() => readConfig({ ...production, EMAIL_FROM: from })).toThrow('EMAIL_FROM');
   });
 });
 
@@ -177,6 +216,35 @@ describe('readConfig › storage', () => {
       readConfig({ ...production, ...r2, STORAGE_ENDPOINT: 'http://localhost:9000' }).storage
         ?.endpoint,
     ).toBe('http://localhost:9000');
+  });
+});
+
+describe('readConfig › PING_FORMER_ORIGINS', () => {
+  it('is empty when unset', () => {
+    expect(readConfig(production).formerOrigins).toEqual([]);
+    expect(readConfig({}).formerOrigins).toEqual([]);
+  });
+
+  it('reads a comma-separated list of origins', () => {
+    expect(
+      readConfig({
+        ...production,
+        PING_FORMER_ORIGINS: ' https://ping.bypatrick.app , https://old.example.com,',
+      }).formerOrigins,
+    ).toEqual(['https://ping.bypatrick.app', 'https://old.example.com']);
+  });
+
+  it.each([
+    'http://ping.bypatrick.app',
+    'https://ping.bypatrick.app/',
+    'https://ping.bypatrick.app/channels',
+    'https://user@ping.bypatrick.app',
+    'ping.bypatrick.app',
+    'not an origin',
+  ])('refuses %s, which is not a bare https origin', (entry) => {
+    expect(() => readConfig({ ...production, PING_FORMER_ORIGINS: entry })).toThrow(
+      'PING_FORMER_ORIGINS',
+    );
   });
 });
 

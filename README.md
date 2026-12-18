@@ -60,7 +60,7 @@ pnpm dlx shadcn@4.23.0 add <component>
 
 `pnpm start` runs the bundled server, so it needs a `pnpm build` first. Rebuild after every change you want to see there.
 
-`pnpm start` runs with `NODE_ENV=production`, so it refuses to start without `DATABASE_URL`, `SYSTEM_DATABASE_URL`, `BETTER_AUTH_URL` and `BETTER_AUTH_SECRET`. Locally, copy the values from `.env.example` into `.env.local` and set `BETTER_AUTH_URL=http://localhost:3000`. `pnpm test:e2e` sets its own.
+`pnpm start` runs with `NODE_ENV=production`, so it refuses to start without `DATABASE_URL`, `SYSTEM_DATABASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `PING_ENVIRONMENT` and `EMAIL_FROM`. Locally, copy the values from `.env.example` into `.env.local` and set `BETTER_AUTH_URL=http://localhost:3000`. `pnpm test:e2e` sets its own.
 
 ### Local services
 
@@ -159,6 +159,8 @@ fly.prod.toml      prod's Fly config (fly.staging.toml for staging)
 | `SENTRY_DSN` | unset (Sentry off) | Sentry's EU-region DSN, for the server and the SPA. Any other region is refused. |
 | `SENTRY_ENVIRONMENT` | unset | `production` or `staging`. Required when `SENTRY_DSN` is set. |
 | `PING_ENVIRONMENT` | `local` | `production`, `staging` or `local`. Required in production. On staging, email subjects start with `[Staging]` and only `EMAIL_ALLOWLIST` is sent to. |
+| `EMAIL_FROM` | `Ping <no-reply@localhost>` | The sender on every email: one address, with an optional display name, such as `Ping <no-reply@ping.sparklanguages.com>`. Required in production. Anything else stops the server at boot. |
+| `PING_FORMER_ORIGINS` | empty | Origins this deployment used to have, comma-separated, such as `https://ping.bypatrick.app`. A link in a body to one of them opens in place, like a link to the current host. Each entry must be a bare `https://` origin, or the server stops at boot. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | unset; port 587 | Any SMTP provider (Brevo in staging and prod). Set all or none. Without them, local development prints each email (with its link) to the server log, and production or staging marks every invite "Email not sent". |
 | `EMAIL_ALLOWLIST` | empty (nobody) | Staging only: who it may email, comma-separated. Each entry is an exact address, `@domain` for everyone at that domain, or `*` for everyone. Anything else is logged, without the address, not sent, and shown as "Email not sent". |
 
@@ -184,7 +186,7 @@ The repo carries its own Claude Code setup, so every session and worktree gets t
 
 ## Deploys
 
-Every merge to `master` runs CI, migrates and deploys staging, and runs the pooler smoke test there (`.github/workflows/deploy.yml`). Prod gets a commit only when someone runs **Promote to prod** (`promote.yml`), and only if staging passed on that commit. Both run the same Docker image:
+Every merge to `master` migrates and deploys staging, and runs the pooler smoke test there (`.github/workflows/deploy.yml`). The suites don't run again: the PR's `check` already tested the merged tree, because the ruleset requires an up-to-date branch. A push to `master` that no passing PR run covers runs CI first. Prod gets a commit only when someone runs **Promote to prod** (`promote.yml`), and only if staging passed on that commit. Both run the same Docker image:
 
 ```bash
 docker build -t ping .

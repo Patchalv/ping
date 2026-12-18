@@ -26,7 +26,7 @@ Not covered: a copy outside Neon, and Attachments (in R2). Both are open questio
 
 ## Set up the schedule (once, at go-live)
 
-1. Move the project to the **Launch** plan (**Billing**). Backup schedules need a paid plan.
+1. Check that the project is on the **Launch** plan (**Billing**). It moves there when it's transferred to Spark's Neon organisation ([spark-migration-plan.md](spark-migration-plan.md), Phase 2). Backup schedules need a paid plan.
 2. Set the history window to 7 days: **Settings → Postgres → History window**, then **Save**. The same page shows it afterwards. Neon's API also sets it, as `history_retention_seconds` 604800 on the project.
 3. Turn on the backup schedule: **Backup & restore → Edit schedule → Daily**, at 02:00 UTC, kept 30 days. Or:
 
@@ -108,7 +108,7 @@ The old branch becomes `production (old)`.
 
 ### After any restore
 
-- **Check the app.** Sign in at https://ping.bypatrick.app and open a Channel. The app connects as `ping_app` and `ping_system` on the same hostname, so it needs no change unless the passwords changed.
+- **Check the app.** Sign in to prod (https://ping.sparklanguages.com from cutover, https://ping.bypatrick.app before it) and open a Channel. The app connects as `ping_app` and `ping_system` on the same hostname, so it needs no change unless the passwords changed.
 - **Passwords.** Neon only gives the roles new passwords when the replaced branch was protected, and `production` isn't protected today. If they did change, get the new URLs from the Console's **Connect** dialog for `production`, build the app's URLs as in [deploy-runbook.md › Neon](deploy-runbook.md#1-neon), and update them:
 
   ```bash

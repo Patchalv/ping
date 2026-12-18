@@ -43,6 +43,7 @@ const app = createApp({
   },
   trustedOrigins: config.auth.trustedOrigins,
   environment: config.environment,
+  formerOrigins: config.formerOrigins,
   ...(storage && { storage }),
   // In development Vite serves the SPA; the server only serves a build that exists.
   ...(existsSync(webDistDir) && { webDistDir }),

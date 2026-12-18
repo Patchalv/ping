@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { makeSignature } from 'better-auth/crypto';
 import { createApp, type InviteServices } from '../app';
 import { type Auth, type AuthEmailServices, createAuth } from '../auth';
-import { LOCAL_STORAGE, type PingEnvironment } from '../config';
+import { LOCAL_EMAIL_FROM, LOCAL_STORAGE, type PingEnvironment } from '../config';
 import { createDatabase, type Database } from '../db';
 import { testUrls } from '../db/test-support';
 import { createMailer, type Mailer, type OutgoingMail } from '../lib/email';
@@ -45,6 +45,7 @@ export function fakeMailer(
   settings: MailSettings = { environment: 'production', allowlist: [] },
 ): Mailer {
   return createMailer({
+    from: LOCAL_EMAIL_FROM,
     ...settings,
     log: () => undefined,
     transport: {

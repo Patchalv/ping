@@ -119,7 +119,7 @@ describe('POST /api/staff/invites', () => {
     const token = inviteTokenFor(testApp.mailbox, email);
     expect(rows.invite?.token_hash).toBe(hashInviteToken(token));
     const mail = testApp.mailbox.sent.findLast((sent) => sent.to === email);
-    expect(mail?.from).toBe('Ping <no-reply@ping.bypatrick.app>');
+    expect(mail?.from).toBe('Ping <no-reply@localhost>');
     expect(mail?.text).toContain(`http://localhost:5173/accept-invite#token=${token}`);
   });
 

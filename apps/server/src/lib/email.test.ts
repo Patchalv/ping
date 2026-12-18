@@ -6,6 +6,8 @@ function recordingTransport() {
   return { sent, transport: { send: async (mail: OutgoingMail) => void sent.push(mail) } };
 }
 
+const from = 'Ping <no-reply@ping.sparklanguages.com>';
+
 const message = {
   to: 'Rosa.Ferrer@example.com',
   subject: 'You’re invited to Ping',
@@ -14,10 +16,10 @@ const message = {
 };
 
 describe('createMailer', () => {
-  it('sends from Ping’s no-reply address, with no Reply-To', async () => {
+  it('sends from the configured sender, with no Reply-To', async () => {
     const { sent, transport } = recordingTransport();
-    await createMailer({ transport, environment: 'production', allowlist: [] }).send(message);
-    expect(sent).toEqual([{ ...message, from: 'Ping <no-reply@ping.bypatrick.app>' }]);
+    await createMailer({ transport, from, environment: 'production', allowlist: [] }).send(message);
+    expect(sent).toEqual([{ ...message, from }]);
     expect(sent[0]).not.toHaveProperty('replyTo');
   });
 
@@ -25,6 +27,7 @@ describe('createMailer', () => {
     const { sent, transport } = recordingTransport();
     await createMailer({
       transport,
+      from,
       environment: 'production',
       allowlist: ['someone.else@example.com'],
     }).send(message);
@@ -35,6 +38,7 @@ describe('createMailer', () => {
     const { sent, transport } = recordingTransport();
     await createMailer({
       transport,
+      from,
       environment: 'staging',
       allowlist: ['rosa.ferrer@example.com'],
     }).send(message);
@@ -43,7 +47,7 @@ describe('createMailer', () => {
 
   it('says an email was sent when it went out', async () => {
     const { transport } = recordingTransport();
-    const mailer = createMailer({ transport, environment: 'production', allowlist: [] });
+    const mailer = createMailer({ transport, from, environment: 'production', allowlist: [] });
     expect(await mailer.send(message)).toBe('sent');
   });
 
@@ -68,6 +72,7 @@ describe('createMailer', () => {
     const { sent, transport } = recordingTransport();
     const result = await createMailer({
       transport,
+      from,
       environment: 'staging',
       allowlist,
       log: vi.fn(),
@@ -84,6 +89,7 @@ describe('createMailer', () => {
     const log = vi.fn();
     const result = await createMailer({
       transport,
+      from,
       environment: 'staging',
       allowlist: [],
       log,
@@ -102,6 +108,7 @@ describe('createMailer', () => {
     };
     const send = createMailer({
       transport: failing,
+      from,
       environment: 'production',
       allowlist: [],
     }).send(message);
