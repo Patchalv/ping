@@ -14,7 +14,7 @@ overrides:
   "@esbuild-kit/core-utils>esbuild": ^0.28.0
   # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f: eslint still asks for a
   # cross-spawn below 7.1.1. Dev-only (lint). Drop this once eslint doesn't.
-  "eslint>cross-spawn": ^7.1.2
+  "eslint>cross-spawn": ^8.0.0
   # GHSA-3924-r96c-gp9w: @sentry/bundler-plugins pulls a minimatch 11 below 11.0.10 through glob.
   # Drop this once it doesn't.
   "minimatch@>=11.0.6 <11.0.10": ^11.0.12
