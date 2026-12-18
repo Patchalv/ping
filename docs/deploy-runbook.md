@@ -14,7 +14,7 @@ If a Fly app name is taken, pick another and change `app` in the toml file and t
 
 ## How a deploy works
 
-1. A merge to `master` starts **Deploy staging** (`.github/workflows/deploy.yml`). It runs CI, migrates the staging database as `neondb_owner`, deploys staging, then runs the pooler smoke test inside the staging Machine. Any failure fails the run.
+1. A merge to `master` starts **Deploy staging** (`.github/workflows/deploy.yml`). It migrates the staging database as `neondb_owner`, deploys staging, then runs the pooler smoke test inside the staging Machine. Any failure fails the run. It doesn't rerun CI when a merged PR's passing `check` ran on the same tree; otherwise, as after an admin bypass, it runs CI first.
 2. **Promote to prod** (`.github/workflows/promote.yml`) is run by hand from the Actions tab or with `gh workflow run promote.yml`. It takes a commit on `master`, or the newest one if you leave it empty. It refuses unless Deploy staging succeeded on that exact commit. Then it migrates the prod database and deploys prod.
 
 There's no Fly `release_command`. Migrations must work with the previous release, because the old code runs against the new schema until the deploy finishes.
@@ -35,7 +35,7 @@ The pooler smoke test (`apps/server/src/db/cli/pooler-smoke.ts`) connects as `pi
 | `EMAIL_FROM` | `fly secrets`, both apps: the sender, such as `Ping <no-reply@ping.bypatrick.app>`. The app won't start without it | every email |
 | `EMAIL_ALLOWLIST` | `fly secrets`, staging only: who staging may email, comma-separated: exact addresses, `@domain`, or `*` for everyone | invite emails on staging |
 
-`NODE_ENV`, `PORT`, `BETTER_AUTH_URL`, `SENTRY_ENVIRONMENT` and `PING_ENVIRONMENT` aren't secret and are in the toml files. R2 credentials arrive with their own slice ([#50](https://github.com/Patchalv/ping/issues/50)).
+`NODE_ENV`, `PORT`, `BETTER_AUTH_URL`, `SENTRY_ENVIRONMENT`, `PING_ENVIRONMENT`, `SIGN_IN_CODES` and `PING_FORMER_ORIGINS` aren't secret and are in the toml files. R2 credentials arrive with their own slice ([#50](https://github.com/Patchalv/ping/issues/50)).
 
 On staging, an invite to an address `EMAIL_ALLOWLIST` doesn't allow is logged, not sent, and shown as "Email not sent, Resend" (bootstrap-admin prints the link instead).
 

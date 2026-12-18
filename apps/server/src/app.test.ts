@@ -229,6 +229,37 @@ describe('Sentry settings for the SPA', () => {
   });
 });
 
+describe('former origins for the SPA', () => {
+  it.each(['/', '/index.html', '/channels/123'])('lists them in %s', async (path) => {
+    const res = await createApp({
+      auth,
+      database,
+      trustedOrigins,
+      invites,
+      formerOrigins: ['https://ping.bypatrick.app', 'https://old.example.com'],
+      webDistDir: builtSpa(),
+    }).request(path);
+    expect(await res.text()).toContain(
+      '<meta name="ping-former-origins" content="https://ping.bypatrick.app,https://old.example.com">',
+    );
+  });
+
+  it.each([[[]], [undefined]])(
+    'leaves the tag out when there are none (%j)',
+    async (formerOrigins) => {
+      const res = await createApp({
+        auth,
+        database,
+        trustedOrigins,
+        invites,
+        ...(formerOrigins && { formerOrigins }),
+        webDistDir: builtSpa(),
+      }).request('/');
+      expect(await res.text()).not.toContain('ping-former-origins');
+    },
+  );
+});
+
 describe('the environment in the SPA', () => {
   it.each(['/', '/index.html', '/channels/123'])(
     'marks %s as staging, in the title and a meta tag',

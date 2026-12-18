@@ -1,9 +1,16 @@
 name: Deploy staging
 
-# Every merge to master (platform.md › Deploys): all test suites, then migrations against
-# the Neon staging branch as neondb_owner, then the staging deploy, then the pooler smoke
-# test through Neon's real pooler. Any failure fails the run, and promote.yml refuses to
-# send a commit to prod without a successful run of this workflow.
+# Every merge to master (platform.md › Deploys): migrations against the Neon staging
+# branch as neondb_owner, then the staging deploy, then the pooler smoke test through
+# Neon's real pooler. Any failure fails the run, and promote.yml refuses to send a commit
+# to prod without a successful run of this workflow.
+#
+# The test suites run once per change, on the PR. The master ruleset requires a PR to be
+# up to date with master before it merges, so the PR's `check` run tested the exact tree
+# that lands. The `tested` job confirms that: it looks for a merged PR whose head has the
+# same tree as the pushed commit, contains master's previous tip, and has a passing `check`. A push without one (an admin
+# bypassing the ruleset, or merging a PR that was behind master) runs ci.yml here first,
+# so nothing reaches staging untested.
 #
 # Secrets live in the `staging` GitHub environment: FLY_API_TOKEN and
 # MIGRATION_DATABASE_URL (docs/deploy-runbook.md).
@@ -22,12 +29,61 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  tested:
+    name: find the PR run that tested this tree
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    outputs:
+      tested: ${{ steps.find.outputs.tested }}
+    steps:
+      - name: Look for a passing check on a PR head with the same tree
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          tree="$(gh api "repos/$REPO/commits/$SHA" --jq '.commit.tree.sha')"
+          heads="$(gh api "repos/$REPO/commits/$SHA/pulls" \
+            --jq '.[] | select(.merged_at != null and .base.ref == "master") | .head.sha')"
+          for head in $heads; do
+            head_tree="$(gh api "repos/$REPO/commits/$head" --jq '.commit.tree.sha')"
+            [ "$head_tree" = "$tree" ] || continue
+            # The head must contain master's tip from before this push. A PR's check tests
+            # the head merged with master as master was then; only when the head already
+            # contains master is that the head's own tree.
+            status="$(gh api "repos/$REPO/compare/$BEFORE...$head" --jq '.status')"
+            [ "$status" = "ahead" ] || [ "$status" = "identical" ] || continue
+            # 15368 is GitHub Actions, so no other app's check run named `check` counts.
+            passed="$(gh api "repos/$REPO/commits/$head/check-runs?check_name=check" \
+              --jq '[.check_runs[] | select(.app.id == 15368 and .conclusion == "success")] | length')"
+            if [ "$passed" -gt 0 ]; then
+              echo "check passed on $head, whose tree matches $SHA. Skipping the suites."
+              echo "tested=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "No passing PR check on this exact tree, so ci.yml runs before the deploy."
+          echo "tested=false" >> "$GITHUB_OUTPUT"
+
   ci:
+    needs: tested
+    if: needs.tested.outputs.tested != 'true'
     uses: ./.github/workflows/ci.yml
 
   staging:
     name: migrate, deploy and smoke-test staging
-    needs: ci
+    needs: [tested, ci]
+    # Runs when the PR's check covered this tree (ci skipped) or ci passed here.
+    if: >-
+      ${{ !cancelled() && needs.tested.result == 'success'
+      && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
