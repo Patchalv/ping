@@ -108,7 +108,7 @@ The old branch becomes `production (old)`.
 
 ### After any restore
 
-- **Check the app.** Sign in at https://ping.bypatrick.app and open a Channel. The app connects as `ping_app` and `ping_system` on the same hostname, so it needs no change unless the passwords changed.
+- **Check the app.** Sign in at https://ping.sparklanguages.com and open a Channel. The app connects as `ping_app` and `ping_system` on the same hostname, so it needs no change unless the passwords changed.
 - **Passwords.** Neon only gives the roles new passwords when the replaced branch was protected, and `production` isn't protected today. If they did change, get the new URLs from the Console's **Connect** dialog for `production`, build the app's URLs as in [deploy-runbook.md › Neon](deploy-runbook.md#1-neon), and update them:
 
   ```bash

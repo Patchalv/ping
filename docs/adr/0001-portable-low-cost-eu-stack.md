@@ -49,3 +49,13 @@ Sources, read on 2026-11-14: [Fly pricing](https://docs.fly.io/about/pricing), [
 ## Amendment (2026-12-12): no scheduled Machines
 
 Backups now use Neon's own snapshots ([ADR 0009](0009-backups-use-neon-snapshots.md)), so the Fly bill above has no backup or restore Machines.
+
+## Amendment (2026-12-18): Spark-owned accounts
+
+Ping started on Patrick's personal accounts. Before it rolls out widely it moves to accounts that Spark owns, pays for and can reach without Patrick, with Patrick as administrator. Doug approved this on 2026-12-14. The steps are in [spark-migration-plan.md](../spark-migration-plan.md). The stack itself doesn't change.
+
+- **Accounts.** Neon, Fly, Cloudflare (R2 only), Brevo, Sentry (EU region) and Better Stack are each created with a Spark mailbox, with the DPA accepted in Spark's name. Every login is in a vault shared with Doug. GitHub is a Spark organisation on Team with Patrick's personal account as its only owner, and the repo becomes private.
+- **Neon** moves to the Launch plan, and the whole project is transferred into Spark's organisation. Connection strings don't change, and snapshots move with it.
+- **Fly** moves to the Free plan on a Spark login. The two apps move into it in place rather than being recreated. Fly apps can't be renamed, so they keep their `bypatrick-ping` and `bypatrick-ping-staging` names. Only their hosts change. The personal-organisation waiver above becomes the Free plan's $5 monthly allowance: going over it bills the whole month, with no spend cap.
+- **Hosts.** `ping.sparklanguages.com` and `staging.ping.sparklanguages.com`, with DNS at WordPress.com. The former `bypatrick.app` hosts redirect to them for three months, and the app treats links to them in a body as its own (`PING_FORMER_ORIGINS`).
+- **Cost.** The proof of concept cost close to €0. From the move, Spark pays about $11 (€10) a month: GitHub Team $4 and Neon Launch about $6–7, with Fly inside its allowance. The worst case is about $25, if the database stays awake around the clock (about $19 on Neon) and Fly goes over its allowance. Both are under the €50 cap.

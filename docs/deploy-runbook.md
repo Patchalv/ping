@@ -1,16 +1,18 @@
 # Deploy runbook
 
-How staging and prod are set up and deployed. The decisions behind it are in [platform.md](spec/platform.md). Every account is Patrick's during the proof of concept.
+How staging and prod are set up and deployed. The decisions behind it are in [platform.md](spec/platform.md). Every account belongs to Spark, with Patrick as its administrator, and every login is in the vault Patrick shares with Doug. The move from Patrick's own accounts is under way: [spark-migration-plan.md](spark-migration-plan.md) says what's done.
 
 | | Prod | Staging |
 | --- | --- | --- |
-| URL | https://ping.bypatrick.app | https://staging.ping.bypatrick.app |
+| URL | https://ping.sparklanguages.com | https://staging.ping.sparklanguages.com |
 | Fly app | `bypatrick-ping` (`fly.prod.toml`) | `bypatrick-ping-staging` (`fly.staging.toml`) |
 | Neon | the project's main branch | the `staging` branch |
 | GitHub environment | `production` | `staging` |
 | Deployed by | `promote.yml`, run by hand | `deploy.yml`, on every merge to `master` |
 
-If a Fly app name is taken, pick another and change `app` in the toml file and the `*.fly.dev` URLs in both workflows.
+Prod moves to its new host at cutover ([spark-migration-plan.md](spark-migration-plan.md), Phase 6); until then it answers on https://ping.bypatrick.app. The old hosts are listed in `PING_FORMER_ORIGINS`, so links to them in a body open in place.
+
+The Fly apps move into Spark's Fly account as they are, so they keep their `bypatrick-*` names: Fly apps can't be renamed. If you ever rebuild from scratch and a name is taken, pick another and change `app` in the toml file and the `*.fly.dev` URLs in both workflows.
 
 ## How a deploy works
 
@@ -32,7 +34,7 @@ The pooler smoke test (`apps/server/src/db/cli/pooler-smoke.ts`) connects as `pi
 | `BETTER_AUTH_SECRET` | `fly secrets`, both apps, a different random value each | the app |
 | `SENTRY_DSN` | `fly secrets`, both apps, the same DSN | the app and the SPA |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | `fly secrets`, both apps, the same Brevo SMTP key | invite emails |
-| `EMAIL_FROM` | `fly secrets`, both apps: the sender, such as `Ping <no-reply@ping.bypatrick.app>`. The app won't start without it | every email |
+| `EMAIL_FROM` | `fly secrets`, both apps: the sender, such as `Ping <no-reply@ping.sparklanguages.com>`. The app won't start without it | every email |
 | `EMAIL_ALLOWLIST` | `fly secrets`, staging only: who staging may email, comma-separated: exact addresses, `@domain`, or `*` for everyone | invite emails on staging |
 
 `NODE_ENV`, `PORT`, `BETTER_AUTH_URL`, `SENTRY_ENVIRONMENT`, `PING_ENVIRONMENT`, `SIGN_IN_CODES` and `PING_FORMER_ORIGINS` aren't secret and are in the toml files. R2 credentials arrive with their own slice ([#50](https://github.com/Patchalv/ping/issues/50)).
@@ -53,11 +55,13 @@ The running app never holds the `neondb_owner` credential, and GitHub never hold
 
 ## First-time setup (before the first deploy)
 
-Do these in order. Steps marked **DPA** include accepting that vendor's data processing agreement.
+Do these in order. Steps marked **DPA** include accepting that vendor's data processing agreement in Spark's name. Every account is created with the Spark mailbox, and its login goes in the shared vault. Where a vendor allows it, add Patrick's own address as a second recipient for alerts and billing emails.
+
+The Neon project and both Fly apps move into Spark's accounts as they are, so these steps are only for rebuilding them from scratch.
 
 ### 1. Neon
 
-1. Create a project in **AWS Europe Central 1 (Frankfurt)**, `aws-eu-central-1`, on Postgres 18. **DPA.**
+1. In Spark's Neon organisation, on the **Launch** plan, create a project in **AWS Europe Central 1 (Frankfurt)**, `aws-eu-central-1`, on Postgres 18. **DPA.**
 2. Create a branch named `staging` from the main branch **now, while main is still empty**. Staging must never hold a copy of prod's data.
 3. For each branch, copy two connection strings for `neondb_owner` from the Connect dialog: the **direct** one (host without `-pooler`) and the **pooled** one (host with `-pooler`). Keep `?sslmode=require` on both.
 4. Run the first migration on each branch from your laptop. It creates the `ping_app` and `ping_system` roles, which have no password yet:
@@ -66,7 +70,7 @@ Do these in order. Steps marked **DPA** include accepting that vendor's data pro
    NODE_ENV=production MIGRATION_DATABASE_URL='<owner direct URL for this branch>' pnpm db:migrate
    ```
 
-5. Give both roles a password on each branch, a different one per role and branch. Generate each with `openssl rand -hex 32` and save it in your password manager (hex needs no escaping in a URL), then:
+5. Give both roles a password on each branch, a different one per role and branch. Generate each with `openssl rand -hex 32` and save it in the vault (hex needs no escaping in a URL), then:
 
    ```bash
    psql '<owner direct URL for this branch>' -c "alter role ping_app password '<ping_app password>'" -c "alter role ping_system password '<ping_system password>'"
@@ -83,8 +87,8 @@ The app also scrubs before sending: no request bodies, cookies, headers, query s
 
 ### 3. Fly
 
-1. Accept Fly's DPA. **DPA.**
-2. Create both apps in your personal organisation:
+1. Sign in to Spark's Fly login, on the Free plan. Spark signs Fly's DPA at fly.io/compliance; it doesn't come with Fly's standard terms. **DPA.**
+2. Create both apps in that login's personal organisation:
 
    ```bash
    fly apps create bypatrick-ping
@@ -108,7 +112,7 @@ The app also scrubs before sending: no request bodies, cookies, headers, query s
 4. Set the runtime secrets on each app with its own branch's URLs. `--stage` stores them without starting a Machine:
 
    ```bash
-   fly secrets set --stage --app bypatrick-ping-staging DATABASE_URL='<staging ping_app pooled URL>' SYSTEM_DATABASE_URL='<staging ping_system pooled URL>' BETTER_AUTH_SECRET="$(openssl rand -base64 48)" SENTRY_DSN='<Sentry DSN>' EMAIL_FROM='Ping <no-reply@ping.bypatrick.app>'
+   fly secrets set --stage --app bypatrick-ping-staging DATABASE_URL='<staging ping_app pooled URL>' SYSTEM_DATABASE_URL='<staging ping_system pooled URL>' BETTER_AUTH_SECRET="$(openssl rand -base64 48)" SENTRY_DSN='<Sentry DSN>' EMAIL_FROM='Ping <no-reply@ping.sparklanguages.com>'
    ```
 
    Then the same for `bypatrick-ping` with the main branch's URLs and a new secret.
@@ -124,19 +128,19 @@ The app also scrubs before sending: no request bodies, cookies, headers, query s
 
    They expire in a year. Put a reminder in your calendar.
 
-### 4. Domains (Fly and Cloudflare)
+### 4. Domains (Fly and WordPress.com)
 
 1. Ask Fly for a certificate for each hostname:
 
    ```bash
-   fly certs add ping.bypatrick.app --app bypatrick-ping
+   fly certs add ping.sparklanguages.com --app bypatrick-ping
    ```
 
    ```bash
-   fly certs add staging.ping.bypatrick.app --app bypatrick-ping-staging
+   fly certs add staging.ping.sparklanguages.com --app bypatrick-ping-staging
    ```
 
-2. In Cloudflare DNS for `bypatrick.app`, add an `A` record to the app's shared IPv4 and an `AAAA` record to its IPv6, for each hostname, with the proxy status **DNS only** (grey cloud). A proxied record would buffer the live-update stream and break Fly's certificate.
+2. The DNS for `sparklanguages.com` is managed at WordPress.com, in the same account that holds the records for Spark's website and email. Each sign-in needs a code from Doug. Export the DNS settings before the first edit, then only add records: change and delete nothing. For each hostname, add an `A` record to the app's shared IPv4 and an `AAAA` record to its IPv6. Add Brevo's records in the same sitting ([platform.md › Email](spec/platform.md#email)).
 3. `fly certs show <hostname> --app <app>` should report the certificate as issued within a few minutes.
 
 ### 5. GitHub
@@ -167,14 +171,14 @@ The app also scrubs before sending: no request bodies, cookies, headers, query s
 1. Watch **Deploy staging** in the Actions tab. All of CI, the migration, the deploy and the pooler smoke test must pass. The smoke step prints `POOLER SMOKE PASSED`.
 
    If it prints `Pooler smoke: inconclusive`, nothing leaked, but Neon's pooler gave each connection its own backend, so the test proved nothing. Re-run the job. If it stays inconclusive, raise the rounds (`checkPoolerIsolation(url, { rounds })` in `src/db/cli/pooler-smoke.ts`) rather than accept it. `failed` with `leak:` lines means `app.staff_id` crossed between requests: don't promote, and treat it as a security incident.
-2. Open https://staging.ping.bypatrick.app/healthz.
+2. Open https://staging.ping.sparklanguages.com/healthz.
 3. Run promote:
 
    ```bash
    gh workflow run promote.yml
    ```
 
-4. Open https://ping.bypatrick.app/healthz.
+4. Open https://ping.sparklanguages.com/healthz.
 5. Check that prod has exactly one Machine, and staging at most one:
 
    ```bash
@@ -197,7 +201,7 @@ It invites an Admin and sends the normal invite email; it never sets a password.
 
 ## Memory
 
-Prod runs in 256 MB to stay under Fly's $5 waiver ([platform.md › Cost](spec/platform.md#cost)). Moving it to 512 MB is a cost Spark has to agree to first.
+Prod runs in 256 MB to stay inside the Fly Free plan's $5 monthly allowance ([platform.md › Cost](spec/platform.md#cost)). Moving it to 512 MB is a cost Spark has to agree to first.
 
 Both apps set `swap_size_mb = 512`, and the image runs the prebuilt bundle in `apps/server/dist` (`scripts/build-server.ts`), not TypeScript through tsx. On 2026-11-24, before either change, staging's Machine sat at 117 MB RSS for Node plus tsx's esbuild process, with about 60 MB free and no swap. Right after a deploy, the pooler smoke test's second `node --import tsx` over `fly ssh console` stalled it for about three minutes: even `/healthz` failed, and Fly's proxy answered visitors with "could not find a good candidate". Boot through tsx also took about 10 seconds on top of the Machine's own start.
 
@@ -210,7 +214,7 @@ Both apps set `swap_size_mb = 512`, and the image runs the prebuilt bundle in `a
 There are no live-update streams yet, and staging has no Staff member to sign in until `bootstrap-admin` exists. Measure staging once both arrive, and again whenever something large lands:
 
 ```bash
-SESSIONS=12 SECONDS=120 node scripts/memory-load.ts https://staging.ping.bypatrick.app '<password>' '<email>' ['<email>' ...]
+SESSIONS=12 SECONDS=120 node scripts/memory-load.ts https://staging.ping.sparklanguages.com '<password>' '<email>' ['<email>' ...]
 ```
 
 Read the peak from the Memory graph on the app's Fly dashboard (Metrics) while it runs, and add a row above.
@@ -235,7 +239,7 @@ If either fails, run the check from Actions instead, which platform.md allows be
 
 `pnpm thread:read` reads one Thread from prod through the read-only `ping_reader` role, acting as you. The `ping_reader` role exists once a Promote to prod has shipped a commit that includes migration `0020_reader_role`; no manual migration is needed. Like `ping_app` it has no password until you set one.
 
-1. Generate a password with `openssl rand -hex 32` and save it in your password manager. Then, as the owner on the **prod** branch:
+1. Generate a password with `openssl rand -hex 32` and save it in the vault. Then, as the owner on the **prod** branch:
 
    ```bash
    psql '<owner direct URL for prod>' -c "alter role ping_reader password '<ping_reader password>'"
@@ -252,5 +256,6 @@ Accepted risk: `ping_reader` takes its identity from `app.staff_id`, so anyone h
 
 On the first of each month:
 
-- Look at Fly usage. If the month's projection reaches $4.50, turn staging off first ([platform.md › Cost](spec/platform.md#cost)).
+- Look at Fly usage. If the month's projection reaches $4.50, turn staging off first: going over $5 bills the whole month ([platform.md › Cost](spec/platform.md#cost)).
+- Look at the Neon bill. Expected is about $6–7; a month near $19 means the database stayed awake around the clock.
 - Do the monthly restore check in [backup-runbook.md](backup-runbook.md#monthly-restore-check).
