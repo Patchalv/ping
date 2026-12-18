@@ -27,7 +27,7 @@ swap_size_mb = 512
   # same name would override it.
   SIGN_IN_CODES = "on"
   # Links in bodies to these origins open in place, like links to BETTER_AUTH_URL. The
-  # current host for now, which changes nothing; after the move it keeps old links working.
+  # host staging moved from, so links stored before the move keep working.
   PING_FORMER_ORIGINS = "https://staging.ping.bypatrick.app"
 
 [http_service]
