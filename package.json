@@ -33,16 +33,16 @@
     "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
-    "@playwright/test": "1.66.0",
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
     "concurrently": "10.1.0",
     "dependency-cruiser": "18.9.1",
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
-    "knip": "6.55.0",
+    "knip": "6.56.2",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.75.0",
+    "typescript-eslint": "8.76.0",
     "vitest": "5.1.2"
   }
 }
