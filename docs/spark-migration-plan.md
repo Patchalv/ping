@@ -122,7 +122,7 @@ For each vendor:
 
 ### Neon
 - [x] Create a Neon organisation for Spark, in the EU: "Spark" (`org-broad-water-42618027`), Frankfurt (2026-12-17).
-- [ ] Move it to the **Launch** plan when Doug adds the card, and set a billing alert that reaches Patrick. Until then it's on Free, with only 6 hours of restore history.
+- [ ] Move it to the **Launch** plan when Doug adds the card, and set a billing alert that reaches Patrick. Until then it's on Free, with only 6 hours of restore history. Deferred on 2026-12-18: upgrade before the cutover at the latest, or sooner if usage nears Free's monthly compute cap. Prod used about 76 CU-hours a month before the transfer.
 - [x] **Transfer the whole `ping` project into it now, before Phase 5** (review #2). Done 2026-12-17: `icy-brook-62019204` is in the Spark organisation with both branches, and prod and staging kept working. Neon supports moving a project between organisations when Patrick is an admin in the source. The destination plan must be the same tier or higher, which Free to Launch is. Disconnect any integrations first. The credentials and connection strings don't change, so the old prod and staging keep running untouched, and billing moves to Spark straight away. Snapshots and the backup schedule move with the project.
 - [x] Not needed, because the transfer worked. **Fallback, only if the transfer fails: a new project plus dump and restore** (review #3, #18).
   - Rehearse it first: restore into a scratch branch in the Spark organisation, then run the RLS suite and the catalog guard against it. `pg_dump` doesn't carry roles, so create `ping_app`, `ping_system` and `ping_reader` before restoring, and use `pg_dump` 18.
