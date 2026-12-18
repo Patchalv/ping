@@ -1,5 +1,5 @@
 // The skeleton rows App shows inside the shell's frame while the first session check runs
-// (DESIGN.md › Loading states). They match the real rows' heights, so nothing moves when
+// (DESIGN.md › Loading states), and the Channel-list rows AppShell keeps until they load. They match the real rows' heights, so nothing moves when
 // the signed-in app replaces them.
 import { BellIcon, BookmarkIcon, CompassIcon, PlusIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -27,19 +27,7 @@ export function SidebarSkeleton() {
         </SidebarMenu>
       </SidebarGroup>
       <SidebarSeparator />
-      <SidebarGroup>
-        <div className="flex h-7 items-center px-2">
-          <Skeleton className="h-3 w-16 bg-sidebar-accent" />
-        </div>
-        <SidebarMenu>
-          {CHANNEL_ROW_WIDTHS.map((width) => (
-            <li key={width} className="flex h-7 items-center gap-2 px-2 max-md:h-10 max-md:px-3">
-              <Skeleton className="size-4 bg-sidebar-accent" />
-              <Skeleton className={cn('h-3 bg-sidebar-accent', width)} />
-            </li>
-          ))}
-        </SidebarMenu>
-      </SidebarGroup>
+      <ChannelListSkeleton />
       <SidebarSeparator />
       <SidebarGroup>
         <SidebarMenu>
@@ -61,6 +49,29 @@ export function SidebarSkeleton() {
         </SidebarMenu>
       </SidebarGroup>
     </SidebarContent>
+  );
+}
+
+/**
+ * Skeleton rows for the sidebar's Channel list: a Section heading, then Channel rows. Shown
+ * while the first session check runs, and again by the signed-in sidebar until its
+ * Channels and Sections arrive, so the rows never empty out between the two.
+ */
+export function ChannelListSkeleton() {
+  return (
+    <SidebarGroup aria-hidden="true">
+      <div className="flex h-7 items-center px-2">
+        <Skeleton className="h-3 w-16 bg-sidebar-accent" />
+      </div>
+      <SidebarMenu>
+        {CHANNEL_ROW_WIDTHS.map((width) => (
+          <li key={width} className="flex h-7 items-center gap-2 px-2 max-md:h-10 max-md:px-3">
+            <Skeleton className="size-4 bg-sidebar-accent" />
+            <Skeleton className={cn('h-3 bg-sidebar-accent', width)} />
+          </li>
+        ))}
+      </SidebarMenu>
+    </SidebarGroup>
   );
 }
 
