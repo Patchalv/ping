@@ -1,6 +1,6 @@
 # Deploy runbook
 
-How staging and prod are set up and deployed. The decisions behind it are in [platform.md](spec/platform.md). Every account belongs to Spark, with Patrick as its administrator, and every login is in the vault Patrick shares with Doug. The move from Patrick's own accounts is under way: [spark-migration-plan.md](spark-migration-plan.md) says what's done.
+How staging and prod are set up and deployed. The decisions behind it are in [platform.md](spec/platform.md). Every account is moving to Spark, with Patrick as its administrator and every login in the vault Patrick shares with Doug. This runbook describes the result; [spark-migration-plan.md](spark-migration-plan.md) says what's done.
 
 | | Prod | Staging |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ The app also scrubs before sending: no request bodies, cookies, headers, query s
 
 ### 3. Fly
 
-1. Sign in to Spark's Fly login, on the Free plan. Spark signs Fly's DPA at fly.io/compliance; it doesn't come with Fly's standard terms. **DPA.**
+1. Sign in to Spark's Fly account, on the Free plan. Spark signs Fly's DPA at fly.io/compliance; it doesn't come with Fly's standard terms. **DPA.**
 2. Create both apps in that login's personal organisation:
 
    ```bash

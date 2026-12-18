@@ -1,6 +1,6 @@
 # Platform and operations
 
-Stack, hosting, email, deploys, backups, monitoring and security. Every account belongs to Spark, with Patrick as its administrator ([ADR 0001 › Amendment (2026-12-18)](../adr/0001-portable-low-cost-eu-stack.md#amendment-2026-12-18-spark-owned-accounts)). The move from Patrick's own accounts is under way ([spark-migration-plan.md](../spark-migration-plan.md)).
+Stack, hosting, email, deploys, backups, monitoring and security. Every account moves to Spark, with Patrick as its administrator ([ADR 0001 › Amendment (2026-12-18)](../adr/0001-portable-low-cost-eu-stack.md#amendment-2026-12-18-spark-owned-accounts)). The move from Patrick's own accounts is under way, and this file describes the result ([spark-migration-plan.md](../spark-migration-plan.md)).
 
 ## Stack
 
