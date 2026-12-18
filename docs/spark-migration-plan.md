@@ -207,10 +207,12 @@ The Fly apps stay `bypatrick-ping` and `bypatrick-ping-staging`, already in Spar
   Done 2026-12-18. The existing records were screenshotted first (review #12), and the editor accepted every name. All nine records were checked through public DNS, both certificates are issued, and `/healthz` answers on both new hosts. The wildcard `*` CNAME at the root no longer covers `ping` or anything under it.
 
   Each app then answers on its old and its new hostname. Sign-in only works on the host in `BETTER_AUTH_URL`, so nobody uses the new prod host by accident.
-- [ ] Stage staging's new secrets on `bypatrick-ping-staging` with `fly secrets set --stage`, so they apply with the next deploy:
+- [x] Stage staging's new secrets on `bypatrick-ping-staging` with `fly secrets set --stage`, so they apply with the next deploy:
   - the new `SENTRY_DSN`;
   - Brevo SMTP and `EMAIL_FROM` (Phase 3 item 2 must be merged first);
   - the `STORAGE_*` values for the new staging bucket.
+
+  Done 2026-12-18, set after PR 3a had merged (without `--stage`, so staging restarted with them; release v73). Staging answers 200 and reports to a Sentry EU project afterwards.
 
   `DATABASE_URL`, `SYSTEM_DATABASE_URL`, `BETTER_AUTH_SECRET` and `EMAIL_ALLOWLIST` stay. Staging's existing Attachments stay in the old bucket; copy them across with `rclone copy` if they're wanted.
 - [x] Merge PR 3a. The staging deploy it starts applies the staged secrets, and the pooler smoke test must print `POOLER SMOKE PASSED`. Merged 2026-12-18 as [#171](https://github.com/Patchalv/ping/pull/171); the staging deploys since then succeeded, and the latest printed `POOLER SMOKE PASSED`.
