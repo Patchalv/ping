@@ -182,6 +182,26 @@ describe('security headers', () => {
   });
 });
 
+describe('source maps', () => {
+  // The maps go to Sentry at build time. Served, they would hand anyone Ping's source.
+  it.each([
+    ['present', '/assets/main.js.map'],
+    ['absent', '/assets/other.js.map'],
+  ])('answers 404 for a map that is %s', async (_, path) => {
+    const dir = builtSpa();
+    writeFileSync(join(dir, 'assets', 'main.js.map'), '{"version":3}');
+    const res = await createApp({
+      auth,
+      database,
+      trustedOrigins,
+      invites,
+      webDistDir: dir,
+    }).request(path);
+    expect(res.status).toBe(404);
+    expect(await res.text()).not.toContain('version');
+  });
+});
+
 describe('Sentry settings for the SPA', () => {
   it.each(['/', '/index.html', '/channels/123'])(
     'puts the DSN and environment in %s',
@@ -202,6 +222,32 @@ describe('Sentry settings for the SPA', () => {
       expect(html).toContain('<title>Ping</title>');
     },
   );
+
+  it('puts the release in, so the SPA and the server report the same deploy', async () => {
+    const res = await createApp({
+      auth,
+      database,
+      trustedOrigins,
+      invites,
+      sentry: { ...sentry, release: '1621e95caee043a533da01c7340be1e81e961bb3' },
+      webDistDir: builtSpa(),
+    }).request('/');
+    expect(await res.text()).toContain(
+      '<meta name="sentry-release" content="1621e95caee043a533da01c7340be1e81e961bb3">',
+    );
+  });
+
+  it('leaves the release out when there is none', async () => {
+    const res = await createApp({
+      auth,
+      database,
+      trustedOrigins,
+      invites,
+      sentry,
+      webDistDir: builtSpa(),
+    }).request('/');
+    expect(await res.text()).not.toContain('sentry-release');
+  });
 
   it('leaves them out when Sentry is off', async () => {
     const res = await createApp({

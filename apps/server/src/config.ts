@@ -203,10 +203,28 @@ function readStorage(env: NodeJS.ProcessEnv, isProduction: boolean): StorageSett
 const SENTRY_ENVIRONMENTS = ['production', 'staging'] as const;
 
 /** Where Sentry reports, for the server and the SPA. */
-export type SentrySettings = { dsn: string; environment: (typeof SENTRY_ENVIRONMENTS)[number] };
+export type SentrySettings = {
+  dsn: string;
+  environment: (typeof SENTRY_ENVIRONMENTS)[number];
+  /** The deployed commit, so Sentry knows which deploy an error first showed up in. */
+  release?: string;
+};
 
 /** Sentry's EU region (platform.md › Monitoring). A DSN anywhere else is refused. */
 const SENTRY_EU_INGEST = '.ingest.de.sentry.io';
+
+const COMMIT_SHA = /^[0-9a-f]{40}$/;
+
+/**
+ * The commit the running image was built from. Fly sets FLY_IMAGE_REF on every Machine, and
+ * both deploy workflows label the image with the commit (`--image-label <sha>`), so the ref
+ * ends in `:<sha>`. Any other ref (a deploy without the label, a digest) and local
+ * development, where it is unset, mean no release, never a refusal to boot.
+ */
+function readRelease(env: NodeJS.ProcessEnv): string | undefined {
+  const tag = env.FLY_IMAGE_REF?.split('/').at(-1)?.split(':')[1];
+  return tag && COMMIT_SHA.test(tag) ? tag : undefined;
+}
 
 function readSentry(env: NodeJS.ProcessEnv): SentrySettings | undefined {
   const dsn = env.SENTRY_DSN;
@@ -218,7 +236,8 @@ function readSentry(env: NodeJS.ProcessEnv): SentrySettings | undefined {
   if (!environment) {
     throw new Error('SENTRY_ENVIRONMENT must be production or staging when SENTRY_DSN is set');
   }
-  return { dsn, environment };
+  const release = readRelease(env);
+  return { dsn, environment, ...(release ? { release } : {}) };
 }
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
