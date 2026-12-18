@@ -26,7 +26,8 @@ export function inAppPath(
 
 /**
  * This page's origin, then the former origins the server lists in a meta tag
- * (PING_FORMER_ORIGINS).
+ * (PING_FORMER_ORIGINS). The server checks each is a bare https origin, so none holds a
+ * comma and a plain split is safe.
  */
 export function appOrigins(): string[] {
   const former = meta('ping-former-origins')?.split(',') ?? [];
