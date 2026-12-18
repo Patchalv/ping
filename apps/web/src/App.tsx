@@ -1,7 +1,10 @@
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
-import { Loader2Icon } from 'lucide-react';
 import { useState } from 'react';
+import { ShellFrame, TopBarFrame, TopBarLogo, Wordmark } from './components/ShellFrame';
+import { ScreenSkeleton, SidebarSkeleton } from './components/ShellSkeleton';
+import { Sidebar, SidebarInset } from './components/ui/sidebar';
+import { Skeleton } from './components/ui/skeleton';
 import { Toaster } from './components/ui/toast';
 import { useLiveUpdates } from './components/use-live-updates';
 import {
@@ -116,28 +119,45 @@ function SignedIn({ onUnauthenticated }: { onUnauthenticated(): void }) {
 }
 
 /**
- * Shown while the first session check runs. The spinner fades in after 300 ms, so a quick
- * answer goes straight to the app without a flash of either the spinner or the sign-in page.
- * The check has no timeout, so after 10 s a note says what to do if it never answers. Both
- * delays are CSS, not timers. Fixed to the viewport, so the server-unreachable banner above
- * it never makes the page scroll. The note is hidden from screen readers, which would
- * otherwise read it at once, before it shows.
+ * Shown while the first session check runs: the signed-in app's navy chrome at once, with
+ * skeleton rows where the Channel list and the current screen will appear, so the switch to
+ * the app moves nothing (DESIGN.md › Loading states). It reads the sidebar's stored width
+ * and open state and follows AppShell's phone rule (the sidebar on Home, the screen
+ * elsewhere) for the same reason. The chrome is inert and hidden from screen readers, which
+ * hear only "Loading Ping".
+ *
+ * The check has no timeout, so after 10 s a note says what to do if it never answers. The
+ * delay is CSS, not a timer, and the note is hidden from screen readers, which would
+ * otherwise read it at once, before it shows. Fixed to the viewport, so the
+ * server-unreachable banner, drawn over it, never makes the page scroll.
  */
 function LoadingPing() {
+  const isHome = window.location.pathname === '/';
   return (
-    <div
-      role="status"
-      aria-label="Loading Ping"
-      className="pointer-events-none fixed inset-0 flex flex-col items-center justify-center gap-3 fill-mode-both animate-in fade-in delay-300 duration-300"
-    >
-      <Loader2Icon
-        aria-hidden
-        className="size-6 animate-spin text-muted-foreground motion-reduce:animate-none"
-      />
+    <div role="status" aria-label="Loading Ping" className="pointer-events-none fixed inset-0">
       <span className="sr-only">Loading Ping</span>
+      <ShellFrame aria-hidden inert>
+        <TopBarFrame>
+          <Skeleton className="size-7 bg-sidebar-accent max-md:hidden" />
+          <TopBarLogo>
+            <Wordmark />
+          </TopBarLogo>
+          <Skeleton className="mx-auto h-7 w-full max-w-xl rounded-lg bg-sidebar-accent max-md:hidden" />
+          <Skeleton className="ml-auto size-7 bg-sidebar-accent md:hidden" />
+          <Skeleton className="size-8 bg-sidebar-accent" />
+        </TopBarFrame>
+        <div className="flex min-h-0">
+          <Sidebar className={isHome ? undefined : 'max-md:hidden'}>
+            <SidebarSkeleton />
+          </Sidebar>
+          <SidebarInset className={isHome ? 'max-md:hidden' : undefined}>
+            <ScreenSkeleton />
+          </SidebarInset>
+        </div>
+      </ShellFrame>
       <p
         aria-hidden
-        className="text-muted-foreground text-sm fill-mode-both animate-in fade-in delay-[10000ms] duration-300"
+        className="absolute inset-x-0 bottom-6 mx-auto w-fit rounded-lg bg-popover px-3 py-2 text-popover-foreground text-sm shadow-md fill-mode-both animate-in fade-in delay-[10000ms] duration-300"
       >
         Still loading. Check your connection, then reload.
       </p>
@@ -151,7 +171,11 @@ function ServerUnreachableBanner() {
     queryFn: () => call(() => api.healthz.$get()),
   });
   return healthz.isError ? (
-    <p className="bg-destructive-surface px-4 py-3 text-center text-destructive" role="alert">
+    // Positioned, so it draws over the loading skeleton, which is fixed to the viewport.
+    <p
+      className="relative z-10 bg-destructive-surface px-4 py-3 text-center text-destructive"
+      role="alert"
+    >
       Can’t reach the Ping server. Check your connection, then reload.
     </p>
   ) : null;

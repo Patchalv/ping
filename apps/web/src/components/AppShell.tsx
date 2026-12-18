@@ -20,7 +20,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarProvider,
   SidebarResizeHandle,
   SidebarSeparator,
   SidebarTrigger,
@@ -35,8 +34,7 @@ import { ProfileDialog } from '../features/staff/ProfileDialog';
 import { usePingSummary } from '../features/thread/api';
 import { authClient } from '../lib/auth-client';
 import { AvatarMenu } from './AvatarMenu';
-import { EnvironmentBadge } from './EnvironmentBadge';
-import { PingMark } from './PingMark';
+import { ShellFrame, TopBarFrame, TopBarLogo, Wordmark } from './ShellFrame';
 
 export function AppShell() {
   const { data: session, refetch: refetchSession } = authClient.useSession();
@@ -48,9 +46,7 @@ export function AppShell() {
   const [editingProfile, setEditingProfile] = useState(false);
 
   return (
-    // One column, held to the viewport: a wide Thread panel shrinks the feed beside it
-    // instead of pushing the page past the window's edge.
-    <SidebarProvider className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] bg-chrome">
+    <ShellFrame>
       <TopBar>
         {session ? (
           <AvatarMenu user={session.user}>
@@ -94,29 +90,25 @@ export function AppShell() {
           onClose={() => setEditingProfile(false)}
         />
       ) : null}
-    </SidebarProvider>
+    </ShellFrame>
   );
 }
 
 /** The dark bar across the top: sidebar toggle, the logo (a link home), search and the avatar. */
 function TopBar({ children }: { children: ReactNode }) {
   return (
-    <header className="flex h-11 items-center gap-2 px-2 text-chrome-foreground md:px-3">
+    <TopBarFrame>
       <SidebarTrigger />
-      <span className="flex items-center gap-1.5 px-1">
-        <Link
-          to="/"
+      <TopBarLogo>
+        <Wordmark
+          render={<Link to="/" />}
           aria-label="Ping home"
-          className="flex items-center gap-1.5 rounded-md text-lg font-bold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <PingMark className="size-6" />
-          Ping
-        </Link>
-        <EnvironmentBadge />
-      </span>
+          className="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        />
+      </TopBarLogo>
       <TopBarSearch />
       {children}
-    </header>
+    </TopBarFrame>
   );
 }
 
