@@ -1,37 +1,7 @@
-import { type Browser, expect, type Page, test } from '@playwright/test';
-import { SEED, signIn, useOwnClientIp } from './support';
+import { expect, test } from '@playwright/test';
+import { sendThreadResponse, signedInAs, signIn, startThread, useOwnClientIp } from './support';
 
 useOwnClientIp();
-
-/** Another Staff member, signed in in their own browser context with their own address. */
-async function signedInAs(browser: Browser, email: string, octet: number): Promise<Page> {
-  const context = await browser.newContext({
-    extraHTTPHeaders: { 'fly-client-ip': `198.51.100.${octet}` },
-  });
-  const page = await context.newPage();
-  await signIn(page, email);
-  return page;
-}
-
-/** Starts a Thread in Front desk through the composer and returns its panel. */
-async function startThread(page: Page, title: string) {
-  await page.goto(`/channels/${SEED.frontDesk}`);
-  await page.getByRole('button', { name: 'New Thread' }).click();
-  const dialog = page.getByRole('dialog', { name: 'New Thread' });
-  await dialog.getByLabel('Title').fill(title);
-  await dialog.getByRole('button', { name: 'Start Thread' }).click();
-  await expect(dialog).toBeHidden();
-  return page.getByRole('region', { name: title });
-}
-
-async function sendThreadResponse(page: Page, panel: ReturnType<Page['getByRole']>, text: string) {
-  await panel.getByRole('textbox', { name: 'Thread Response' }).click();
-  await page.keyboard.type(text);
-  await panel.getByRole('button', { name: 'Send' }).click();
-  await expect(
-    panel.getByRole('region', { name: 'Thread Responses' }).getByText(text),
-  ).toBeVisible();
-}
 
 test('a member copies a Thread Response link, shares it in another Thread, and it opens in place', async ({
   page,
@@ -43,10 +13,7 @@ test('a member copies a Thread Response link, shares it in another Thread, and i
   const sharedText = `The boiler is fixed ${run}.`;
 
   // Jordi starts the Thread and responds to it.
-  // Its own address per project and repeat, clear of the other specs' (10 to 21).
-  const info = test.info();
-  const octet = (info.project.name === 'phone' ? 140 : 40) + info.repeatEachIndex + info.retry * 50;
-  const jordi = await signedInAs(browser, 'jordi.puig@example.com', octet);
+  const jordi = await signedInAs(browser, 'jordi.puig@example.com');
   const jordiPanel = await startThread(jordi, sharedTitle);
   await sendThreadResponse(jordi, jordiPanel, sharedText);
   const sharedUrl = jordi.url();
