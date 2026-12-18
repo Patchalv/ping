@@ -23,7 +23,7 @@ services:
   # Stands in for Neon's pooler: transaction mode, so session state never survives
   # between transactions. No database name is set, so every worktree's database works.
   pgbouncer:
-    image: edoburu/pgbouncer:v1.26.1-p0
+    image: edoburu/pgbouncer:v1.26.2-p0
     environment:
       DB_HOST: postgres
       DB_USER: ping
@@ -40,7 +40,7 @@ services:
   # The pooler test's PgBouncer: transaction mode with one server connection per database
   # and user, so every request lands on the same backend. CI runs the same container.
   pgbouncer-test:
-    image: edoburu/pgbouncer:v1.26.1-p0
+    image: edoburu/pgbouncer:v1.26.2-p0
     environment:
       DB_HOST: postgres
       DB_USER: ping
