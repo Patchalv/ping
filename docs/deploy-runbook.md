@@ -38,7 +38,7 @@ The pooler smoke test (`apps/server/src/db/cli/pooler-smoke.ts`) connects as `pi
 | `EMAIL_FROM` | `fly secrets`, both apps: the sender, such as `Ping <no-reply@ping.sparklanguages.com>`. The app won't start without it | every email |
 | `EMAIL_ALLOWLIST` | `fly secrets`, staging only: who staging may email, comma-separated: exact addresses, `@domain`, or `*` for everyone | invite emails on staging |
 | `HEARTBEAT_PENDING_UPLOAD_SWEEP_URL`, `HEARTBEAT_FILE_SWEEP_URL`, `HEARTBEAT_AUDIT_RETENTION_SWEEP_URL`, `HEARTBEAT_QUOTA_CHECK_URL` | `fly secrets`, prod only: one Better Stack heartbeat URL each. Staging refuses to start with any of them | [monitoring](#monitoring-better-stack) |
-| `NEON_API_KEY`, `NEON_PROJECT_ID` | `fly secrets`, prod only (ignored elsewhere): a Neon API key, and the Neon project's ID (staging is a branch of the same project) | the quota check |
+| `NEON_API_KEY`, `NEON_PROJECT_ID` | `fly secrets`, prod only (ignored elsewhere): a Neon API key, and the Neon **project** ID, such as `icy-brook-62019204` (not a `br-…` branch ID; staging is a branch of the same project) | the quota check |
 
 `NODE_ENV`, `PORT`, `BETTER_AUTH_URL`, `SENTRY_ENVIRONMENT`, `PING_ENVIRONMENT`, `SIGN_IN_CODES`, `PING_FORMER_ORIGINS` and `NEON_BACKUP_SCHEDULE` aren't secret and are in the toml files. R2 credentials arrive with their own slice ([#50](https://github.com/sparklanguages/ping/issues/50)).
 
@@ -249,7 +249,7 @@ Prod only ([platform.md › Monitoring](spec/platform.md#monitoring)). Staging s
 5. Set the secrets on prod, then check each heartbeat turns green after the restart:
 
    ```bash
-   fly secrets set --app bypatrick-ping HEARTBEAT_PENDING_UPLOAD_SWEEP_URL='<url>' HEARTBEAT_FILE_SWEEP_URL='<url>' HEARTBEAT_AUDIT_RETENTION_SWEEP_URL='<url>' HEARTBEAT_QUOTA_CHECK_URL='<url>' NEON_API_KEY='<key>' NEON_PROJECT_ID='<Neon project id>'
+   fly secrets set --app bypatrick-ping HEARTBEAT_PENDING_UPLOAD_SWEEP_URL='<url>' HEARTBEAT_FILE_SWEEP_URL='<url>' HEARTBEAT_AUDIT_RETENTION_SWEEP_URL='<url>' HEARTBEAT_QUOTA_CHECK_URL='<url>' NEON_API_KEY='<key>' NEON_PROJECT_ID='<project id, icy-brook-…, not br-…>'
    ```
 
 **What each heartbeat means:**

@@ -1,5 +1,7 @@
 // The Neon API reader against canned responses in the shapes Neon documents
-// (get-project and list-snapshots, checked 2026-12-18).
+// (get-project, list-branches and list-snapshots, checked 2026-12-19 against Ping's own
+// project: on the Free plan synthetic_storage_size reads 0, so storage comes from the
+// branches).
 import { describe, expect, it, vi } from 'vitest';
 import { createNeonReader } from './neon';
 
@@ -11,22 +13,55 @@ function answering(body: unknown, status = 200) {
   );
 }
 
+/** Answers each path with its own body, as Neon does for the project and its branches. */
+function routing(bodies: Record<string, unknown>) {
+  return vi.fn(async (input: string | URL | Request, _init?: RequestInit) => {
+    const { pathname, searchParams } = new URL(String(input));
+    const key = `${pathname}${searchParams.size ? `?${searchParams}` : ''}`;
+    return key in bodies
+      ? Response.json(bodies[key])
+      : Response.json({ message: 'not found' }, { status: 404 });
+  });
+}
+
+const PROJECT = '/api/v2/projects/calm-river-123';
+
 describe('createNeonReader', () => {
-  it('reads the project’s storage and compute, with the API key', async () => {
-    const fetch = answering({
-      project: {
-        id: 'calm-river-123',
-        synthetic_storage_size: 52_428_800,
-        compute_time_seconds: 7200,
+  it('reads compute from the project and storage from every branch, with the API key', async () => {
+    const fetch = routing({
+      [PROJECT]: {
+        project: { id: 'calm-river-123', synthetic_storage_size: 0, compute_time_seconds: 7200 },
+      },
+      [`${PROJECT}/branches`]: {
+        branches: [
+          { id: 'br-green-snow-1', name: 'production', logical_size: 35_168_256 },
+          { id: 'br-frosty-mode-2', name: 'staging', logical_size: 34_463_744 },
+        ],
+        pagination: { sort_by: 'updated_at', sort_order: 'DESC' },
       },
     });
     expect(await createNeonReader(settings, fetch).usage()).toEqual({
-      storageBytes: 52_428_800,
+      storageBytes: 35_168_256 + 34_463_744,
       computeSeconds: 7200,
     });
-    const [url, init] = fetch.mock.calls[0] ?? [];
-    expect(url).toBe('https://console.neon.tech/api/v2/projects/calm-river-123');
-    expect(new Headers(init?.headers).get('authorization')).toBe('Bearer neon-key');
+    for (const [, init] of fetch.mock.calls) {
+      expect(new Headers(init?.headers).get('authorization')).toBe('Bearer neon-key');
+    }
+  });
+
+  it('follows the branch list across pages, and counts a branch without a size yet as 0', async () => {
+    const fetch = routing({
+      [PROJECT]: { project: { synthetic_storage_size: 0, compute_time_seconds: 0 } },
+      [`${PROJECT}/branches`]: {
+        branches: [{ id: 'br-a', logical_size: 100 }],
+        pagination: { next: 'page-2' },
+      },
+      [`${PROJECT}/branches?cursor=page-2`]: {
+        branches: [{ id: 'br-b', logical_size: 50 }, { id: 'br-new' }],
+        pagination: {},
+      },
+    });
+    expect((await createNeonReader(settings, fetch).usage()).storageBytes).toBe(150);
   });
 
   it('takes the newest scheduled snapshot, ignoring manual ones', async () => {
@@ -54,6 +89,8 @@ describe('createNeonReader', () => {
 
   it('throws on an error status or an unexpected shape, rather than read zero', async () => {
     await expect(createNeonReader(settings, answering({}, 401)).usage()).rejects.toThrow('401');
-    await expect(createNeonReader(settings, answering({ project: {} })).usage()).rejects.toThrow();
+    await expect(
+      createNeonReader(settings, routing({ [PROJECT]: { project: {} } })).usage(),
+    ).rejects.toThrow();
   });
 });
