@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # One image for staging and prod: the Hono server, which serves the API and the built SPA.
 # Environment-specific settings (database URLs, secrets, Sentry) come from Fly at runtime.
 #

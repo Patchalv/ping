@@ -213,8 +213,11 @@ export function createApp(options: AppOptions) {
         : next(),
     );
     // Source maps go to Sentry at build time and never out to the browser. A local build
-    // keeps them in dist, and without this the SPA fallback would answer 200.
-    app.use('/*', async (c, next) => (c.req.path.endsWith('.map') ? c.notFound() : next()));
+    // keeps them in dist, and without this the SPA fallback would answer 200. Any case, since
+    // macOS's file system would serve main.js.map for main.js.MAP.
+    app.use('/*', async (c, next) =>
+      c.req.path.toLowerCase().endsWith('.map') ? c.notFound() : next(),
+    );
     app.use('/*', serveStatic({ root: options.webDistDir }));
     app.get('*', (c) => (c.req.path.startsWith('/api/') ? c.notFound() : c.html(indexHtml)));
   }

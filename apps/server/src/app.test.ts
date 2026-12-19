@@ -187,6 +187,7 @@ describe('source maps', () => {
   it.each([
     ['present', '/assets/main.js.map'],
     ['absent', '/assets/other.js.map'],
+    ['asked for in capitals', '/assets/main.js.MAP'],
   ])('answers 404 for a map that is %s', async (_, path) => {
     const dir = builtSpa();
     writeFileSync(join(dir, 'assets', 'main.js.map'), '{"version":3}');
