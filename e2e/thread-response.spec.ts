@@ -1,37 +1,14 @@
-import { type Browser, expect, type Page, test } from '@playwright/test';
-import { SEED, signIn, useOwnClientIp } from './support';
+import { expect, test } from '@playwright/test';
+import {
+  SEED,
+  sendThreadResponse,
+  signedInAs,
+  signIn,
+  startThread,
+  useOwnClientIp,
+} from './support';
 
 useOwnClientIp();
-
-/** Another Staff member, signed in in their own browser context with their own address. */
-async function signedInAs(browser: Browser, email: string, octet: number): Promise<Page> {
-  const context = await browser.newContext({
-    extraHTTPHeaders: { 'fly-client-ip': `198.51.100.${octet}` },
-  });
-  const page = await context.newPage();
-  await signIn(page, email);
-  return page;
-}
-
-/** Starts a Thread in Front desk through the composer and returns its panel. */
-async function startThread(page: Page, title: string) {
-  await page.goto(`/channels/${SEED.frontDesk}`);
-  await page.getByRole('button', { name: 'New Thread' }).click();
-  const dialog = page.getByRole('dialog', { name: 'New Thread' });
-  await dialog.getByLabel('Title').fill(title);
-  await dialog.getByRole('button', { name: 'Start Thread' }).click();
-  await expect(dialog).toBeHidden();
-  return page.getByRole('region', { name: title });
-}
-
-async function sendThreadResponse(page: Page, panel: ReturnType<Page['getByRole']>, text: string) {
-  await panel.getByRole('textbox', { name: 'Thread Response' }).click();
-  await page.keyboard.type(text);
-  await panel.getByRole('button', { name: 'Send' }).click();
-  await expect(
-    panel.getByRole('region', { name: 'Thread Responses' }).getByText(text),
-  ).toBeVisible();
-}
 
 test('a member sends, edits and deletes their own Thread Response', async ({ page }) => {
   const title = `Plumber ${test.info().project.name} ${Date.now()}`;
@@ -83,13 +60,12 @@ test('a company Admin’s edit reads "edited by", and deleting a Thread counts o
   browser,
 }) => {
   const title = `Heater ${test.info().project.name} ${Date.now()}`;
-  const octet = test.info().project.name === 'phone' ? 20 : 10;
   await signIn(page, 'jordi.puig@example.com');
   await startThread(page, title);
   const threadUrl = page.url();
 
   // Laura, another member, responds.
-  const laura = await signedInAs(browser, 'laura.gomez@example.com', octet);
+  const laura = await signedInAs(browser, 'laura.gomez@example.com');
   await laura.goto(threadUrl);
   await sendThreadResponse(laura, laura.getByRole('region', { name: title }), 'I can let them in.');
   // She can't edit or delete Jordi's Thread: its menu holds only Copy link.
@@ -103,7 +79,7 @@ test('a company Admin’s edit reads "edited by", and deleting a Thread counts o
   await laura.keyboard.press('Escape');
 
   // Marta, a company Admin, edits Laura's Thread Response.
-  const marta = await signedInAs(browser, 'marta.ruiz@example.com', octet + 1);
+  const marta = await signedInAs(browser, 'marta.ruiz@example.com');
   await marta.goto(threadUrl);
   const responses = marta
     .getByRole('region', { name: title })
