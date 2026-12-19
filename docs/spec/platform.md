@@ -115,7 +115,7 @@ Prod's database is backed up by Neon itself: scheduled snapshots and instant poi
 - **Errors:** Sentry free, EU region, with `sendDefaultPii: false` and request bodies scrubbed. Prod and staging are separate Sentry environments.
 - **Releases and source maps** (#144). Every event carries the deployed commit as its release: the server reads it from `FLY_IMAGE_REF` and gives it to the SPA in a meta tag. The image build uploads the SPA's and the server's source maps to Sentry, then deletes them; the server answers 404 for any `.map`, and Node runs without `--enable-source-maps` (ADR 0011).
 - **Browser errors go through Ping's server** (#175). The SPA sends its envelopes to `POST /api/monitoring` on Ping's own origin (Sentry's `tunnel` option), because Firefox's tracking protection and ad blockers block requests to Sentry's ingest. The server forwards an envelope only when its DSN names Ping's own project (same host and project ID), to a URL built from the configured DSN, and answers 400 otherwise. It works signed out, caps the body at 1 MiB, allows 120 envelopes a minute per client IP, passes `Fly-Client-IP` on as `X-Forwarded-For`, and answers 404 when Sentry is off.
-- **Alerts** reach Patrick by email and through Better Stack's mobile push. Vendor accounts use the Spark mailbox, so Patrick's own address is added as a second recipient wherever the vendor allows it.
+- **Alerts** reach Patrick by email only: Better Stack's free plan offers no other alert channel. Vendor accounts use the Spark mailbox, so Patrick's own address is added as a second recipient wherever the vendor allows it.
 
 ## Cost
 
