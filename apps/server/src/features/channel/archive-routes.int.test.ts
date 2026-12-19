@@ -1,7 +1,8 @@
 // The archive routes through the real app: archiving and unarchiving a Channel, with the
 // System thread archiving starts. What they answer and change, beyond the permission
 // matrix's allow and deny statuses. From #43.
-import type { ChannelView, ThreadPage } from '@ping/shared';
+import { randomUUID } from 'node:crypto';
+import type { ChannelView, PingPage, SectionView, SidebarChannel, ThreadPage } from '@ping/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   asOwner,
@@ -189,6 +190,58 @@ describe('PUT and DELETE /api/channels/:channelId/archived', () => {
     );
     expect(threads).toBe(0);
     expect(await pingsOf(channel.id)).toEqual([]);
+  });
+
+  it('takes an Archived channel out of the sidebar, still found by search, and puts it back in its Section once unarchived', async () => {
+    // A unique name keeps other tests' Channels out of the search.
+    const name = `Demo ${randomUUID().slice(0, 8)}`;
+    const only = await createStaffMember();
+    const channel = await insertChannel({
+      name,
+      visibility: 'private',
+      members: [{ staffId: only.id, channelAdmin: true }],
+    });
+    const request = await as(only);
+    const created = await request('/api/sections', { method: 'POST', body: { name: 'Demos' } });
+    const { id: sectionId } = (await created.json()) as { id: string };
+    const placed = await request(`/api/channels/${channel.id}/section`, {
+      method: 'PUT',
+      body: { sectionId },
+    });
+    expect(placed.status).toBe(204);
+
+    const sidebarIds = async () =>
+      ((await (await request('/api/channels')).json()) as SidebarChannel[]).map((c) => c.id);
+    const placementOf = async () =>
+      ((await (await request('/api/sections')).json()) as SectionView[]).find(
+        (s) => s.id === sectionId,
+      )?.channelIds;
+
+    expect((await request(archivedPath(channel.id), { method: 'PUT' })).status).toBe(200);
+    expect(await sidebarIds()).not.toContain(channel.id);
+    const search = await request(`/api/search/channels?q=${encodeURIComponent(name)}`);
+    const found = (await search.json()) as { channels: { id: string }[] };
+    expect(found.channels.map((c) => c.id)).toContain(channel.id);
+    expect((await request(`/api/channels/${channel.id}`)).status).toBe(200);
+
+    expect((await request(archivedPath(channel.id), { method: 'DELETE' })).status).toBe(200);
+    expect(await sidebarIds()).toContain(channel.id);
+    expect(await placementOf()).toEqual([channel.id]);
+  });
+
+  it('keeps the System thread reachable from a member’s Pings once the Channel leaves their sidebar', async () => {
+    const { channelAdmin, member, channel } = await channelWithMembers();
+    await (await as(channelAdmin))(archivedPath(channel.id), { method: 'PUT' });
+    const [ping] = (await pingsOf(channel.id)).filter((p) => p.staff_id === member.id);
+    if (!ping) throw new Error('Archiving did not Ping the member');
+    const request = await as(member);
+
+    const sidebar = (await (await request('/api/channels')).json()) as SidebarChannel[];
+    expect(sidebar.map((c) => c.id)).not.toContain(channel.id);
+    const pings = (await (await request('/api/pings')).json()) as PingPage;
+    expect(pings.threads.map((t) => t.id)).toContain(ping.thread_id);
+    const thread = await request(`/api/channels/${channel.id}/threads/${ping.thread_id}`);
+    expect(thread.status).toBe(200);
   });
 
   it('lets a company Admin archive a Public channel they aren’t in', async () => {
