@@ -15,6 +15,12 @@
       "rangeStrategy": "replace"
     },
     {
+      "description": "cross-spawn 8 is ESM-only and drops the sync export that eslint calls (eslint --env-info, --inspect-config). Keep eslint's override on 7.x until eslint supports 8.",
+      "matchDepNames": ["eslint>cross-spawn"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
       "description": "Postgres stays on Neon's major version; bump it by hand together with Neon.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["postgres"],
