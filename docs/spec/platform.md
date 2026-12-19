@@ -114,7 +114,7 @@ Prod's database is backed up by Neon itself: scheduled snapshots and instant poi
   - a nightly quota check, which fails when R2 storage, Neon storage or Neon compute hours (read through the Neon API) pass 80% of the free tier, when either sweeper's backlog passes a threshold, or, once the backup schedule is on, when prod's latest scheduled snapshot is more than 26 hours old.
 - **Errors:** Sentry free, EU region, with `sendDefaultPii: false` and request bodies scrubbed. Prod and staging are separate Sentry environments.
 - **Browser errors go through Ping's server** (#175). The SPA sends its envelopes to `POST /api/monitoring` on Ping's own origin (Sentry's `tunnel` option), because Firefox's tracking protection and ad blockers block requests to Sentry's ingest. The server forwards an envelope only when its DSN names Ping's own project (same host and project ID), to a URL built from the configured DSN, and answers 400 otherwise. It works signed out, caps the body at 1 MiB, allows 120 envelopes a minute per client IP, passes `Fly-Client-IP` on as `X-Forwarded-For`, and answers 404 when Sentry is off.
-- **Alerts** reach Patrick by email and through Better Stack's mobile push. Vendor accounts use the Spark mailbox, so Patrick's own address is added as a second recipient wherever the vendor allows it.
+- **Alerts** reach Patrick by email only: Better Stack's free plan offers no other alert channel. Vendor accounts use the Spark mailbox, so Patrick's own address is added as a second recipient wherever the vendor allows it.
 
 ## Cost
 

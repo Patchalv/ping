@@ -241,7 +241,7 @@ Prod only ([platform.md › Monitoring](spec/platform.md#monitoring)). Staging s
 
 1. An uptime monitor on `https://<prod host>/healthz` every 3 minutes. The endpoint never touches the database.
 2. Four heartbeats, each expecting a ping every 24 hours with a few hours' grace: the pending-upload sweeper, the file-deletion sweeper, the `audit_event` retention sweeper and the quota check. The server runs all four once at start and then every 24 hours, so the time of day moves with each deploy; a fixed nightly time would mean a second wake-up for Neon.
-3. Email and mobile-push alerts on all five.
+3. Email alerts on all five. Better Stack's free plan offers no other alert channel.
 4. A **project-scoped** Neon API key for the quota check (the organisation's Settings › API keys › Create new › Project-scoped, for Ping's project). Never a personal key: it would reach the whole account from a Fly secret.
 5. Set the secrets on prod, then check each heartbeat turns green after the restart:
 
