@@ -27,7 +27,7 @@ export const SNAPSHOT_MAX_AGE_HOURS = 26;
 
 export type QuotaReadings = {
   r2StorageBytes: number;
-  /** Neon's synthetic_storage_size for the project. */
+  /** The sum of the Neon project's branch sizes (logical_size). */
   neonStorageBytes: number;
   /** Neon's compute_time_seconds this billing period. */
   neonComputeSeconds: number;

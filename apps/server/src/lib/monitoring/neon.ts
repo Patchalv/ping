@@ -1,5 +1,7 @@
 // What the quota check reads from the Neon API (platform.md › Monitoring): the project's
-// storage and compute this billing period, and prod's latest scheduled snapshot. Responses
+// compute this billing period, its storage as the sum of its branches' sizes, and prod's
+// latest scheduled snapshot. The project's synthetic_storage_size reads 0 on the Free plan
+// (checked 2026-12-19), so it isn't used. Responses
 // are parsed with zod, so a change in Neon's API fails the check loudly instead of reading
 // as zero.
 import { z } from 'zod';
@@ -22,11 +24,17 @@ export type NeonSettings = {
 };
 
 const projectResponse = z.object({
-  project: z.object({
-    synthetic_storage_size: z.number(),
-    compute_time_seconds: z.number(),
-  }),
+  project: z.object({ compute_time_seconds: z.number() }),
 });
+
+const branchesResponse = z.object({
+  // A branch Neon hasn't measured yet has no logical_size.
+  branches: z.array(z.object({ logical_size: z.number().optional() })),
+  pagination: z.object({ next: z.string().optional() }).optional(),
+});
+
+/** More pages than a project can have: stops a cursor that never ends. */
+const MAX_BRANCH_PAGES = 20;
 
 const snapshotsResponse = z.object({
   snapshots: z.array(
@@ -63,10 +71,19 @@ export function createNeonReader(
   return {
     async usage() {
       const { project } = projectResponse.parse(await get(''));
-      return {
-        storageBytes: project.synthetic_storage_size,
-        computeSeconds: project.compute_time_seconds,
-      };
+      // Each branch's whole size, so a child branch's shared data counts twice: a reading
+      // on the high side of what Neon bills, which suits an early warning.
+      let storageBytes = 0;
+      let cursor: string | undefined;
+      for (let page = 0; page < MAX_BRANCH_PAGES; page += 1) {
+        const { branches, pagination } = branchesResponse.parse(
+          await get(cursor ? `/branches?cursor=${encodeURIComponent(cursor)}` : '/branches'),
+        );
+        for (const branch of branches) storageBytes += branch.logical_size ?? 0;
+        cursor = pagination?.next;
+        if (!cursor) break;
+      }
+      return { storageBytes, computeSeconds: project.compute_time_seconds };
     },
     async latestScheduledSnapshot() {
       const { snapshots } = snapshotsResponse.parse(await get('/snapshots'));
