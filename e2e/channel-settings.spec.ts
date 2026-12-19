@@ -56,7 +56,7 @@ test('a Staff member reading a Public channel they haven’t joined reads its se
   await expect(dialog.getByRole('region', { name: 'Channel actions' })).toHaveCount(0);
 });
 
-test('a Channel admin edits the settings, and archives, unarchives and tries to leave from them', async ({
+test('a Channel admin edits the settings, and archives (leaving the sidebar), unarchives and tries to leave from them', async ({
   page,
 }) => {
   const name = `Rota ${test.info().project.name} ${Date.now()}`;
@@ -68,6 +68,12 @@ test('a Channel admin edits the settings, and archives, unarchives and tries to 
 
   const bar = page.getByRole('region', { name: 'Channel' });
   await expect(bar.getByRole('heading', { name })).toBeVisible();
+  // On a phone the sidebar is Home, not beside the Channel, so only a laptop checks it.
+  const withSidebar = test.info().project.name === 'laptop';
+  const sidebarLink = page
+    .getByRole('navigation', { name: 'Channels' })
+    .getByRole('link', { name, exact: true });
+  if (withSidebar) await expect(sidebarLink).toBeVisible();
   // The Thread list controls share the tabs' row, on the Threads tab only.
   await expect(bar.getByRole('button', { name: /^Status:/ })).toBeVisible();
   await bar.getByRole('link', { name: 'Members' }).click();
@@ -98,6 +104,8 @@ test('a Channel admin edits the settings, and archives, unarchives and tries to 
     .click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(bar.getByText(/^Archived: you can read it/)).toBeVisible();
+  // An Archived channel leaves the sidebar, without a reload.
+  if (withSidebar) await expect(sidebarLink).toHaveCount(0);
 
   // An Archived channel's settings are read-only, even for its Channel admin.
   dialog = await openSettings(page);
@@ -105,4 +113,5 @@ test('a Channel admin edits the settings, and archives, unarchives and tries to 
   await dialog.getByRole('button', { name: 'Unarchive' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(bar.getByText(/^Archived: you can read it/)).toHaveCount(0);
+  if (withSidebar) await expect(sidebarLink).toBeVisible();
 });

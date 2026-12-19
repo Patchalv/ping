@@ -66,8 +66,10 @@ export async function findChannel(
 }
 
 /**
- * The Channels the actor is a member of, by name. Filtered on their own channel_member
- * rows: row-level security alone would also return every Public channel.
+ * The sidebar: the Channels the actor is a member of, by name, except Archived ones.
+ * Filtered on their own channel_member rows: row-level security alone would also return
+ * every Public channel. An Archived channel keeps its Section placement, so unarchiving
+ * puts it back where it was.
  */
 export function listMemberChannels({ tx, actor }: ActorTx): Promise<SidebarChannel[]> {
   return tx
@@ -79,7 +81,7 @@ export function listMemberChannels({ tx, actor }: ActorTx): Promise<SidebarChann
     })
     .from(channel)
     .innerJoin(channelMember, eq(channelMember.channelId, channel.id))
-    .where(eq(channelMember.staffId, actor.staffId))
+    .where(and(eq(channelMember.staffId, actor.staffId), isNull(channel.archivedAt)))
     .orderBy(asc(channel.name), asc(channel.id));
 }
 
