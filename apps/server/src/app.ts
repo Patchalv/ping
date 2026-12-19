@@ -219,7 +219,13 @@ export function createApp(options: AppOptions) {
       c.req.path.toLowerCase().endsWith('.map') ? c.notFound() : next(),
     );
     app.use('/*', serveStatic({ root: options.webDistDir }));
-    app.get('*', (c) => (c.req.path.startsWith('/api/') ? c.notFound() : c.html(indexHtml)));
+    // Client-side routes get index.html. Unknown API paths and assets this build doesn't have
+    // (a chunk asked for by a tab left open from the last deploy) get a 404, not the SPA.
+    app.get('*', (c) =>
+      c.req.path.startsWith('/api/') || c.req.path.startsWith('/assets/')
+        ? c.notFound()
+        : c.html(indexHtml),
+    );
   }
 
   return app;

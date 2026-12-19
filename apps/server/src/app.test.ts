@@ -84,6 +84,20 @@ describe('serving the built SPA', () => {
     expect(await res.text()).toContain('<title>Ping</title>');
   });
 
+  it('answers 404 for an asset that is not in the build, not with the SPA', async () => {
+    // A tab left open from the last deploy asks for a chunk this build doesn't have. HTML with
+    // a 200 would surface as a MIME-type error, not as a missing file.
+    const res = await createApp({
+      auth,
+      database,
+      trustedOrigins,
+      invites,
+      webDistDir: builtSpa(),
+    }).request('/assets/index-OLDHASH.js');
+    expect(res.status).toBe(404);
+    expect(await res.text()).not.toContain('<title>Ping</title>');
+  });
+
   it('does not answer unknown API paths with the SPA', async () => {
     const res = await createApp({
       auth,
