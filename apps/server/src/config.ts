@@ -224,19 +224,15 @@ const HEARTBEAT_VARIABLES = {
   quotaCheck: 'HEARTBEAT_QUOTA_CHECK_URL',
 } as const;
 
-const MONITORING_VARIABLES = [
-  ...Object.values(HEARTBEAT_VARIABLES),
-  'NEON_API_KEY',
-  'NEON_PROJECT_ID',
-] as const;
-
 /**
- * The heartbeat URLs and Neon API access, read only for PING_ENVIRONMENT=production. Set
- * anywhere else they're refused, so staging never reports into prod's monitors.
+ * The heartbeat URLs and Neon API access, read only for PING_ENVIRONMENT=production.
+ * Heartbeat URLs set anywhere else are refused, so staging never reports into prod's
+ * monitors. NEON_API_KEY and NEON_PROJECT_ID are ignored there instead: neonctl reads the
+ * same NEON_API_KEY, so a developer's shell often has it.
  */
 function readMonitoring(env: NodeJS.ProcessEnv, environment: PingEnvironment): MonitoringSettings {
   if (environment !== 'production') {
-    const set = MONITORING_VARIABLES.filter((name) => env[name]);
+    const set = Object.values(HEARTBEAT_VARIABLES).filter((name) => env[name]);
     if (set.length) {
       throw new Error(`${set.join(', ')}: prod only, because staging sends no heartbeats`);
     }

@@ -323,7 +323,14 @@ describe('readConfig › monitoring', () => {
     expect(() => readConfig({ ...staging, HEARTBEAT_FILE_SWEEP_URL: heartbeat })).toThrow(
       'prod only',
     );
-    expect(() => readConfig({ ...staging, NEON_API_KEY: 'neon-key' })).toThrow('prod only');
+  });
+
+  it('ignores Neon access outside prod, since neonctl reads the same NEON_API_KEY', () => {
+    const neon = { NEON_API_KEY: 'neon-key', NEON_PROJECT_ID: 'calm-river-123' };
+    expect(readConfig(neon).monitoring).toEqual({ heartbeats: {} });
+    expect(readConfig({ ...production, PING_ENVIRONMENT: 'staging', ...neon }).monitoring).toEqual({
+      heartbeats: {},
+    });
   });
 
   it('refuses a heartbeat that is not https, and half the Neon settings', () => {
