@@ -147,11 +147,12 @@ For each vendor:
 - [x] Create an organisation in the **EU (Frankfurt) region**. The server refuses any DSN outside `.ingest.de.sentry.io`. Done 2026-12-18, and the region was confirmed as EU.
 - [x] Create project `ping` (Node.js). Keep Data Scrubber and the default scrubbers on, and turn on Prevent Storing of IP Addresses (runbook § Sentry). Done 2026-12-18, and the DSN is in the vault.
 - [x] Use a new project rather than moving the old one. Its history is only proof-of-concept errors.
-- [ ] Releases and source maps ([#144](https://github.com/sparklanguages/ping/issues/144)), which waited for this organisation so its token is created here. The code is in [#181](https://github.com/sparklanguages/ping/pull/181), merged 2026-12-19: every event carries the deployed commit as its release, the image build uploads source maps when it has a token, and the server answers 404 for any `.map` and any missing `/assets/` file. Until the token is set, deploys skip the upload. After #181 merges (runbook § Sentry source maps):
-  - create an organisation token in this organisation, and set it as `SENTRY_AUTH_TOKEN` in the `staging` and `production` GitHub environments, with the org slug as the variable `SENTRY_ORG`;
-  - rerun Deploy staging, then check on staging that an SPA and a server test error each show the commit as their release with a readable stack, and that the bundle's `.map` answers 404. Prod picks it up at the next promote.
+- [x] Releases and source maps ([#144](https://github.com/sparklanguages/ping/issues/144)), which waited for this organisation so its token is created here. The code is in [#181](https://github.com/sparklanguages/ping/pull/181), merged 2026-12-19: every event carries the deployed commit as its release, the image build uploads source maps when it has a token, and the server answers 404 for any `.map` and any missing `/assets/` file (runbook § Sentry source maps). Done 2026-12-19:
+  - the organisation token is set as `SENTRY_AUTH_TOKEN` in the `staging` and `production` GitHub environments, with the org slug as the variable `SENTRY_ORG`;
+  - on staging, an SPA and a server test error (PING-5, PING-4) carry the commit as their release, and their stacks show `src/components/form.tsx` and `src/system-actions/bootstrap-admin.ts`. The bundle's `.map` and a missing asset answer 404;
+  - the first try failed: a rerun of Deploy staging for the same commit left the Machine on the image Fly already had for that tag, so the runbook now says to merge a new commit ([#184](https://github.com/sparklanguages/ping/pull/184)). Resolve the test issues PING-2 to PING-5.
 
-  Progress 2026-12-19: the token and `SENTRY_ORG` are set in both environments. On staging, the `.map` and missing-asset 404s work, and an SPA and a server test error (PING-3, PING-2) both carry the commit as their release. The stacks aren't readable yet. The deploy that followed the merge ran before the token existed, and its rerun uploaded the maps, but Fly kept the Machine on the image it already had for that commit, so the deployed files have no debug IDs. The next merge to `master` deploys a new commit with them; then repeat the two test errors.
+  Prod picks it up at the next promote.
 
 ### Brevo
 - [x] Create a Spark Brevo account **early**: a new account can be held for review for 1–3 days (review #1, #17). Created 2026-12-18.
