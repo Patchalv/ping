@@ -12,6 +12,7 @@
   "scripts": {
     "dev": "concurrently --names server,web --prefix-colors blue,magenta \"pnpm --filter @ping/server dev\" \"pnpm --filter @ping/web dev\"",
     "build": "pnpm --filter @ping/web build && node scripts/build-server.ts",
+    "sourcemaps:upload": "sentry sourcemap inject apps/web/dist && sentry sourcemap inject apps/server/dist && sentry sourcemap upload apps/web/dist --release \"$SENTRY_RELEASE\" && sentry sourcemap upload apps/server/dist --release \"$SENTRY_RELEASE\"",
     "start": "pnpm --filter @ping/server start",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
@@ -41,6 +42,7 @@
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "knip": "6.56.2",
+    "sentry": "0.50.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
     "vitest": "5.1.2"

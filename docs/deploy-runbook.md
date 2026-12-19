@@ -29,6 +29,7 @@ The pooler smoke test (`apps/server/src/db/cli/pooler-smoke.ts`) connects as `pi
 | --- | --- | --- |
 | `FLY_API_TOKEN` | GitHub environments `staging` and `production`, a deploy token for that app | the deploy and smoke-test steps |
 | `MIGRATION_DATABASE_URL` | GitHub environments `staging` and `production`, `neondb_owner` on that branch's **direct** host | the migration step |
+| `SENTRY_AUTH_TOKEN` | GitHub environments `staging` and `production`, the same Sentry organisation token. A variable, `SENTRY_ORG`, sits beside it in each | the image build, which uploads source maps ([Sentry source maps](#sentry-source-maps)) |
 | `DATABASE_URL` | `fly secrets`, both apps: `ping_app` on the **pooled** host | the app |
 | `SYSTEM_DATABASE_URL` | `fly secrets`, both apps: `ping_system` on the **pooled** host | the app |
 | `BETTER_AUTH_SECRET` | `fly secrets`, both apps, a different random value each | the app |
@@ -84,6 +85,8 @@ The Neon project and both Fly apps move into Spark's accounts as they are, so th
 1. Create an organisation in the **EU (Frankfurt) region**, so its DSN host ends in `.ingest.de.sentry.io`. The server refuses any other DSN. **DPA.**
 2. Create one project, platform Node.js, called `ping`. Staging and prod share its DSN and report as the environments `staging` and `production`.
 3. In the project's security and privacy settings, keep **Data Scrubber** and **Use Default Scrubbers** on, and turn on **Prevent Storing of IP Addresses**.
+
+4. Create the organisation token for source maps ([Sentry source maps](#sentry-source-maps)).
 
 The app also scrubs before sending: no request bodies, cookies, headers, query strings or email addresses, and failed queries lose their parameters.
 
@@ -275,6 +278,62 @@ Prod only ([platform.md › Monitoring](spec/platform.md#monitoring)). Staging s
 To rotate, run `alter role` again with a new password and update `.env.local`. The old password stops working at once.
 
 Accepted risk: `ping_reader` takes its identity from `app.staff_id`, so anyone holding the URL can read as any Staff member. `.worktreeinclude` copies `.env.local`, and so the URL, into every worktree, where any Claude session has a shell. To tighten this later, limit the reader to an allowlist of Channels.
+
+## Sentry source maps
+
+Every deploy uploads the SPA's and the server's source maps to Sentry from the image build, so stack traces show Ping's source, and every event carries the deployed commit as its release ([ADR 0011](adr/0011-sentry-source-maps-upload-in-the-image-build.md)). The maps are deleted before the image is finished, and the server answers 404 for any `.map` path.
+
+**Where the token lives.** `SENTRY_AUTH_TOKEN` is a Sentry **organisation token**, which can only upload source maps and manage releases. It's stored as a secret in the `staging` and `production` GitHub environments, and the image build is the only thing that uses it: not the app, so not `fly secrets`. Only `master` can deploy from those environments (§5 GitHub). Each environment also has a variable, `SENTRY_ORG`, the organisation's slug. Until the secret is set, deploys work and skip the upload, and the deploy log says "source maps aren't uploaded".
+
+**Create it, or rotate it** (the same steps; rotate if it may have leaked):
+
+1. In Sentry, under **Settings › Developer Settings › Organization Tokens**, create a token called `ping-deploys`. Sentry shows it once.
+2. Set it in both environments, pasting it at each prompt:
+
+   ```bash
+   gh secret set SENTRY_AUTH_TOKEN --env staging
+   ```
+
+   ```bash
+   gh secret set SENTRY_AUTH_TOKEN --env production
+   ```
+
+3. The first time only, set the organisation slug (the part after `sentry.io/organizations/` in Sentry's URLs):
+
+   ```bash
+   gh variable set SENTRY_ORG --env staging --body '<org slug>'
+   ```
+
+   ```bash
+   gh variable set SENTRY_ORG --env production --body '<org slug>'
+   ```
+
+4. Rerun the newest "Deploy staging" run, or merge anything. Its "Deploy to Fly" step should list the uploaded files.
+5. When rotating, revoke the old token in the same Sentry page.
+
+**Check it on staging** after the first deploy with the token:
+
+- **SPA:** on staging's sign-in page, run this in the browser console. It calls the form's submit handler without an event, so the error is thrown inside Ping's own code (`components/form.tsx`), not in the console's:
+
+  ```js
+  const form = document.querySelector('form');
+  form[Object.keys(form).find((key) => key.startsWith('__reactProps'))].onSubmit(null);
+  ```
+
+- **Server:** run `bootstrap-admin` with an address it refuses. It reports the error to Sentry before it touches the database, on a temporary Machine that stops afterwards:
+
+  ```bash
+  fly console --app bypatrick-ping-staging --vm-memory 512 --command "sh -c 'cd /app/apps/server && node dist/db/cli/bootstrap-admin.js --email not-an-email --name Check'"
+  ```
+
+- Open both events in Sentry. Each shows the commit as its release, and its stack shows file names from `apps/web/src` or `apps/server/src`, not `assets/index-….js` or `dist/db/cli/bootstrap-admin.js`.
+- The map of the SPA's real bundle answers 404. This prints `404`:
+
+  ```bash
+  site=https://staging.ping.sparklanguages.com; curl -s -o /dev/null -w '%{http_code}\n' "$site$(curl -s "$site/" | grep -o '/assets/index-[^"]*\.js' | head -1).map"
+  ```
+
+If an upload fails, the deploy fails at the image build, before anything changes on Fly. A `401` means the token is wrong or revoked: rotate it.
 
 ## Monthly
 

@@ -159,6 +159,36 @@ describe('readConfig › Sentry', () => {
     ).toThrow('production or staging');
   });
 
+  const withSentry = {
+    ...production,
+    SENTRY_DSN: 'https://abc@o42.ingest.de.sentry.io/7',
+    SENTRY_ENVIRONMENT: 'staging',
+  };
+  const sha = '1621e95caee043a533da01c7340be1e81e961bb3';
+
+  it('reports the deployed commit as the release, from the image Fly runs', () => {
+    const config = readConfig({
+      ...withSentry,
+      FLY_IMAGE_REF: `registry.fly.io/bypatrick-ping-staging:${sha}`,
+    });
+    expect(config.sentry?.release).toBe(sha);
+  });
+
+  it('has no release locally, where Fly sets no image', () => {
+    expect(readConfig(withSentry).sentry).not.toHaveProperty('release');
+  });
+
+  it.each([
+    [
+      'a deploy without --image-label',
+      'registry.fly.io/bypatrick-ping:deployment-01H9RK9EYO9PGNBYAKGXSHV0PH',
+    ],
+    ['an image without a tag', 'registry.fly.io/bypatrick-ping'],
+    ['a digest', `registry.fly.io/bypatrick-ping@sha256:${'a'.repeat(64)}`],
+  ])('has no release for %s, and still boots', (_, ref) => {
+    expect(readConfig({ ...withSentry, FLY_IMAGE_REF: ref }).sentry).not.toHaveProperty('release');
+  });
+
   it('refuses a DSN outside Sentry’s EU region', () => {
     expect(() =>
       readConfig({

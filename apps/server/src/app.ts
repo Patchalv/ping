@@ -80,9 +80,9 @@ function escapeAttribute(value: string): string {
 
 /**
  * index.html with what it learns at runtime, so one image serves staging and prod: the
- * Sentry settings as meta tags (an inline script would break the CSP), and on staging a
- * "(Staging)" title and a ping-environment meta tag the SPA reads for its label, and the
- * former origins whose links open in place.
+ * Sentry settings and the deployed release as meta tags (an inline script would break the
+ * CSP), and on staging a "(Staging)" title and a ping-environment meta tag the SPA reads
+ * for its label, and the former origins whose links open in place.
  */
 function withRuntimeHead(
   indexHtml: string,
@@ -98,6 +98,9 @@ function withRuntimeHead(
     meta +=
       `<meta name="sentry-dsn" content="${escapeAttribute(sentry.dsn)}">` +
       `<meta name="sentry-environment" content="${escapeAttribute(sentry.environment)}">`;
+    if (sentry.release) {
+      meta += `<meta name="sentry-release" content="${escapeAttribute(sentry.release)}">`;
+    }
   }
   if (formerOrigins?.length) {
     meta += `<meta name="ping-former-origins" content="${escapeAttribute(formerOrigins.join(','))}">`;
@@ -209,8 +212,20 @@ export function createApp(options: AppOptions) {
         ? c.html(indexHtml)
         : next(),
     );
+    // Source maps go to Sentry at build time and never out to the browser. A local build
+    // keeps them in dist, and without this the SPA fallback would answer 200. Any case, since
+    // macOS's file system would serve main.js.map for main.js.MAP.
+    app.use('/*', async (c, next) =>
+      c.req.path.toLowerCase().endsWith('.map') ? c.notFound() : next(),
+    );
     app.use('/*', serveStatic({ root: options.webDistDir }));
-    app.get('*', (c) => (c.req.path.startsWith('/api/') ? c.notFound() : c.html(indexHtml)));
+    // Client-side routes get index.html. Unknown API paths and assets this build doesn't have
+    // (a chunk asked for by a tab left open from the last deploy) get a 404, not the SPA.
+    app.get('*', (c) =>
+      c.req.path.startsWith('/api/') || c.req.path.startsWith('/assets/')
+        ? c.notFound()
+        : c.html(indexHtml),
+    );
   }
 
   return app;

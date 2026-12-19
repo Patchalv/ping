@@ -11,6 +11,7 @@ export function initSentry(config: SentrySettings | undefined): void {
   Sentry.init({
     dsn: config.dsn,
     environment: config.environment,
+    release: config.release,
     dataCollection: SENTRY_DATA_COLLECTION,
     enableOpenTelemetrySetup: false,
     enableRuntimeChannelInjection: false,

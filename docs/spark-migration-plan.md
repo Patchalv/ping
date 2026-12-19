@@ -147,6 +147,9 @@ For each vendor:
 - [x] Create an organisation in the **EU (Frankfurt) region**. The server refuses any DSN outside `.ingest.de.sentry.io`. Done 2026-12-18, and the region was confirmed as EU.
 - [x] Create project `ping` (Node.js). Keep Data Scrubber and the default scrubbers on, and turn on Prevent Storing of IP Addresses (runbook § Sentry). Done 2026-12-18, and the DSN is in the vault.
 - [x] Use a new project rather than moving the old one. Its history is only proof-of-concept errors.
+- [ ] Releases and source maps ([#144](https://github.com/sparklanguages/ping/issues/144)), which waited for this organisation so its token is created here. The code is in [#181](https://github.com/sparklanguages/ping/pull/181), open and ready since 2026-12-19: every event carries the deployed commit as its release, the image build uploads source maps when it has a token, and the server answers 404 for any `.map` and any missing `/assets/` file. Until the token is set, deploys skip the upload. After #181 merges (runbook § Sentry source maps):
+  - create an organisation token in this organisation, and set it as `SENTRY_AUTH_TOKEN` in the `staging` and `production` GitHub environments, with the org slug as the variable `SENTRY_ORG`;
+  - rerun Deploy staging, then check on staging that an SPA and a server test error each show the commit as their release with a readable stack, and that the bundle's `.map` answers 404. Prod picks it up at the next promote.
 
 ### Brevo
 - [x] Create a Spark Brevo account **early**: a new account can be held for review for 1–3 days (review #1, #17). Created 2026-12-18.

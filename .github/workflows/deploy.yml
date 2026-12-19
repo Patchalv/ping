@@ -12,8 +12,8 @@ name: Deploy staging
 # bypassing the ruleset, or merging a PR that was behind master) runs ci.yml here first,
 # so nothing reaches staging untested.
 #
-# Secrets live in the `staging` GitHub environment: FLY_API_TOKEN and
-# MIGRATION_DATABASE_URL (docs/deploy-runbook.md).
+# Secrets live in the `staging` GitHub environment: FLY_API_TOKEN, MIGRATION_DATABASE_URL
+# and SENTRY_AUTH_TOKEN, with the variable SENTRY_ORG (docs/deploy-runbook.md).
 
 on:
   push:
@@ -108,10 +108,23 @@ jobs:
 
       - uses: superfly/flyctl-actions/setup-flyctl@1.6
 
+      # With the Sentry token set in this environment, the image build uploads the source maps
+      # for this commit (ADR 0011, docs/deploy-runbook.md › Sentry source maps). Without it,
+      # the build skips them and the deploy goes ahead.
       - name: Deploy to Fly
-        run: flyctl deploy --config fly.staging.toml --remote-only --ha=false --image-label "${{ github.sha }}"
+        run: |
+          set -euo pipefail
+          sourcemaps=()
+          if [ -n "$SENTRY_AUTH_TOKEN" ]; then
+            sourcemaps=(--build-secret "SENTRY_AUTH_TOKEN=$SENTRY_AUTH_TOKEN"
+              --build-arg "SENTRY_ORG=$SENTRY_ORG" --build-arg "SENTRY_RELEASE=$SHA")
+          fi
+          flyctl deploy --config fly.staging.toml --remote-only --ha=false --image-label "$SHA" "${sourcemaps[@]}"
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SHA: ${{ github.sha }}
 
       # Runs inside the staging Machine, as ping_app through Neon's pooler, with the
       # Machine's own DATABASE_URL: GitHub never holds that credential.

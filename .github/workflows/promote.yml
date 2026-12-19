@@ -4,8 +4,8 @@ name: Promote to prod
 # prod: it refuses unless "Deploy staging" succeeded on that exact commit, which includes
 # the pooler smoke test. Then it migrates the prod database and deploys prod.
 #
-# Secrets live in the `production` GitHub environment: FLY_API_TOKEN and
-# MIGRATION_DATABASE_URL (docs/deploy-runbook.md).
+# Secrets live in the `production` GitHub environment: FLY_API_TOKEN, MIGRATION_DATABASE_URL
+# and SENTRY_AUTH_TOKEN, with the variable SENTRY_ORG (docs/deploy-runbook.md).
 
 on:
   workflow_dispatch:
@@ -78,10 +78,23 @@ jobs:
 
       - uses: superfly/flyctl-actions/setup-flyctl@1.6
 
+      # With the Sentry token set in this environment, the image build uploads the source maps
+      # for this commit (ADR 0011, docs/deploy-runbook.md › Sentry source maps). Without it,
+      # the build skips them and the deploy goes ahead.
       - name: Deploy to Fly
-        run: flyctl deploy --config fly.prod.toml --remote-only --ha=false --image-label "${{ steps.commit.outputs.sha }}"
+        run: |
+          set -euo pipefail
+          sourcemaps=()
+          if [ -n "$SENTRY_AUTH_TOKEN" ]; then
+            sourcemaps=(--build-secret "SENTRY_AUTH_TOKEN=$SENTRY_AUTH_TOKEN"
+              --build-arg "SENTRY_ORG=$SENTRY_ORG" --build-arg "SENTRY_RELEASE=$SHA")
+          fi
+          flyctl deploy --config fly.prod.toml --remote-only --ha=false --image-label "$SHA" "${sourcemaps[@]}"
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SHA: ${{ steps.commit.outputs.sha }}
 
       - name: Check /healthz
         run: curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 3 https://bypatrick-ping.fly.dev/healthz
