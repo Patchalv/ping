@@ -308,7 +308,7 @@ Every deploy uploads the SPA's and the server's source maps to Sentry from the i
    gh variable set SENTRY_ORG --env production --body '<org slug>'
    ```
 
-4. Rerun the newest "Deploy staging" run, or merge anything. Its "Deploy to Fly" step should list the uploaded files.
+4. Merge anything to `master`. Its "Deploy staging" run's "Deploy to Fly" step should list the debug IDs and the uploaded files. Don't rerun an older run instead: Fly tags the image with the commit, and a rerun of the same commit pushes a new image under the same tag but leaves the Machine on the one it already had, so the deployed files have no debug IDs and the uploaded maps match nothing.
 5. When rotating, revoke the old token in the same Sentry page.
 
 **Check it on staging** after the first deploy with the token:
@@ -323,7 +323,7 @@ Every deploy uploads the SPA's and the server's source maps to Sentry from the i
 - **Server:** run `bootstrap-admin` with an address it refuses. It reports the error to Sentry before it touches the database, on a temporary Machine that stops afterwards:
 
   ```bash
-  fly console --app bypatrick-ping-staging --vm-memory 512 --command "sh -c 'cd /app/apps/server && node dist/db/cli/bootstrap-admin.js --email not-an-email --name Check'"
+  fly console --app bypatrick-ping-staging --vm-size shared-cpu-1x --vm-memory 512 --command "sh -c 'cd /app/apps/server && node dist/db/cli/bootstrap-admin.js --email not-an-email --name Check'"
   ```
 
 - Open both events in Sentry. Each shows the commit as its release, and its stack shows file names from `apps/web/src` or `apps/server/src`, not `assets/index-….js` or `dist/db/cli/bootstrap-admin.js`.
