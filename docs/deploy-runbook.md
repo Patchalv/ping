@@ -36,8 +36,10 @@ The pooler smoke test (`apps/server/src/db/cli/pooler-smoke.ts`) connects as `pi
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | `fly secrets`, both apps, the same Brevo SMTP key | invite emails |
 | `EMAIL_FROM` | `fly secrets`, both apps: the sender, such as `Ping <no-reply@ping.sparklanguages.com>`. The app won't start without it | every email |
 | `EMAIL_ALLOWLIST` | `fly secrets`, staging only: who staging may email, comma-separated: exact addresses, `@domain`, or `*` for everyone | invite emails on staging |
+| `HEARTBEAT_PENDING_UPLOAD_SWEEP_URL`, `HEARTBEAT_FILE_SWEEP_URL`, `HEARTBEAT_AUDIT_RETENTION_SWEEP_URL`, `HEARTBEAT_QUOTA_CHECK_URL` | `fly secrets`, prod only: one Better Stack heartbeat URL each. Staging refuses to start with any of them | [monitoring](#monitoring-better-stack) |
+| `NEON_API_KEY`, `NEON_PROJECT_ID` | `fly secrets`, prod only (ignored elsewhere): a Neon API key, and the Neon project's ID (staging is a branch of the same project) | the quota check |
 
-`NODE_ENV`, `PORT`, `BETTER_AUTH_URL`, `SENTRY_ENVIRONMENT`, `PING_ENVIRONMENT`, `SIGN_IN_CODES` and `PING_FORMER_ORIGINS` aren't secret and are in the toml files. R2 credentials arrive with their own slice ([#50](https://github.com/sparklanguages/ping/issues/50)).
+`NODE_ENV`, `PORT`, `BETTER_AUTH_URL`, `SENTRY_ENVIRONMENT`, `PING_ENVIRONMENT`, `SIGN_IN_CODES`, `PING_FORMER_ORIGINS` and `NEON_BACKUP_SCHEDULE` aren't secret and are in the toml files. R2 credentials arrive with their own slice ([#50](https://github.com/sparklanguages/ping/issues/50)).
 
 On staging, an invite to an address `EMAIL_ALLOWLIST` doesn't allow is logged, not sent, and shown as "Email not sent, Resend" (bootstrap-admin prints the link instead).
 
@@ -231,6 +233,28 @@ If either fails, run the check from Actions instead, which platform.md allows be
 1. Add a third secret to the `staging` environment, `SMOKE_DATABASE_URL`: `neondb_owner` on the staging branch's **pooled** host. `set_config(..., true)` staying inside a transaction is a pooler property, not a role property, and the check writes nothing.
 2. In `deploy.yml`, replace the `flyctl ssh console` line with `DATABASE_URL="$SMOKE_DATABASE_URL" pnpm --filter @ping/server exec tsx src/db/cli/pooler-smoke.ts | tee smoke.log`, with `SMOKE_DATABASE_URL: ${{ secrets.SMOKE_DATABASE_URL }}` and `NODE_ENV: production` plus placeholder `SYSTEM_DATABASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` and `EMAIL_FROM` values in the step's `env`.
 
+## Monitoring (Better Stack)
+
+Prod only ([platform.md › Monitoring](spec/platform.md#monitoring)). Staging sends no heartbeats.
+
+**Set up once,** in Better Stack's free plan, with the Spark mailbox and Patrick's own address as a second recipient. **DPA.**
+
+1. An uptime monitor on `https://<prod host>/healthz` every 3 minutes. The endpoint never touches the database.
+2. Four heartbeats, each expecting a ping every 24 hours with a few hours' grace: the pending-upload sweeper, the file-deletion sweeper, the `audit_event` retention sweeper and the quota check. The server runs all four once at start and then every 24 hours, so the time of day moves with each deploy; a fixed nightly time would mean a second wake-up for Neon.
+3. Email and mobile-push alerts on all five.
+4. A **project-scoped** Neon API key for the quota check (the organisation's Settings › API keys › Create new › Project-scoped, for Ping's project). Never a personal key: it would reach the whole account from a Fly secret.
+5. Set the secrets on prod, then check each heartbeat turns green after the restart:
+
+   ```bash
+   fly secrets set --app bypatrick-ping HEARTBEAT_PENDING_UPLOAD_SWEEP_URL='<url>' HEARTBEAT_FILE_SWEEP_URL='<url>' HEARTBEAT_AUDIT_RETENTION_SWEEP_URL='<url>' HEARTBEAT_QUOTA_CHECK_URL='<url>' NEON_API_KEY='<key>' NEON_PROJECT_ID='<Neon project id>'
+   ```
+
+**What each heartbeat means:**
+
+- A sweeper's heartbeat goes red when its run fails (the error is in Sentry, as `DAILY_JOB <job>`) or when the Machine didn't run it.
+- The quota check reports a failure straight away, with the reasons as the failure's output, when R2 storage, Neon storage or Neon compute passes 80% of its free tier, when more than 200 files wait for the file-deletion sweeper or more than 200 pending Attachments are overdue, when any queued file has failed to delete 5 times, or when it can't take a reading (a missing Neon key counts). With `NEON_BACKUP_SCHEDULE=on` it also fails when prod's latest scheduled snapshot is more than 26 hours old.
+- **At go-live,** once the Neon backup schedule is on, set `NEON_BACKUP_SCHEDULE = "on"` in `fly.prod.toml`.
+
 ## Never run `pnpm db:seed` against Neon
 
 `db:seed` loads fake Staff members and resets the `ping_app`, `ping_system` and `ping_reader` passwords to the local ones in `.env.example`, which are public. Run it only against the local Docker stack.
@@ -256,6 +280,6 @@ Accepted risk: `ping_reader` takes its identity from `app.staff_id`, so anyone h
 
 On the first of each month:
 
-- Look at Fly usage. If the month's projection reaches $4.50, turn staging off first: going over $5 bills the whole month ([platform.md › Cost](spec/platform.md#cost)).
+- **Fly usage.** Sign in to Spark's Fly login and open the organisation's **Billing** page. Compare the month-to-date amount and the projection with the $5 Free plan allowance (expected: about $3, prod about $2.53 and staging under $0.50). If the projection reaches $4.50, turn staging off first (`fly scale count 0 --app bypatrick-ping-staging`): going over $5 bills the whole month, and Fly has no spend cap ([platform.md › Cost](spec/platform.md#cost)). Also check that only two Machines exist (`fly machines list` on each app).
 - Look at the Neon bill. Expected is about $6–7; a month near $19 means the database stayed awake around the clock.
 - Do the monthly restore check in [backup-runbook.md](backup-runbook.md#monthly-restore-check).

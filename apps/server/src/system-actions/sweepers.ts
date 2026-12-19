@@ -1,4 +1,4 @@
-// The Attachment sweepers (data-model.md › Housekeeping), as ping_system: work with no
+// The housekeeping sweepers (data-model.md › Housekeeping), as ping_system: work with no
 // signed-in Staff member behind it (ADR 0004).
 //
 // - sweepPendingUploads deletes pending Attachments never posted within 24 hours, and
@@ -6,16 +6,15 @@
 // - sweepFiles deletes queued files from object storage, then their queue rows. A failure
 //   counts an attempt and keeps the error, and the next sweep tries again, because a
 //   database transaction can't include object storage.
+// - sweepAuditEvents deletes audit_event rows older than a year.
 //
-// startSweepers runs both in the server process: once at start, then once a day. Running
-// more often would keep Neon awake (platform.md › Let Neon sleep). Heartbeats arrive with
-// monitoring (#53).
+// daily-jobs.ts runs them, each with its heartbeat.
 import { asc, eq, sql } from 'drizzle-orm';
 import { schema } from '../db';
 import type { Storage } from '../lib/storage/storage';
 import type { SystemActions } from './index';
 
-const { attachment, pendingFileDeletion } = schema;
+const { attachment, auditEvent, pendingFileDeletion } = schema;
 
 /** How many queued files one sweep takes. */
 const FILE_BATCH = 50;
@@ -83,39 +82,15 @@ export async function sweepPendingUploads(deps: {
   return { swept: result.rowCount ?? 0 };
 }
 
-/**
- * How often the sweepers run after the first sweep. Neon's Free plan suspends a compute
- * after 5 minutes with no queries, so anything near that keeps prod awake all day (#134).
- * Pending Attachments wait 24 hours anyway, so a daily sweep loses nothing.
- */
-export const SWEEP_EVERY_MS = 24 * 60 * 60 * 1000;
+/** How long audit_event rows are kept (data-model.md › Housekeeping). */
+const AUDIT_RETENTION = '1 year';
 
-/**
- * Runs both sweepers once at start, then every 24 hours, one sweep at a time, until
- * stopped. The first sweep is at start because every deploy restarts the countdown: a
- * deploy or a staging wake has woken the database already. Files are swept only where
- * storage is set up. A failed sweep goes to `reportError` and the next one tries again.
- */
-export function startSweepers(deps: {
+/** Deletes audit_event rows older than a year. */
+export async function sweepAuditEvents(deps: {
   systemActions: SystemActions;
-  storage: Pick<Storage, 'delete'> | undefined;
-  reportError: (error: unknown) => void;
-}): { stop(): void } {
-  let running = false;
-  const sweep = async () => {
-    if (running) return;
-    running = true;
-    try {
-      await sweepPendingUploads(deps);
-      if (deps.storage) await sweepFiles({ ...deps, storage: deps.storage });
-    } catch (error) {
-      deps.reportError(error);
-    } finally {
-      running = false;
-    }
-  };
-  void sweep();
-  const timer = setInterval(() => void sweep(), SWEEP_EVERY_MS);
-  timer.unref();
-  return { stop: () => clearInterval(timer) };
+}): Promise<{ deleted: number }> {
+  const result = await deps.systemActions.db
+    .delete(auditEvent)
+    .where(sql`${auditEvent.createdAt} < now() - ${AUDIT_RETENTION}::interval`);
+  return { deleted: result.rowCount ?? 0 };
 }
