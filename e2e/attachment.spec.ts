@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
-import { type Browser, expect, type Page, test } from '@playwright/test';
-import { SEED, signIn, useOwnClientIp } from './support';
+import { expect, test } from '@playwright/test';
+import { SEED, signedInAs, signIn, useOwnClientIp } from './support';
 
 useOwnClientIp();
 
@@ -9,16 +9,6 @@ const fixture = (name: string) =>
   fileURLToPath(
     new URL(`../apps/server/src/features/attachment/fixtures/${name}`, import.meta.url),
   );
-
-/** Another Staff member, signed in in their own browser context with their own address. */
-async function signedInAs(browser: Browser, email: string, octet: number): Promise<Page> {
-  const context = await browser.newContext({
-    extraHTTPHeaders: { 'fly-client-ip': `198.51.100.${octet}` },
-  });
-  const page = await context.newPage();
-  await signIn(page, email);
-  return page;
-}
 
 test('an Attachment round trip: attach while writing, then open it as another member', async ({
   page,
@@ -81,7 +71,7 @@ test('an Attachment round trip: attach while writing, then open it as another me
 
   // Another member opens the Thread: every image decodes in the browser, after the server
   // stripped it, served from object storage through a signed link.
-  const laura = await signedInAs(browser, 'laura.gomez@example.com', 21);
+  const laura = await signedInAs(browser, 'laura.gomez@example.com');
   await laura.goto(page.url());
   const images = laura.getByRole('region', { name: title }).getByRole('list', { name: 'Images' });
   await expect(images.getByRole('img')).toHaveCount(4);

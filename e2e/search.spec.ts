@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { SEED, signIn, useOwnClientIp } from './support';
+import { SEED, signIn, startThread, useOwnClientIp } from './support';
 
 useOwnClientIp();
 
@@ -10,17 +10,6 @@ const uniqueWord = () =>
     .replace(/[0-9]/g, (d) => 'abcdefghij'[Number(d)] ?? 'a')}${test.info().project.name}`;
 
 const channelUrl = `/channels/${SEED.frontDesk}`;
-
-async function startThread(page: Page, title: string) {
-  await page.goto(channelUrl);
-  await page.getByRole('button', { name: 'New Thread' }).click();
-  const dialog = page.getByRole('dialog', { name: 'New Thread' });
-  await dialog.getByLabel('Title').fill(title);
-  await dialog.getByRole('textbox', { name: 'Description' }).click();
-  await page.keyboard.type('Found by the search dialog');
-  await dialog.getByRole('button', { name: 'Start Thread' }).click();
-  await expect(dialog).toBeHidden();
-}
 
 /** Opens the search dialog the way each size offers: the bar on a laptop, the icon on a phone. */
 async function openSearch(page: Page) {
@@ -40,7 +29,7 @@ test('the search dialog opens a Thread over the Channel, and Back returns to it'
   const word = uniqueWord();
   const title = `Broken ${word}`;
   await signIn(page, 'jordi.puig@example.com');
-  await startThread(page, title);
+  await startThread(page, title, { description: 'Found by the search dialog' });
   await page.goto(channelUrl);
 
   const input = await openSearch(page);
@@ -63,7 +52,7 @@ test('Enter opens every result, and the × returns to the Channel', async ({ pag
   const word = uniqueWord();
   const title = `Cold ${word}`;
   await signIn(page, 'jordi.puig@example.com');
-  await startThread(page, title);
+  await startThread(page, title, { description: 'Found by the search dialog' });
   await page.goto(channelUrl);
 
   const input = await openSearch(page);

@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { LOCAL_STORAGE } from '../../config';
-import { createStorage, SIGNED_LINK_SECONDS } from './storage';
+import { createStorage, ensureLocalBucket, SIGNED_LINK_SECONDS } from './storage';
 
 const storage = createStorage(LOCAL_STORAGE);
 
@@ -67,5 +67,18 @@ describe('storage', () => {
     await storage.delete(key);
     expect((await fetch(await storage.signedDownloadUrl(key, delivery))).status).toBe(404);
     await expect(storage.delete(key)).resolves.toBeUndefined();
+  });
+
+  it('totals the bucket’s bytes across pages, for the quota check', async () => {
+    // A bucket of its own, since other tests add and delete files in the shared one.
+    const settings = { ...LOCAL_STORAGE, bucket: `quota-${randomUUID()}` };
+    await ensureLocalBucket(settings);
+    const own = createStorage(settings);
+    expect(await own.totalBytes()).toBe(0);
+
+    const delivery = { filename: 'rota.pdf', contentType: 'application/pdf', inline: false };
+    for (const size of [3, 5, 7]) await own.put(randomUUID(), new Uint8Array(size), delivery);
+    expect(await own.totalBytes()).toBe(15);
+    expect(await own.totalBytes({ pageSize: 2 })).toBe(15);
   });
 });
