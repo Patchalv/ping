@@ -16,11 +16,11 @@ describe('createHeartbeat', () => {
     expect(fetch).toHaveBeenCalledWith(URL_, expect.objectContaining({ method: 'GET' }));
   });
 
-  it('reports a failure to /fail, with the reasons as the body', async () => {
+  it('reports a failure as exit code 1, with the reasons as the body', async () => {
     const fetch = recordingFetch();
     await createHeartbeat(URL_, { fetch, reportError: vi.fn() }).fail('R2 storage is at 9 GB');
     expect(fetch).toHaveBeenCalledWith(
-      `${URL_}/fail`,
+      `${URL_}/1`,
       expect.objectContaining({ method: 'POST', body: 'R2 storage is at 9 GB' }),
     );
   });

@@ -1,6 +1,7 @@
 // Better Stack heartbeats (platform.md › Monitoring). A job requests its heartbeat URL after
 // a successful run; Better Stack alerts when a ping is late. A failure is reported at once
-// by requesting the URL with `/fail` added, with the reasons as the body.
+// with Better Stack's exit-code form: a POST to the URL with `/1` added, with the reasons as
+// the body.
 //
 // A heartbeat never throws: monitoring failing must not fail the job it watches. Its own
 // errors go to reportError.
@@ -40,7 +41,7 @@ export function createHeartbeat(
     },
     async fail(output) {
       if (!url) return;
-      await send(`${url.replace(/\/+$/, '')}/fail`, {
+      await send(`${url.replace(/\/+$/, '')}/1`, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
         body: output.slice(0, OUTPUT_MAX),
