@@ -2,7 +2,7 @@
 // System thread archiving starts. What they answer and change, beyond the permission
 // matrix's allow and deny statuses. From #43.
 import { randomUUID } from 'node:crypto';
-import type { ChannelView, SectionView, SidebarChannel, ThreadPage } from '@ping/shared';
+import type { ChannelView, PingPage, SectionView, SidebarChannel, ThreadPage } from '@ping/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   asOwner,
@@ -227,6 +227,21 @@ describe('PUT and DELETE /api/channels/:channelId/archived', () => {
     expect((await request(archivedPath(channel.id), { method: 'DELETE' })).status).toBe(200);
     expect(await sidebarIds()).toContain(channel.id);
     expect(await placementOf()).toEqual([channel.id]);
+  });
+
+  it('keeps the System thread reachable from a member’s Pings once the Channel leaves their sidebar', async () => {
+    const { channelAdmin, member, channel } = await channelWithMembers();
+    await (await as(channelAdmin))(archivedPath(channel.id), { method: 'PUT' });
+    const [ping] = (await pingsOf(channel.id)).filter((p) => p.staff_id === member.id);
+    if (!ping) throw new Error('Archiving did not Ping the member');
+    const request = await as(member);
+
+    const sidebar = (await (await request('/api/channels')).json()) as SidebarChannel[];
+    expect(sidebar.map((c) => c.id)).not.toContain(channel.id);
+    const pings = (await (await request('/api/pings')).json()) as PingPage;
+    expect(pings.threads.map((t) => t.id)).toContain(ping.thread_id);
+    const thread = await request(`/api/channels/${channel.id}/threads/${ping.thread_id}`);
+    expect(thread.status).toBe(200);
   });
 
   it('lets a company Admin archive a Public channel they aren’t in', async () => {
