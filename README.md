@@ -192,6 +192,8 @@ Every merge to `master` migrates and deploys staging, and runs the pooler smoke 
 docker build -t ping .
 ```
 
+The image build uploads the source maps to Sentry with `pnpm sourcemaps:upload` when the deploy passes it a Sentry token, then deletes them (ADR 0011). You never run it yourself.
+
 `docs/deploy-runbook.md` has the accounts, secrets, DNS and first-deploy steps, and the memory measurements. `docs/backup-runbook.md` covers restoring prod's database from Neon's backups.
 
 ## Further reading

@@ -9,6 +9,10 @@
 // CLI bundles are for the image, where there is no .env.local to find.
 // Dependencies stay in node_modules; only workspace packages (@ping/shared, which ships
 // TypeScript) are bundled in.
+//
+// The maps are for Sentry, which applies them on its side: the image build uploads them and
+// deletes them (Dockerfile). Node runs without --enable-source-maps, which would cost memory
+// a 256 MB Machine doesn't have.
 import { build } from 'esbuild';
 
 const serverDir = new URL('../apps/server/', import.meta.url).pathname;
@@ -22,6 +26,7 @@ await build({
   platform: 'node',
   format: 'esm',
   target: 'node24',
+  sourcemap: 'external',
   logLevel: 'warning',
   plugins: [
     {
